@@ -24,6 +24,11 @@ interface Props {
    */
   skipTo?: string;
   skipLabel?: string;
+  /**
+   * JSON-LD structured data injected as a <script type="application/ld+json">
+   * in <head>. Pass a single schema object, or use @graph for multiple types.
+   */
+  structuredData?: Record<string, unknown>;
 }
 
 const {
@@ -32,7 +37,13 @@ const {
   ogImage = '/og/home.png',
   skipTo = '#work',
   skipLabel = 'Skip to work',
+  structuredData,
 } = Astro.props;
+
+// Serialise JSON-LD; escape </script> so the string can't break the script tag.
+const jsonLdString = structuredData
+  ? JSON.stringify(structuredData).replace(/<\/script>/gi, '<\\/script>')
+  : null;
 
 // Absolute URLs for canonical + social cards. `site` is set in astro.config.mjs,
 // so Astro.site is defined; URL() resolves the current path and the OG image
@@ -62,6 +73,7 @@ const ogImageURL = Astro.site ? new URL(ogImage, Astro.site).href : ogImage;
     {/* Open Graph + Twitter: a link pasted into LinkedIn, Slack, or iMessage
         gets a titled, described, large-image card instead of a bare URL. The
         share image is a per-route card under public/og/ (1200×630). */}
+    <meta property="og:locale" content="en_CA" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
@@ -75,6 +87,8 @@ const ogImageURL = Astro.site ? new URL(ogImage, Astro.site).href : ogImage;
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImageURL} />
+
+    {jsonLdString && <script is:inline type="application/ld+json" set:html={jsonLdString} />}
 
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     {/* Raster fallback for browsers without SVG-favicon support. */}

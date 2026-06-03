@@ -19,6 +19,39 @@ import excelScreen from '../assets/work/excel-society-screen.png';
 import vrScreen from '../assets/work/vr-data-visualization-screen.png';
 import telusScreen from '../assets/work/telus-world-of-science-screen.png';
 
+const siteURL = 'https://sergei-borja.dev';
+const homeStructuredData = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebSite',
+      name: 'Sergei Borja',
+      url: `${siteURL}/`,
+    },
+    {
+      '@type': 'Person',
+      name: 'Sergei Borja',
+      url: `${siteURL}/`,
+      jobTitle: 'Full-Stack Developer',
+      email: 'mailto:sergei.borja0701@gmail.com',
+      address: {
+        '@type': 'PostalAddress',
+        addressLocality: 'Edmonton',
+        addressRegion: 'AB',
+        addressCountry: 'CA',
+      },
+      alumniOf: {
+        '@type': 'EducationalOrganization',
+        name: 'MacEwan University',
+      },
+      sameAs: [
+        'https://www.linkedin.com/in/sergei-borja/',
+        'https://github.com/wonderlust101',
+      ],
+    },
+  ],
+};
+
 const portraitAlt = 'Portrait of Sergei Borja';
 
 // The About chapter uses a wider, full-scene image of the same look as the
@@ -132,7 +165,7 @@ const projects = [
 ];
 ---
 
-<BaseLayout title="Sergei Borja · Portfolio 2026">
+<BaseLayout title="Sergei Borja — Full-Stack Developer · Portfolio" structuredData={homeStructuredData}>
   <HomeNav email="sergei.borja0701@gmail.com" />
 
   <Hero

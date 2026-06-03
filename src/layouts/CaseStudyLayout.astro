@@ -59,6 +59,18 @@ const contact = {
 const paletteStyle = Object.entries(palette)
   .map(([k, v]) => `${k}:${v}`)
   .join(';');
+
+const siteOrigin = Astro.site?.origin ?? 'https://sergei-borja.dev';
+const breadcrumbLD = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Sergei Borja', item: `${siteOrigin}/` },
+    ...(project
+      ? [{ '@type': 'ListItem', position: 2, name: project.title, item: `${siteOrigin}${project.href}/` }]
+      : []),
+  ],
+};
 ---
 
 <BaseLayout
@@ -67,6 +79,7 @@ const paletteStyle = Object.entries(palette)
   ogImage={project ? `/og/${project.id}.png` : '/og/home.png'}
   skipTo="#case-study"
   skipLabel="Skip to case study"
+  structuredData={breadcrumbLD}
 >
   <div class="cs" style={paletteStyle}>
     <ProjectNav current={current} resumeHref={contact.resume} />
