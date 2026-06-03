@@ -1,43 +1,57 @@
-# Astro Starter Kit: Minimal
+# sergei-borja.dev
 
-```sh
-bun create astro@latest -- --template minimal
+Personal portfolio and case study site. Built with Astro 6, vanilla CSS, and GSAP.
+
+Live at [sergei-borja.dev](https://sergei-borja.dev).
+
+## Stack
+
+- **Astro 6** — static output, file-based routing
+- **TypeScript** (strict)
+- **GSAP 3 + ScrollTrigger** — all animation
+- **Vanilla CSS** — per-component `<style>` blocks + one global stylesheet
+- **Bun** — package manager and script runner
+
+## Commands
+
+| Command | Description |
+|---|---|
+| `bun install` | Install dependencies |
+| `bun run dev` | Start dev server at `localhost:4321` |
+| `bun run build` | Production build into `dist/` |
+| `bun run preview` | Serve the built `dist/` locally |
+| `bun run check` | Type-check `.astro` and `.ts` files |
+
+## Structure
+
+```
+src/
+├── components/     # Astro components with co-located <style> and <script>
+├── layouts/        # Page shells (BaseLayout, CaseStudyLayout)
+├── lib/            # Shared TS modules — gsap.ts is the GSAP entry point
+├── pages/          # File-based routes
+│   ├── index.astro
+│   └── work/       # Case study pages
+└── styles/         # global.css only; component styles live with their .astro file
+
+public/
+├── images/         # Case study images (webp), served verbatim
+├── og/             # OG cards (1200×630 PNG), one per route
+├── robots.txt
+├── sitemap.xml
+└── sergei-borja-resume.pdf
 ```
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+## Key conventions
 
-## 🚀 Project Structure
+**GSAP** — imported from `src/lib/gsap.ts` only. All plugins are registered there. Never import GSAP directly in components.
 
-Inside of your Astro project, you'll see the following folders and files:
+**Reduced motion** — every animation is wrapped in `gsap.matchMedia('(prefers-reduced-motion: no-preference)', ...)`. No unconditional tweens.
 
-```text
-/
-├── public/
-├── src/
-│   └── pages/
-│       └── index.astro
-└── package.json
-```
+**Selector hooks** — animated elements use `data-anim="<name>"` attributes as JS hooks, separate from CSS classes.
 
-Astro looks for `.astro` or `.md` files in the `src/pages/` directory. Each page is exposed as a route based on its file name.
+**Images** — files in `src/assets/` go through Astro's build-time optimizer (sized WebP srcsets). Files in `public/images/` are served as-is and are already webp.
 
-There's nothing special about `src/components/`, but that's where we like to put any Astro/React/Vue/Svelte/Preact components.
+## Deployment
 
-Any static assets, like images, can be placed in the `public/` directory.
-
-## 🧞 Commands
-
-All commands are run from the root of the project, from a terminal:
-
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `bun install`             | Installs dependencies                            |
-| `bun dev`             | Starts local dev server at `localhost:4321`      |
-| `bun build`           | Build your production site to `./dist/`          |
-| `bun preview`         | Preview your build locally, before deploying     |
-| `bun astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `bun astro -- --help` | Get help using the Astro CLI                     |
-
-## 👀 Want to learn more?
-
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+Vercel (static), with Cloudflare in front for DNS and CDN. Domain: `sergei-borja.dev`.
