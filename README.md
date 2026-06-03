@@ -17,8 +17,10 @@ GitHub repo: https://github.com/seborja/portfolio
 - Responsive layout across mobile, tablet, and desktop
 - OG cards, canonical URLs, sitemap, and robots.txt wired for SEO
 
-![Tomo case study](./screenshots/tomo.png)
-![VR Data Visualization case study](./screenshots/vr.png)
+| | |
+|---|---|
+| ![Tomo](./screenshots/tomo.png) | ![Spatial Data Explorer](./screenshots/vr.png) |
+| ![Telus World of Science](./screenshots/telus.png) | ![Excel Society](./screenshots/excel.png) |
 
 ## Tech Stack
 
