@@ -1,0 +1,2380 @@
+---
+import CaseStudyLayout from '../../layouts/CaseStudyLayout.astro';
+import CaseStudyIntro from '../../components/CaseStudyIntro.astro';
+import ProjectOverview from '../../components/ProjectOverview.astro';
+import SectionNav from '../../components/SectionNav.astro';
+import UserStatement from '../../components/UserStatement.astro';
+import SolutionMoves from '../../components/SolutionMoves.astro';
+import { Code } from 'astro:components';
+
+const sections = [
+  { id: 'overview', label: 'Overview'     },
+  { id: 'problem',  label: 'Problem'      },
+  { id: 'research', label: 'Research'     },
+  { id: 'design',   label: 'Design'       },
+  { id: 'pipeline', label: 'Data pipeline'},
+  { id: 'layers',   label: 'Layer system' },
+  { id: 'comfort',  label: 'Comfort'      },
+  { id: 'outcome',  label: 'Outcome'      },
+];
+
+const palette = {
+  '--accent': 'oklch(54% 0.17 250)',
+  '--accent-ink': 'oklch(97% 0.012 250)',
+  // Darker cut of the same blue for accent-coloured TEXT (folio + subsection
+  // labels, links, marks). Every case study defines one so the rule is uniform:
+  // --accent carries fills, borders, and large decorative marks; --accent-strong
+  // carries readable text. The base --accent is 4.08:1 on the warm paper, under
+  // WCAG AA for small text; this is 6.18:1.
+  '--accent-strong': 'oklch(44% 0.17 250)',
+};
+
+const meta = [
+  { term: 'Role', detail: 'Lead VR developer & UX' },
+  { term: 'Stack', detail: 'Unity, C#, ArcGIS, Meta XR' },
+  { term: 'Year', detail: '2025' },
+  { term: 'Course', detail: 'CMPT 496 Capstone, MacEwan' },
+  { term: 'Team', detail: 'With Keegan Vanstone' },
+  { term: 'Scope', detail: 'Meta Quest app, hand-tracked UI, data pipeline' },
+];
+
+const result = 'Shipped: a working Meta Quest build with a hand-tracked layer system.';
+const accessNote = 'Private Meta Quest build. Live walkthrough on request.';
+
+// City-plan field: the hero texture is a faint, flattened city, the plan the
+// exploded layer-planes above are pulled apart from. Deterministic seeded
+// layout (no Math.random) so it is stable across builds.
+const PLAN_W = 1200;
+const PLAN_H = 760;
+function seeded(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const rnd = seeded(0xc17);
+function planAxis(extent: number, min: number, jitter: number) {
+  const out = [0];
+  let v = 0;
+  while (v < extent) {
+    v += min + Math.round(rnd() * jitter);
+    out.push(Math.min(v, extent));
+  }
+  return out;
+}
+const planCols = planAxis(PLAN_W, 96, 96);
+const planRows = planAxis(PLAN_H, 74, 74);
+type PlanRect = { x: number; y: number; w: number; h: number; fill: boolean };
+const parcels: PlanRect[] = [];
+for (let c = 0; c < planCols.length - 1; c++) {
+  for (let r = 0; r < planRows.length - 1; r++) {
+    const pad = 7;
+    const x0 = planCols[c] + pad;
+    const y0 = planRows[r] + pad;
+    const bw = planCols[c + 1] - planCols[c] - pad * 2;
+    const bh = planRows[r + 1] - planRows[r] - pad * 2;
+    if (bw < 16 || bh < 16) continue;
+    const roll = rnd();
+    if (roll < 0.12) continue; // an open block: a park or a plaza
+    if (roll > 0.7 && bw > 64) {
+      const split = bw * (0.4 + rnd() * 0.2);
+      parcels.push({ x: x0, y: y0, w: split - 3, h: bh, fill: rnd() < 0.5 });
+      parcels.push({ x: x0 + split + 3, y: y0, w: bw - split - 3, h: bh, fill: rnd() < 0.5 });
+    } else {
+      parcels.push({ x: x0, y: y0, w: bw, h: bh, fill: rnd() < 0.42 });
+    }
+  }
+}
+const arterials = [
+  `M0 ${Math.round(PLAN_H * 0.28)} L${PLAN_W} ${Math.round(PLAN_H * 0.62)}`,
+  `M${Math.round(PLAN_W * 0.18)} 0 L${Math.round(PLAN_W * 0.46)} ${PLAN_H}`,
+];
+const planDots: { x: number; y: number }[] = [];
+for (let c = 1; c < planCols.length - 1; c++) {
+  for (let r = 1; r < planRows.length - 1; r++) {
+    if (rnd() < 0.08) planDots.push({ x: planCols[c], y: planRows[r] });
+  }
+}
+
+// Overview prose (description + first-person role), shown under the intro ledger.
+const overview = 'A capstone project (CMPT 496), built with one teammate over a single term. The brief: give urban planners and analysts a way to explore layered geospatial data in three dimensions instead of flattened on a screen. We shipped a working Meta Quest build driven by real datasets and hand tracking.';
+const roleNarrative = 'As lead developer and interaction designer, I built the Unity prototype and shaped the interface: the hand-tracked interactions, the layer system, and the ArcGIS Maps SDK integration that streams real geospatial data and moves cleanly between cities. This case study follows that build, from the ArcGIS data path to the runtime layer control on top of it.';
+const collaborators = ['Keegan Vanstone'];
+
+// Build toolset, grouped as a technical ledger (CaseStudyIntro renders grouped
+// stacks with accent category labels). Real tools only, drawn from the build.
+const stack = [
+  { category: 'Engine',     items: ['Unity'] },
+  { category: 'Language',   items: ['C#'] },
+  { category: 'Geospatial', items: ['ArcGIS Maps SDK'] },
+  { category: 'XR',         items: ['Meta XR', 'hand tracking'] },
+  { category: 'Platform',   items: ['Meta Quest'] },
+  { category: 'Infra',      items: ['Unity DevOps'] },
+];
+
+// ── Marquee demo: the real in-headset control panel (read off final-5/6) ──
+const cities = [
+  { id: 'edmonton', label: 'Edmonton',         src: 'final-edmonton_sln9ft', alt: "VR view of Edmonton's 3D cityscape rendered as unshaded building blocks." },
+  { id: 'paris',    label: 'Paris',            src: 'final-paris_gjiewv',    alt: "VR view of Paris's 3D cityscape rendered as unshaded building blocks." },
+  { id: 'tokyo',    label: 'Tokyo',            src: 'final-tokyo_yfkhgn',    alt: "VR view of Tokyo's 3D cityscape rendered as unshaded building blocks." },
+  { id: 'tokyo-c',  label: 'Tokyo Colourized', src: 'final-tokyo-2_h7rbrj',  alt: 'VR view of Tokyo with detailed, textured buildings.' },
+];
+
+// The five real data layers from the prototype's UI.
+const dataLayers = [
+  { id: 'buildings', name: 'Buildings',         hue: 'oklch(72% 0.04 250)' },
+  { id: 'landuse',   name: 'Land Use',          hue: 'oklch(64% 0.10 270)' },
+  { id: 'road',      name: 'Road Density',      hue: 'oklch(58% 0.15 250)' },
+  { id: 'income',    name: 'Income',            hue: 'oklch(66% 0.12 220)' },
+  { id: 'industry',  name: 'Dominant Industry', hue: 'oklch(70% 0.10 200)' },
+];
+
+// ── The bridge function, stepped line by line in the SDK-bridge demo ──
+// Real ArcGIS Maps SDK for Unity: map.Layers is a live ArcGISLayerCollection
+// (GetSize / At(i)), and each ArcGISLayer carries Name and IsVisible.
+const dbgLines = [
+  '// runtime visibility, reverse-engineered from the load loop',
+  'void SetLayerVisible(string target, bool next) {',
+  '  for (ulong i = 0; i < map.Layers.GetSize(); i++) {',
+  '    var layer = map.Layers.At(i);',
+  '    if (layer.Name == target)',
+  '      layer.IsVisible = next;',
+  '  }',
+  '}',
+];
+
+// The real Land Use legend categories and colours.
+const landUseLegend = [
+  { name: 'Industrial',    hue: 'oklch(74% 0.09 305)' },
+  { name: 'Commercial',    hue: 'oklch(64% 0.15 308)' },
+  { name: 'Institutional', hue: 'oklch(56% 0.22 322)' },
+  { name: 'Residential',   hue: 'oklch(44% 0.17 308)' },
+];
+
+// ── Data-pipeline diagram: the path real ArcGIS data takes to the headset ──
+// Stages derived from the real architecture: the ArcGIS Maps SDK for Unity, the
+// map's live Layers collection, and the runtime SetLayerVisible bridge above.
+type PipeStage = { id: string; name: string; meta: string; short: string; hot?: boolean };
+const pipelineStages: PipeStage[] = [
+  { id: 'online',  name: 'ArcGIS Online',        meta: 'hosted tile + scene layers',    short: 'Online' },
+  { id: 'sdk',     name: 'Maps SDK for Unity',   meta: 'streams layers into the scene', short: 'SDK' },
+  { id: 'scene',   name: 'Unity scene',          meta: 'ArcGISMap · Layers collection', short: 'Scene' },
+  { id: 'runtime', name: 'Runtime control (C#)', meta: 'SetLayerVisible · opacity',      short: 'Runtime', hot: true },
+  { id: 'panel',   name: 'Hand-tracked panel',   meta: 'toggles · sliders · legend',     short: 'Headset' },
+];
+const pipelineDefaultReadout = 'Real geospatial data takes five hops to reach the headset. Select a stage to trace what it does, and where the engineering lived.';
+const pipelineReadouts: Record<string, string> = {
+  online: 'ArcGIS Online hosts the tile and scene layers. The free account only served public layers, so we sourced public datasets (Tokyo, New York) instead of uploading our own.',
+  sdk: 'The ArcGIS Maps SDK for Unity streams those layers into the scene as real geometry, so the cities are accurate to the source data, not modelled by hand.',
+  scene: 'In Unity the map is an ArcGISMap whose Layers collection holds every dataset. One interaction layer rides on top, shared across the Edmonton, Paris, and Tokyo scenes.',
+  runtime: 'The hard part. There was no runtime API for layer visibility, so I read the SDK load loop and wrote SetLayerVisible: match a layer by name, flip IsVisible in place. The same path drives opacity and the legend.',
+  panel: 'The hand-tracked panel is the only thing a planner touches. Its toggles, sliders, and legend call the runtime control, so a change made in the headset reaches all the way back to the ArcGIS layer.',
+};
+
+// ── Per-stage code artifact, shown beside the pipeline (right column) ──
+// Real fragments from the capstone's Unity scripts: LayerVisibilityController.cs
+// (FindLayer + UpdateVisibility) and its opacity twin, LayerOpacityController.cs.
+type PipeArtifact = { src: string; lang: string; lines: string[] };
+const pipelineArtifacts: Record<string, PipeArtifact> = {
+  online: {
+    src: 'fields', lang: 'C#',
+    lines: ['// hosted on ArcGIS Online', 'public Toggle visibilityToggle;', 'public ArcGISMapComponent arcGISMap;', 'public string layerName;', 'private ArcGISLayer targetLayer;'],
+  },
+  sdk: {
+    src: 'Esri Maps SDK', lang: 'C#',
+    lines: ['using Esri.ArcGISMapsSDK.Components;', 'using Esri.GameEngine.Layers.Base;', 'using Esri.Unity;', '', 'public class LayerVisibilityController', '    : MonoBehaviour'],
+  },
+  scene: {
+    src: 'FindLayer()', lang: 'C#',
+    lines: ['void FindLayer()', '{', '    var layers = arcGISMap.View.Map.Layers;', '    ulong layerCount = layers.GetSize();', '    // loop to match the layer by name', '}'],
+  },
+  runtime: {
+    src: 'LayerVisibilityController.cs', lang: 'C#',
+    lines: ['// no runtime API: read the load loop', 'var layer = layers.At(i);', 'if (layer.Name == layerName)', '    targetLayer = layer;', '// then, on toggle change:', 'targetLayer.IsVisible = isVisible;'],
+  },
+  panel: {
+    src: 'Start()', lang: 'C#',
+    lines: ['void Start()', '{', '    FindLayer();', '    visibilityToggle.onValueChanged', '        .AddListener(UpdateVisibility);', '}'],
+  },
+};
+const pipelineArtifactDefault = '// select a stage to trace the path';
+
+// ── Problem ───────────────────────────────────────────────────────────
+const challenges = [
+  { h: 'Flat screens flatten space', p: 'Map and dashboard tools force complex geospatial data onto 2D screens, draining the depth perception and spatial reasoning the work depends on.' },
+  { h: 'One task, many tools', p: 'Analysts hop between apps and browser tabs to reach different datasets, and the analysis fragments across all of them.' },
+  { h: 'Layers without a shared context', p: 'Zoning, demographics, infrastructure: planners and policymakers get the most from these when they sit in one shared 3D space, not separate windows.' },
+  { h: 'Immersive tech left on the table', p: 'VR has been explored elsewhere, but rarely pointed at geospatial datasets specifically. That gap is the opening.' },
+];
+
+// Each move carries the Problem challenge heading(s) it resolves, so selecting
+// it draws the thread back to the problem stated just above (see `challenges`).
+const pillars = [
+  {
+    k: 'Immerse', h: 'Step inside the map',
+    p: 'A 3D environment with hand-based navigation, so spatial data is explored, not just viewed.',
+    detail: 'Placing planners directly inside a 3D map draws on spatial and kinesthetic learning, making complex relationships easier to read than a flat screen allows.',
+    answer: 'Flat screens drain the depth perception the work depends on, and VR had rarely been aimed at geospatial data. Standing inside the map answers both.',
+  },
+  {
+    k: 'Control', h: 'Layers in your hands',
+    p: 'Toggle visibility, dial opacity, and read a live legend from an in-world panel.',
+    detail: 'An in-world UI panel toggles layer visibility, adjusts opacity, and enables or disables overlays, all reachable by hand inside the headset.',
+    answer: 'Analysts used to hop between apps and tabs to reach each dataset. An in-world panel puts every layer in one pair of hands.',
+  },
+  {
+    k: 'Ground', h: 'Real ArcGIS data',
+    p: 'The ArcGIS Maps SDK brings high-accuracy geography into the scene.',
+    detail: 'Real datasets stream through the ArcGIS Maps SDK, so stakeholders analyze accurate, real-world geography in an interactive context.',
+    answer: 'Layers mean little read in isolation. Streaming real ArcGIS data sets them in one shared, accurate 3D context.',
+  },
+];
+
+const problemImages = [
+  { src: 'problem-1_jopj7e', cap: 'ArcGIS Enterprise', alt: 'An ArcGIS Enterprise web map showing a red, green, and blue night-lights trend rendering.' },
+  { src: 'problem-2_ef2rhv', cap: 'ArcGIS Pro, 3D', alt: 'An ArcGIS Pro 3D view of Wellington buildings coloured by annual solar potential.' },
+];
+
+// ── Research ──────────────────────────────────────────────────────────
+const userStatement = {
+  role: 'As an urban planner,',
+  want: 'I want to intuitively explore layered geospatial data in a virtual environment',
+  outcome: 'to quickly understand spatial relationships and make informed planning decisions.',
+};
+
+const persona = {
+  name: 'Maya Rodriguez',
+  image: 'persona-vr_ebc5ek',
+  age: 35,
+  location: 'Vancouver, BC',
+  type: 'Municipal GIS Analyst',
+  device: 'Meta Quest 3',
+  quote: 'I need to see how all the layers interact, elevation, zoning, infrastructure, without flipping between ten different maps.',
+  goals: [
+    'Evaluate potential development zones with complete spatial context.',
+    'Compare zoning boundaries and building footprints in a single environment.',
+    'Communicate spatial insights clearly to non-technical stakeholders.',
+  ],
+  painPoints: [
+    'Wastes time toggling between flat maps and layers in disconnected tools.',
+    'Struggles to convey spatial relationships to decision-makers using 2D diagrams.',
+    'Finds it hard to explain spatial decisions to teammates without visual aids.',
+  ],
+};
+
+// ── Design ────────────────────────────────────────────────────────────
+const uiFlow = { src: 'ui-flow_kyh1qq', alt: 'UI flow of the VR geospatial app from launch, starting at the tutorial through data options and changing environments.' };
+const ideaImages = [
+  { src: 'idea-2_bsvxd5', alt: 'Hand-drawn sketches of a VR data menu and a 2D graph with a list panel.' },
+  { src: 'idea-1_vb5epr', alt: 'Hand-drawn sketches of floating info screens and point-of-interest markers in 3D space.' },
+];
+const wireframeImages = [
+  { src: 'wireframe-1_k7569z', cap: 'Map select + opacity', alt: 'A wireframe showing a map-selection list and layer opacity toggles.' },
+  { src: 'wireframe-2_ankbz4', cap: 'Legend panel', alt: 'A wireframe of a legend panel listing data layers and colour-coded symbols.' },
+];
+
+// ── Build ─────────────────────────────────────────────────────────────
+const devProcess = [
+  { h: 'The in-headset interface', p: 'I built the interface: visibility toggles, opacity sliders, and a toggleable legend, so users could explore and reshape the data in real time.' },
+  { h: 'Interaction scripting', p: 'I scripted the behaviours behind it, data-layer switching and legend updates, and adapted inherited code to our visualization goals.' },
+  { h: 'One UX across scenes', p: 'My teammate built the base environments from public datasets; I made sure each city scene (Edmonton, Paris, Tokyo) carried the same interaction and feel.' },
+];
+
+// Data-limit challenge belongs to the pipeline section; the runtime-docs and
+// version-control challenges sit with the layer system / build.
+const pipelineChallenges = [
+  { h: 'Locked to public data', p: 'The free ArcGIS account only allowed public tile and scene layers; custom uploads failed on hosting limits.', fix: 'We sourced quality public datasets, especially for cities like New York and Tokyo, for the prototype.' },
+];
+
+const buildChallenges = [
+  { h: 'No docs for runtime layer control', p: 'Controlling data layers from the UI at runtime meant working around sparse ArcGIS API documentation.', fix: 'I read through the SDK scripts and wrote custom functions to toggle visibility, adjust opacity, and switch legends on the fly.' },
+  { h: 'Unity files broke Git', p: "Unity's large files blew past GitHub's storage limits and stalled collaboration.", fix: 'We moved to Unity DevOps, which handled the big files and kept us working in parallel.' },
+];
+
+const devImage = { src: 'development_dmzjuy', alt: 'A VR scene in Unity with a floating legend panel anchored in the 3D environment.' };
+const sdkImages = [
+  { src: 'challenge-1_xfkg0u', cap: 'Our C#', alt: "Our C# code: a loop syncing a UI toggle's state with a map layer's visibility." },
+  { src: 'challenge-2_rkwslt', cap: 'ArcGIS SDK example', alt: 'An ArcGIS SDK C# example iterating internal map layers to update visibility and opacity.' },
+];
+const uiImages = [
+  { src: 'final-5_simhib', cap: 'Map select + layer controls', alt: 'The floating VR UI: map-select buttons and sliders for layer opacity.' },
+  { src: 'final-6_gkovak', cap: 'Legend panel', alt: 'The VR legend panel listing data layers and their colour-coded symbols.' },
+];
+
+// ── Testing ───────────────────────────────────────────────────────────
+const findings = [
+  { good: true,  text: 'The layer toggles and opacity controls were effective for exploring spatial data.' },
+  { good: true,  text: 'Scene switching between cities was smooth and well received.' },
+  { good: false, text: 'Users wanted continuous turning instead of snap-turning for smoother navigation.' },
+  { good: false, text: 'Ascend and descend controls were missing, limiting full vertical movement.' },
+  { good: false, text: 'Scene boundaries were unclear; some users accidentally flew below the map.' },
+];
+
+// ── Outcome ───────────────────────────────────────────────────────────
+const dataLayerImage = { src: 'final-2_qitgbs', alt: 'A VR view of Edmonton with coloured data layers projected onto the 3D model.' };
+const reflection = [
+  { h: 'The bridge was the real work', p: 'The visible win was a VR map; the engineering win was the runtime layer control, reading the ArcGIS SDK load loop and writing the functions it never documented. That is the part I would build again.' },
+  { h: 'Constraints taught resourcefulness', p: 'Limits in the ArcGIS SDK, Unity version control, and VR builds pushed us to alternate tools and workflows, and to get comfortable shipping on unfamiliar platforms.' },
+  { h: 'Designing for the headset, not the screen', p: 'Comfort, locomotion, and a panel you can reach by hand are not polish in VR; they decide whether the data is usable at all. Testing made that concrete.' },
+];
+
+// Onboarding stepper: the real first-run flow, framed around real features.
+const tutorialSteps = [
+  { h: 'Put the headset on', p: 'The app opens in a short tutorial that orients you before any data loads.' },
+  { h: 'Pick a city', p: 'Choose Edmonton, Paris, or Tokyo, and the scene loads around you.' },
+  { h: 'Reveal a layer', p: 'Toggle Land Use or Road Density to bring a dataset into the world.' },
+  { h: 'Dial the opacity', p: 'Fade a layer back to read what sits beneath it.' },
+  { h: 'Read the legend', p: 'The legend names the colours you are looking at, and follows your changes.' },
+];
+
+// Comfort panel: the two fixes testing asked for (real findings).
+const comfortOptions = [
+  { id: 'vertical', label: 'Vertical movement', note: 'Ascend and descend, the control testing found missing.' },
+  { id: 'boundary', label: 'Boundary guard', note: 'A visible edge, so no one flies below the map again.' },
+  { id: 'turning', label: 'Continuous turning', note: 'Smooth rotation in place, for testers thrown off by snap turns.' },
+];
+
+const IMG = '/images/vr-data-visualization';
+
+// Hero: isometric-layered deck (keep existing geometry)
+---
+
+<CaseStudyLayout
+  title="Spatial Data Explorer · Case Study · Sergei Borja"
+  description="A Meta Quest capstone for urban planners: layered geospatial data explored in 3D with hand tracking. Built in Unity and C# with ArcGIS data. A case study by Sergei Borja."
+  number="II"
+  navTitle="Spatial Data Explorer"
+  palette={palette}
+>
+  <article class="vr" data-vr>
+
+    <!-- ── HERO ──────────────────────────────────────────────── -->
+    <header class="vr-hero" id="overview" data-cs-section>
+      <div class="vr-hero__plan" data-parallax="20" aria-hidden="true">
+        <svg viewBox={`0 0 ${PLAN_W} ${PLAN_H}`} preserveAspectRatio="xMidYMid slice" role="presentation">
+          <g class="vr-plan__streets">
+            {planCols.map((x) => <line x1={x} y1="0" x2={x} y2={PLAN_H} />)}
+            {planRows.map((y) => <line x1="0" y1={y} x2={PLAN_W} y2={y} />)}
+          </g>
+          <g class="vr-plan__arterials">
+            {arterials.map((d) => <path d={d} />)}
+          </g>
+          <g class="vr-plan__parcels">
+            {parcels.map((p) => <rect x={p.x} y={p.y} width={p.w} height={p.h} class:list={[p.fill && 'is-fill']} />)}
+          </g>
+          <g class="vr-plan__dots">
+            {planDots.map((d) => <circle cx={d.x} cy={d.y} r="3.5" />)}
+          </g>
+        </svg>
+      </div>
+      <div class="vr-hero__bar">
+        <p class="vr-hero__eyebrow" data-anim="vr-hero">Virtual reality · Capstone · Lead role</p>
+        <p class="vr-hero__folio" aria-hidden="true">Case 02 / 04</p>
+      </div>
+
+      <div class="vr-hero__main">
+        <h1 class="vr-hero__title" data-vr-title aria-label="Spatial Data Explorer">
+          <span class="vr-hero__title-inner" data-vr-title-inner>Spatial Data Explorer</span>
+        </h1>
+        <p class="vr-hero__lead" data-anim="vr-hero">
+          Urban planners read a city in layers: land use, road density, income,
+          all fighting for the same pixels on a flat screen. We built a Meta
+          Quest app that pulls the layers apart in 3D, with the controls in your
+          hands.
+        </p>
+      </div>
+
+      <div class="vr-hero__art" data-parallax="-26" aria-hidden="true">
+        <div class="vr-hero__deck">
+          <span class="vr-hero__plane" style="--i:0"></span>
+          <span class="vr-hero__plane" style="--i:1"></span>
+          <span class="vr-hero__plane" style="--i:2"></span>
+          <span class="vr-hero__plane" style="--i:3"></span>
+          <span class="vr-hero__plane" style="--i:4"></span>
+        </div>
+      </div>
+
+      <div class="vr-hero__foot">
+        <span class="vr-hero__scroll" data-anim="vr-hero" aria-hidden="true">
+          Scroll<span class="vr-hero__scroll-line"></span>
+        </span>
+        <p class="vr-hero__tag" aria-hidden="true">Unity · C# · Meta Quest</p>
+      </div>
+    </header>
+
+    <div class="cs-details">
+      <CaseStudyIntro entries={meta} result={result} note={accessNote} stack={stack} />
+      <ProjectOverview
+        description={overview}
+        role={roleNarrative}
+        collaborators={collaborators}
+      />
+    </div>
+
+    <div class="cs-reading">
+      <SectionNav sections={sections} />
+      <div class="cs-reading__main">
+
+        <!-- ── PROBLEM ───────────────────────────────────────────── -->
+        <section id="problem" data-cs-section class="vr-problem">
+          <div class="cs-opener">
+            <p class="vr-kicker" data-reveal>The problem</p>
+            <h2 class="vr-block__h" data-reveal>Spatial data, trapped on flat screens</h2>
+          </div>
+          <div class="vr-prose">
+            <p data-reveal>Geospatial work means parsing dense, layered information in tools built for 2D or 3D viewing. They are powerful, but they are demanding, and answering a simple question can mean reaching for several at once. For planners and analysts, reading spatial relationships across disconnected maps and dashboards is slow, and it can hide the insight entirely.</p>
+          </div>
+
+          <ol class="vr-list">
+            {challenges.map((c, i) => (
+              <li class="vr-list__item" data-reveal>
+                <span class="vr-list__num">{String(i + 1).padStart(2, '0')}</span>
+                <div class="vr-list__body">
+                  <h3 class="vr-list__h">{c.h}</h3>
+                  <p>{c.p}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+
+          <div class="vr-gallery vr-gallery--2col" data-vr-gallery data-reveal>
+            {problemImages.map((im) => (
+              <figure class="vr-gallery__item">
+                <button class="zoomable" type="button" data-zoom data-zoom-cap={im.cap} aria-label={`Enlarge image: ${im.cap}`}>
+                  <img class="vr-gallery__img" src={`${IMG}/${im.src}.webp`} alt={im.alt} loading="lazy" decoding="async" />
+                </button>
+                <figcaption class="vr-gallery__cap">{im.cap}</figcaption>
+              </figure>
+            ))}
+          </div>
+
+          <SolutionMoves lead="The VR answer, in three moves" moves={pillars} ground="var(--vr-demo)" />
+
+        </section>
+
+        <!-- ── RESEARCH ──────────────────────────────────────────── -->
+        <section id="research" data-cs-section class="vr-research">
+          <div class="cs-opener">
+            <p class="vr-kicker" data-reveal>Research</p>
+            <h2 class="vr-block__h" data-reveal>Designing for one analyst in particular</h2>
+          </div>
+          <div class="vr-prose">
+            <p data-reveal>My teammate and I reviewed prior work and defined user needs through a persona, to pin down exactly where traditional spatial tools fall short, and where an immersive one could do better.</p>
+          </div>
+
+          <p class="vr-subhead" data-reveal>User statement</p>
+          <UserStatement role={userStatement.role} want={userStatement.want} outcome={userStatement.outcome} data-reveal />
+
+          <p class="vr-subhead" data-reveal>Persona</p>
+          <div class="vr-persona" data-reveal>
+            <div class="vr-persona__id">
+              <img class="vr-persona__portrait" src={`${IMG}/${persona.image}.webp`} alt="" loading="lazy" decoding="async" width="56" height="56" />
+              <div class="vr-persona__ident">
+                <p class="vr-persona__name">{persona.name}, {persona.age}</p>
+                <p class="vr-persona__role">{persona.type} · {persona.location} · {persona.device}</p>
+              </div>
+            </div>
+            <blockquote class="vr-persona__quote">{persona.quote}</blockquote>
+            <div class="vr-persona__cols">
+              <div class="vr-persona__col vr-persona__col--goal">
+                <p class="vr-persona__colhead">Goals</p>
+                <ol class="vr-persona__list">{persona.goals.map((g) => <li>{g}</li>)}</ol>
+              </div>
+              <div class="vr-persona__col vr-persona__col--pain">
+                <p class="vr-persona__colhead">Pain points</p>
+                <ol class="vr-persona__list">{persona.painPoints.map((g) => <li>{g}</li>)}</ol>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ── DESIGN ────────────────────────────────────────────── -->
+        <section id="design" data-cs-section class="vr-design-sec">
+          <div class="cs-opener">
+            <p class="vr-kicker" data-reveal>Design</p>
+            <h2 class="vr-block__h" data-reveal>Turning spatial data into something you reach into</h2>
+          </div>
+          <div class="vr-prose">
+            <p data-reveal>With the research and our technical constraints in hand, I led the ideation and interface design, translating data interactions into a flow that would feel natural to VR newcomers and veterans alike.</p>
+          </div>
+
+          <p class="vr-subhead" data-reveal>UI flow</p>
+          <figure class="vr-figure" data-reveal>
+            <button class="zoomable" type="button" data-zoom data-zoom-cap="UI flow" aria-label="Enlarge image: the UI flow">
+              <img src={`${IMG}/${uiFlow.src}.webp`} alt={uiFlow.alt} loading="lazy" decoding="async" />
+            </button>
+            <figcaption class="vr-figure__cap">From the tutorial through data options to changing environments.</figcaption>
+          </figure>
+
+          <div class="vr-tour" data-vr-tour data-reveal>
+            <span class="vr-try">Interactive</span>
+            <p class="vr-tour__kicker">The first run</p>
+            <h3 class="vr-tour__h">Walk the onboarding, step by step</h3>
+            <div class="vr-tour__frame" data-tour-frame data-step="0">
+              <div class="vr-tour__layout">
+                <ol class="vr-tour__rail">
+                  {tutorialSteps.map((s, i) => (
+                    <li class={i === 0 ? 'vr-tour__step is-active' : 'vr-tour__step'} data-tour-stepwrap={String(i)}>
+                      <button class="vr-tour__stepbtn" type="button" data-tour-step={String(i)} aria-current={i === 0 ? 'step' : undefined}>
+                        <span class="vr-tour__num">{String(i + 1).padStart(2, '0')}</span>
+                        <span class="vr-tour__steptext">
+                          <span class="vr-tour__sh">{s.h}</span>
+                          <span class="vr-tour__desc"><span class="vr-tour__sp">{s.p}</span></span>
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+
+                <div class="vr-tour__viz" aria-hidden="true">
+                  <svg class="vr-viz" viewBox="0 0 240 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                      <pattern id="vrTourHatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                        <line x1="0" y1="0" x2="0" y2="6" stroke="currentColor" stroke-width="2.4" />
+                      </pattern>
+                    </defs>
+
+                    <g class="vr-viz__corners" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+                      <path d="M16 34 L16 20 L30 20" />
+                      <path d="M210 20 L224 20 L224 34" />
+                      <path d="M16 172 L16 186 L30 186" />
+                      <path d="M210 186 L224 186 L224 172" />
+                    </g>
+
+                    <g class="vr-viz__reticle">
+                      <circle class="vr-viz__ring" cx="120" cy="100" r="30" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 7" opacity="0.55" />
+                      <circle cx="120" cy="100" r="15" stroke="currentColor" stroke-width="1.5" opacity="0.9" />
+                      <path d="M120 78 L120 90 M120 110 L120 122 M98 100 L110 100 M130 100 L142 100" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                      <text x="120" y="150" text-anchor="middle" class="vr-viz__cap">ORIENTING</text>
+                    </g>
+
+                    <g class="vr-viz__city" stroke="currentColor" stroke-width="1.5">
+                      <rect x="28" y="36" width="44" height="32" rx="2" fill="currentColor" fill-opacity="0.08" />
+                      <rect x="80" y="36" width="52" height="28" rx="2" fill="currentColor" fill-opacity="0.08" />
+                      <rect x="140" y="40" width="56" height="24" rx="2" fill="currentColor" fill-opacity="0.08" />
+                      <rect x="28" y="78" width="36" height="44" rx="2" fill="currentColor" fill-opacity="0.08" />
+                      <rect x="72" y="76" width="44" height="40" rx="2" fill="currentColor" fill-opacity="0.08" />
+                      <rect x="124" y="74" width="32" height="34" rx="2" fill="currentColor" fill-opacity="0.08" />
+                      <rect x="166" y="74" width="30" height="50" rx="2" fill="currentColor" fill-opacity="0.08" />
+                      <rect x="28" y="132" width="68" height="18" rx="2" fill="currentColor" fill-opacity="0.08" />
+                      <rect x="106" y="124" width="50" height="26" rx="2" fill="currentColor" fill-opacity="0.08" />
+                      <rect x="166" y="134" width="30" height="16" rx="2" fill="currentColor" fill-opacity="0.08" />
+                    </g>
+
+                    <g class="vr-viz__layer" fill="url(#vrTourHatch)" stroke="currentColor" stroke-width="1.5">
+                      <rect x="80" y="36" width="52" height="28" rx="2" />
+                      <rect x="72" y="76" width="44" height="40" rx="2" />
+                      <rect x="166" y="74" width="30" height="50" rx="2" />
+                      <rect x="106" y="124" width="50" height="26" rx="2" />
+                    </g>
+
+                    <g class="vr-viz__slider">
+                      <line x1="214" y1="50" x2="214" y2="150" stroke="currentColor" stroke-width="1.5" opacity="0.4" stroke-linecap="round" />
+                      <rect class="vr-viz__thumb" x="208" y="46" width="12" height="14" rx="3" fill="currentColor" />
+                    </g>
+
+                    <g class="vr-viz__legend">
+                      <rect x="28" y="166" width="14" height="12" rx="2" fill="url(#vrTourHatch)" stroke="currentColor" stroke-width="1.5" />
+                      <text x="48" y="176" class="vr-viz__cap">LAND USE</text>
+                    </g>
+                  </svg>
+                </div>
+              </div>
+
+              <div class="vr-tour__bar">
+                <button class="vr-tour__btn" type="button" data-tour-prev disabled>Back</button>
+                <p class="vr-tour__progress"><span data-tour-now>01</span> / {String(tutorialSteps.length).padStart(2, '0')}</p>
+                <button class="vr-tour__btn vr-tour__btn--primary" type="button" data-tour-next>Next</button>
+              </div>
+              <p class="vr-tour__status" data-tour-status aria-live="polite"></p>
+            </div>
+          </div>
+
+          <p class="vr-subhead" data-reveal>Idea exploration</p>
+          <div class="vr-gallery vr-gallery--2col" data-vr-gallery data-reveal>
+            {ideaImages.map((im) => (
+              <figure class="vr-gallery__item">
+                <button class="zoomable" type="button" data-zoom aria-label="Enlarge image">
+                  <img class="vr-gallery__img" src={`${IMG}/${im.src}.webp`} alt={im.alt} loading="lazy" decoding="async" />
+                </button>
+              </figure>
+            ))}
+          </div>
+
+          <p class="vr-subhead" data-reveal>Wireframing</p>
+          <div class="vr-gallery vr-gallery--2col" data-vr-gallery data-reveal>
+            {wireframeImages.map((im) => (
+              <figure class="vr-gallery__item">
+                <button class="zoomable" type="button" data-zoom data-zoom-cap={im.cap} aria-label={`Enlarge image: ${im.cap}`}>
+                  <img class="vr-gallery__img" src={`${IMG}/${im.src}.webp`} alt={im.alt} loading="lazy" decoding="async" />
+                </button>
+                <figcaption class="vr-gallery__cap">{im.cap}</figcaption>
+              </figure>
+            ))}
+          </div>
+        </section>
+
+        <!-- ── DATA PIPELINE ─────────────────────────────────────── -->
+        <section id="pipeline" data-cs-section class="vr-pipe-sec">
+          <div class="cs-opener">
+            <p class="vr-kicker" data-reveal>Data pipeline</p>
+            <h2 class="vr-block__h" data-reveal>Streaming real cities into Unity</h2>
+          </div>
+          <div class="vr-prose">
+            <p data-reveal>The depth is only worth it if the geography is real. We built the scenes on the ArcGIS Maps SDK, which streams hosted tile and scene layers into Unity as actual geometry, so Edmonton, Paris, and Tokyo are accurate to their source data, not modelled by hand.</p>
+          </div>
+
+          <!-- Data-pipeline diagram: select a stage to trace the data path. -->
+          <div class="vr-proto vr-pipe" data-vr-pipe data-reveal>
+            <span class="vr-try">Interactive</span>
+            <p class="vr-proto__kicker">ArcGIS · data path</p>
+            <h3 class="vr-proto__h">From ArcGIS to the headset</h3>
+            <p class="vr-proto__lede">Real geospatial data takes five hops to reach the headset. Select a stage to trace what it does, and where the engineering lived.</p>
+            <div class="vr-pipe__grid">
+              <ol class="vr-pipe__flow" role="group" aria-label="The data pipeline, stage by stage">
+                {pipelineStages.map((s) => (
+                  <li class="vr-pipe__stagewrap">
+                    <button type="button" class:list={['vr-pipe__stage', s.hot && 'vr-pipe__stage--hot']} data-pipe-node={s.id} data-pipe-desc={pipelineReadouts[s.id]} aria-pressed="false">
+                      <span class="vr-pipe__name">{s.name}</span>
+                      <span class="vr-pipe__meta">{s.meta}</span>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+
+              <div class="vr-pipe__viz">
+                <div class="vr-pipe__rail" data-pipe-rail aria-hidden="true">
+                  <div class="vr-pipe__wire"><span class="vr-pipe__wire-fill"></span><span class="vr-pipe__signal"></span></div>
+                  <ol class="vr-pipe__stops">
+                    {pipelineStages.map((s, i) => (
+                      <li class="vr-pipe__stop" data-pipe-stop={s.id}>
+                        <span class="vr-pipe__node">
+                          {i === pipelineStages.length - 1
+                            ? <svg class="vr-pipe__headset" viewBox="0 0 24 16" aria-hidden="true"><path d="M3.4 4.6h17.2c.9 0 1.6.7 1.6 1.6v3.9c0 1-.8 1.8-1.8 1.8h-2.9c-.7 0-1.3-.4-1.6-1l-1-2a3.3 3.3 0 0 0-6 0l-1 2c-.3.6-.9 1-1.6 1H3.4c-1 0-1.8-.8-1.8-1.8V6.2c0-.9.7-1.6 1.8-1.6Z"/></svg>
+                            : <span class="vr-pipe__dot"></span>}
+                        </span>
+                        <span class="vr-pipe__stoplabel">{s.short}</span>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+
+                <div class="vr-pipe__code" aria-hidden="true">
+                  <figure class="vr-pipe__card" data-pipe-card="_default">
+                    <figcaption class="vr-pipe__codehead">
+                      <span class="vr-pipe__codename">data path</span>
+                      <span class="vr-pipe__codelang">C#</span>
+                    </figcaption>
+                    <Code code={pipelineArtifactDefault} lang="csharp" theme="light-plus" />
+                  </figure>
+                  {pipelineStages.map((s) => (
+                    <figure class="vr-pipe__card" data-pipe-card={s.id} hidden>
+                      <figcaption class="vr-pipe__codehead">
+                        <span class="vr-pipe__codename">{pipelineArtifacts[s.id].src}</span>
+                        <span class="vr-pipe__codelang">{pipelineArtifacts[s.id].lang}</span>
+                      </figcaption>
+                      <Code code={pipelineArtifacts[s.id].lines.join('\n')} lang="csharp" theme="light-plus" />
+                    </figure>
+                  ))}
+                </div>
+
+                <p class="vr-pipe__readout" data-pipe-readout aria-live="polite">{pipelineDefaultReadout}</p>
+              </div>
+            </div>
+          </div>
+
+          <p class="vr-subhead" data-reveal>Where the data pushed back</p>
+          <ol class="vr-list">
+            {pipelineChallenges.map((c, i) => (
+              <li class="vr-list__item" data-reveal>
+                <span class="vr-list__num">{String(i + 1).padStart(2, '0')}</span>
+                <div class="vr-list__body">
+                  <h3 class="vr-list__h">{c.h}</h3>
+                  <p>{c.p}</p>
+                  <p class="vr-fix"><span class="vr-fix__label">Fix</span>{c.fix}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <!-- ── LAYER SYSTEM (marquee) ────────────────────────────── -->
+        <section id="layers" data-cs-section class="vr-build">
+          <div class="cs-opener">
+            <p class="vr-kicker" data-reveal>Layer system</p>
+            <h2 class="vr-block__h" data-reveal>Layers, in your hands</h2>
+          </div>
+          <div class="vr-prose">
+            <p data-reveal>With the cities in the scene, the work was control: letting a planner toggle, fade, and read each dataset from inside the headset. My teammate handled locomotion, the SDK integration, and deployment; I built the interactive UI and the runtime layer control behind it.</p>
+          </div>
+
+          <ol class="vr-list">
+            {devProcess.map((c, i) => (
+              <li class="vr-list__item" data-reveal>
+                <span class="vr-list__num">{String(i + 1).padStart(2, '0')}</span>
+                <div class="vr-list__body">
+                  <h3 class="vr-list__h">{c.h}</h3>
+                  <p>{c.p}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+
+          <div class="vr-proto" data-vr-console data-reveal>
+            <span class="vr-try">Interactive</span>
+            <p class="vr-proto__kicker">The in-headset UI</p>
+            <h3 class="vr-proto__h">The control panel I built</h3>
+            <p class="vr-proto__lede">This is the panel users reach into in VR. Pick a city, then toggle each data layer or dial its opacity. The legend follows, the same controls I scripted against the ArcGIS SDK.</p>
+
+            <div class="vr-console">
+              <div class="vr-console__view">
+                <div class="vr-headset">
+                  {cities.map((c, i) => (
+                    <img class="vr-headset__img" data-city-view={c.id} src={`${IMG}/${c.src}.webp`} alt={c.alt} loading="lazy" decoding="async" hidden={i !== 0} />
+                  ))}
+                  <span class="vr-headset__vignette" aria-hidden="true"></span>
+                  <p class="vr-headset__label" data-vr-city-label aria-live="polite">Edmonton</p>
+                </div>
+              </div>
+
+              <div class="vr-console__panel">
+                <p class="vr-console__label">Map select</p>
+                <div class="vr-mapselect" role="tablist" aria-label="Select a city">
+                  {cities.map((c, i) => (
+                    <button class="vr-mapselect__tab" type="button" role="tab" data-city-tab={c.id} aria-selected={i === 0 ? 'true' : 'false'}>{c.label}</button>
+                  ))}
+                </div>
+
+                <div class="vr-layers" role="group" aria-label="Data layers">
+                  <div class="vr-layers__head" aria-hidden="true">
+                    <span>Data layer</span>
+                    <span>Opacity</span>
+                    <span>Visible</span>
+                  </div>
+                  {dataLayers.map((l) => (
+                    <div class="vr-layers__row" data-layer-row={l.id} data-visible="true" style={`--hue:${l.hue}`}>
+                      <span class="vr-layers__name"><span class="vr-layers__swatch" aria-hidden="true"></span>{l.name}</span>
+                      <input class="vr-layers__opacity" type="range" min="0" max="100" value="100" data-layer-opacity={l.id} aria-label={`${l.name} opacity`} />
+                      <button class="vr-toggle" type="button" role="switch" data-layer-toggle={l.id} aria-checked="true" aria-label={`${l.name} visibility`}>
+                        <span class="vr-toggle__track" aria-hidden="true"><span class="vr-toggle__thumb"></span></span>
+                      </button>
+                    </div>
+                  ))}
+                </div>
+
+                <div class="vr-legend" data-vr-legend>
+                  <p class="vr-console__label">Legend · Land Use</p>
+                  <ul class="vr-legend__list">
+                    {landUseLegend.map((g) => (
+                      <li class="vr-legend__item"><span class="vr-legend__swatch" style={`--hue:${g.hue}`} aria-hidden="true"></span>{g.name}</li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <p class="vr-subhead" data-reveal>The real panel, in the headset</p>
+          <div class="vr-gallery vr-gallery--3col" data-vr-gallery data-reveal>
+            {[uiImages[0], uiImages[1], devImage].map((im) => (
+              <figure class="vr-gallery__item">
+                <button class="zoomable" type="button" data-zoom data-zoom-cap={('cap' in im) ? (im as { cap?: string }).cap : undefined} aria-label="Enlarge image">
+                  <img class="vr-gallery__img" src={`${IMG}/${im.src}.webp`} alt={im.alt} loading="lazy" decoding="async" />
+                </button>
+                {('cap' in im) && <figcaption class="vr-gallery__cap">{(im as { cap?: string }).cap}</figcaption>}
+              </figure>
+            ))}
+          </div>
+
+          <p class="vr-subhead" data-reveal>Where it got hard</p>
+          <ol class="vr-list">
+            {buildChallenges.map((c, i) => (
+              <li class="vr-list__item" data-reveal>
+                <span class="vr-list__num">{String(i + 1).padStart(2, '0')}</span>
+                <div class="vr-list__body">
+                  <h3 class="vr-list__h">{c.h}</h3>
+                  <p>{c.p}</p>
+                  <p class="vr-fix"><span class="vr-fix__label">Fix</span>{c.fix}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+
+          <p class="vr-subhead" data-reveal>Reverse-engineering the SDK</p>
+          <div class="vr-prose"><p data-reveal>Runtime layer control was not in the docs, so I read our toggle code against the SDK's own layer loop and wrote the functions to bridge them.</p></div>
+          <div class="vr-gallery vr-gallery--2col" data-vr-gallery data-reveal>
+            {sdkImages.map((im) => (
+              <figure class="vr-gallery__item">
+                <button class="zoomable" type="button" data-zoom data-zoom-cap={im.cap} aria-label={`Enlarge image: ${im.cap}`}>
+                  <img class="vr-gallery__img" src={`${IMG}/${im.src}.webp`} alt={im.alt} loading="lazy" decoding="async" />
+                </button>
+                <figcaption class="vr-gallery__cap">{im.cap}</figcaption>
+              </figure>
+            ))}
+          </div>
+
+          <div class="vr-bridge" data-vr-bridge data-reveal>
+            <span class="vr-try">Interactive</span>
+            <p class="vr-bridge__kicker">Runtime layer control</p>
+            <h3 class="vr-bridge__h">Step through the bridge</h3>
+            <p class="vr-bridge__lede">There was no runtime API for layer visibility, so I read the SDK's load loop and wrote this. Pick a target, then step through it: the loop checks every layer, matches by name, and flips IsVisible in place.</p>
+
+            <div class="vr-dbg" data-dbg data-idle="true">
+              <div class="vr-dbg__bar">
+                <label class="vr-dbg__target">
+                  <span class="vr-dbg__targetkey">target =</span>
+                  <span class="vr-dbg__select">
+                    <select data-dbg-target aria-label="Target layer name">
+                      {dataLayers.map((l) => (
+                        <option value={l.id} data-name={l.name} selected={l.id === 'road'}>"{l.name}"</option>
+                      ))}
+                    </select>
+                  </span>
+                </label>
+                <div class="vr-dbg__btns">
+                  <button class="vr-dbg__btn" type="button" data-dbg-reset>Reset</button>
+                  <button class="vr-dbg__btn" type="button" data-dbg-step>Step</button>
+                  <button class="vr-dbg__btn vr-dbg__btn--primary" type="button" data-dbg-run>Run</button>
+                </div>
+              </div>
+
+              <div class="vr-dbg__panes">
+                <div class="vr-dbg__code">
+                  <ol class="vr-dbg__lines">
+                    {dbgLines.map((t, i) => (
+                      <li class="vr-dbg__line" data-line={i}>
+                        <span class="vr-dbg__ln" aria-hidden="true">{i + 1}</span>
+                        <Code code={t} lang="csharp" theme="light-plus" inline />
+                      </li>
+                    ))}
+                  </ol>
+                  <span class="vr-dbg__caret" aria-hidden="true"></span>
+                </div>
+
+                <div class="vr-dbg__side">
+                  <div class="vr-dbg__watch">
+                    <p class="vr-dbg__watchlabel">Watch</p>
+                    <dl class="vr-dbg__vars">
+                      <div class="vr-dbg__var"><dt>i</dt><span class="vr-dbg__leader" aria-hidden="true"></span><dd data-watch="i">—</dd></div>
+                      <div class="vr-dbg__var"><dt>layer.Name</dt><span class="vr-dbg__leader" aria-hidden="true"></span><dd data-watch="name">—</dd></div>
+                      <div class="vr-dbg__var"><dt>Name == target</dt><span class="vr-dbg__leader" aria-hidden="true"></span><dd data-watch="match">—</dd></div>
+                      <div class="vr-dbg__var"><dt>layer.IsVisible</dt><span class="vr-dbg__leader" aria-hidden="true"></span><dd data-watch="vis">—</dd></div>
+                    </dl>
+                  </div>
+                  <p class="vr-dbg__result" data-dbg-result data-show="false" aria-hidden="true">map.Layers.At(2).IsVisible = false</p>
+                  <p class="vr-dbg__status" data-dbg-status role="status" aria-live="polite">Ready. Pick a target, then Step or Run.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ── COMFORT & LOCOMOTION ──────────────────────────────── -->
+        <section id="comfort" data-cs-section class="vr-testing">
+          <div class="cs-opener">
+            <p class="vr-kicker" data-reveal>Comfort &amp; locomotion</p>
+            <h2 class="vr-block__h" data-reveal>What the headset taught us about comfort</h2>
+          </div>
+          <div class="vr-prose">
+            <p data-reveal>We ran a structured testing session to see how easily people could navigate and read spatial data in VR, and whether the controls were intuitive for everyone.</p>
+          </div>
+
+          <ul class="vr-findings">
+            {findings.map((f) => (
+              <li class="vr-finding" data-finding-type={f.good ? 'positive' : 'gap'} data-reveal>
+                <span class="vr-finding__mark">{f.good ? 'Worked' : 'To fix'}</span>
+                <p class="vr-finding__text">{f.text}</p>
+              </li>
+            ))}
+          </ul>
+
+          <div class="vr-comfort" data-vr-comfort data-reveal>
+            <span class="vr-try">Interactive</span>
+            <p class="vr-comfort__kicker">What we would add next</p>
+            <h3 class="vr-comfort__h">The fixes testing asked for</h3>
+            <p class="vr-comfort__lede">Three gaps came up the most. Toggle them on to see how each would change the scene.</p>
+            <div class="vr-comfort__grid">
+              <div class="vr-comfort__controls" role="group" aria-label="Comfort options">
+                {comfortOptions.map((o) => (
+                  <label class="vr-comfort__opt">
+                    <input type="checkbox" class="vr-comfort__check" data-comfort-opt={o.id} />
+                    <span class="vr-comfort__box" aria-hidden="true"></span>
+                    <span class="vr-comfort__optbody">
+                      <span class="vr-comfort__optlabel">{o.label}</span>
+                      <span class="vr-comfort__optnote">{o.note}</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+              <div class="vr-comfort__preview" data-vr-comfort-preview data-vertical="false" data-boundary="false" data-turning="false">
+                <svg class="vr-cpreview" viewBox="20 28 200 132" role="img" aria-label="An isometric preview of the VR scene reflecting the selected comfort fixes: a city of data blocks on the map with the user marker, plus a vertical movement axis, a boundary edge, and a continuous turning arc when toggled on.">
+                  <rect class="vr-cpreview__bg" x="20" y="28" width="200" height="132" />
+
+                  <!-- map floor -->
+                  <polygon class="vr-cpreview__floor" points="120,145 205,100 120,55 35,100" />
+
+                  <!-- data city: three blocks on a shared iso grid (tile 24x12),
+                       drawn back to front so the short front block overlaps the
+                       taller pair correctly. -->
+                  <g class="vr-cpreview__city">
+                    <!-- back-left tower (cx 96, gy 88, h 44) -->
+                    <polygon class="vr-cpreview__face vr-cpreview__face--r" points="96,100 120,88 120,44 96,56" />
+                    <polygon class="vr-cpreview__face vr-cpreview__face--l" points="96,100 72,88 72,44 96,56" />
+                    <polygon class="vr-cpreview__face vr-cpreview__face--t" points="96,56 120,44 96,32 72,44" />
+
+                    <!-- back-right block (cx 144, gy 88, h 36) -->
+                    <polygon class="vr-cpreview__face vr-cpreview__face--r" points="144,100 168,88 168,52 144,64" />
+                    <polygon class="vr-cpreview__face vr-cpreview__face--l" points="144,100 120,88 120,52 144,64" />
+                    <polygon class="vr-cpreview__face vr-cpreview__face--t" points="144,64 168,52 144,40 120,52" />
+
+                    <!-- front-centre block (cx 120, gy 100, h 26) -->
+                    <polygon class="vr-cpreview__face vr-cpreview__face--r" points="120,112 144,100 144,74 120,86" />
+                    <polygon class="vr-cpreview__face vr-cpreview__face--l" points="120,112 96,100 96,74 120,86" />
+                    <polygon class="vr-cpreview__face vr-cpreview__face--t" points="120,86 144,74 120,62 96,74" />
+                  </g>
+
+                  <!-- boundary guard: a raised perimeter fence -->
+                  <g class="vr-cpreview__bound">
+                    <polygon class="vr-cpreview__bound-wall" points="120,145 35,100 35,84 120,129" />
+                    <polygon class="vr-cpreview__bound-wall" points="120,145 205,100 205,84 120,129" />
+                    <polygon class="vr-cpreview__bound-top" points="120,129 205,84 120,39 35,84" />
+                  </g>
+
+                  <!-- vertical movement axis -->
+                  <g class="vr-cpreview__vert">
+                    <line x1="118" y1="140" x2="118" y2="92" />
+                    <path d="M112,99 L118,91 L124,99" />
+                    <path d="M112,133 L118,141 L124,133" />
+                  </g>
+
+                  <!-- the user on the map -->
+                  <ellipse class="vr-cpreview__shadow" cx="118" cy="133" rx="12" ry="5" />
+                  <g class="vr-cpreview__turn">
+                    <ellipse class="vr-cpreview__turn-ring" cx="118" cy="128" rx="24" ry="12" />
+                    <polygon class="vr-cpreview__turn-arrow" points="138,123 147,124 141,132" />
+                    <polygon class="vr-cpreview__turn-arrow" points="98,133 89,132 95,124" />
+                  </g>
+                  <g class="vr-cpreview__user">
+                    <ellipse class="vr-cpreview__user-ring" cx="118" cy="128" rx="10" ry="5" />
+                    <circle class="vr-cpreview__user-dot" cx="118" cy="122" r="5" />
+                  </g>
+                </svg>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ── OUTCOME ───────────────────────────────────────────── -->
+        <section id="outcome" data-cs-section class="vr-outcome">
+          <div class="cs-opener">
+            <p class="vr-kicker" data-reveal>Outcome</p>
+            <h2 class="vr-block__h" data-reveal>A working build, and what it proved</h2>
+          </div>
+          <div class="vr-prose">
+            <p data-reveal>We could not ship the testing changes inside the semester, but we delivered a functional Meta Quest build that proved spatial data exploration works in VR, and grew our design and development chops in the process.</p>
+          </div>
+
+          <figure class="vr-figure" data-reveal>
+            <button class="zoomable" type="button" data-zoom data-zoom-cap="Data layers" aria-label="Enlarge image: Edmonton with the data layers">
+              <img src={`${IMG}/${dataLayerImage.src}.webp`} alt={dataLayerImage.alt} loading="lazy" decoding="async" />
+            </button>
+            <figcaption class="vr-figure__cap">Edmonton with the data layers projected onto the 3D model.</figcaption>
+          </figure>
+
+          <p class="vr-subhead" data-reveal>Reflection</p>
+          <ol class="vr-list">
+            {reflection.map((c, i) => (
+              <li class="vr-list__item" data-reveal>
+                <span class="vr-list__num">{String(i + 1).padStart(2, '0')}</span>
+                <div class="vr-list__body">
+                  <h3 class="vr-list__h">{c.h}</h3>
+                  <p>{c.p}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+      </div>
+    </div>
+
+  </article>
+</CaseStudyLayout>
+
+<style>
+  .vr {
+    --vr-ground: oklch(40% 0.16 250); /* hero ground — pulled toward the brand blue, a touch deeper than the demos */
+    --vr-demo: var(--accent-strong);   /* interactive-demo ground — the brand blue's
+                                          AA-safe shade, so small text stays legible */
+    --vr-ink: var(--accent-ink);
+  }
+
+  /* ── Hero ────────────────────────────────────────────────────── */
+  .vr-hero {
+    position: relative; isolation: isolate; overflow: clip;
+    padding: var(--gutter); min-height: var(--cs-hero-min);
+    display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: clamp(1.5rem, 4vh, 2.75rem);
+    background:
+      radial-gradient(120% 100% at 82% 16%, color-mix(in oklab, var(--vr-ground) 78%, white), transparent 56%),
+      var(--vr-ground);
+    color: var(--vr-ink);
+  }
+  .vr-hero::before {
+    content: ''; position: absolute; inset: calc(var(--gutter) - var(--cs-frame-gap));
+    z-index: 0; pointer-events: none;
+    border: 1.5px solid color-mix(in oklab, var(--vr-ink) 28%, transparent);
+    border-radius: 2px;
+    animation: cs-frame-in 760ms var(--ease-out-quart) 120ms both;
+  }
+  /* City-plan field: a faint flattened city, the plan the exploded
+     layer-planes are pulled apart from. Edge-masked to dissolve at the edges. */
+  .vr-hero__plan {
+    position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
+    opacity: 0.55;
+    -webkit-mask-image: radial-gradient(150% 150% at 50% 45%, #000 0%, #000 82%, transparent 100%);
+    mask-image: radial-gradient(150% 150% at 50% 45%, #000 0%, #000 82%, transparent 100%);
+  }
+  .vr-hero__plan svg { width: 100%; height: 100%; display: block; }
+  .vr-plan__streets line { stroke: color-mix(in oklab, var(--vr-ink) 24%, transparent); stroke-width: 1; }
+  .vr-plan__arterials path { fill: none; stroke: color-mix(in oklab, var(--vr-ink) 34%, transparent); stroke-width: 2; }
+  .vr-plan__parcels rect { fill: none; stroke: color-mix(in oklab, var(--vr-ink) 30%, transparent); stroke-width: 1.1; }
+  .vr-plan__parcels rect.is-fill { fill: color-mix(in oklab, var(--vr-ink) 8%, transparent); }
+  .vr-plan__dots circle { fill: color-mix(in oklab, var(--vr-ink) 42%, transparent); }
+  .vr-hero__bar, .vr-hero__foot {
+    position: relative; z-index: 2; display: flex; justify-content: space-between; gap: var(--space-md);
+    font-family: var(--font-body); font-size: var(--text-label); text-transform: uppercase;
+    letter-spacing: var(--tracking-label); font-weight: var(--weight-label);
+    color: color-mix(in oklab, var(--vr-ink) 68%, transparent);
+  }
+  .vr-hero__bar { align-items: baseline; }
+  .vr-hero__foot { align-items: flex-end; }
+  .vr-hero__folio, .vr-hero__tag { margin: 0; flex: none; font-variant-numeric: tabular-nums; }
+  .vr-hero__eyebrow { margin: 0; color: color-mix(in oklab, var(--vr-ink) 82%, transparent); }
+  .vr-hero__scroll { display: inline-flex; align-items: center; gap: 0.6em; }
+  .vr-hero__scroll-line {
+    width: clamp(1.5rem, 5vw, 3.5rem); height: 1px;
+    background: color-mix(in oklab, var(--vr-ink) 40%, transparent);
+  }
+  .vr-hero__main { position: relative; z-index: 2; align-self: end; width: min(100%, 44rem); }
+  .vr-hero__title {
+    margin: 0; max-width: 14ch; font-family: var(--font-display);
+    font-size: clamp(3rem, 10vw, 8.5rem); line-height: 0.88; letter-spacing: -0.028em;
+    font-variation-settings: 'wght' 520; color: var(--vr-ink); text-wrap: balance;
+  }
+  .vr-hero__title-inner { display: inline; }
+  .vr-hero__title :global(.char) { display: inline-block; }
+  .vr-hero__title :global(.char__inner) { display: inline-block; will-change: transform, opacity; transform-origin: 50% 100%; }
+  .vr-hero__title :global(.word) { display: inline-block; white-space: nowrap; }
+  .vr-hero__lead {
+    margin: clamp(1.25rem, 3vh, 2.25rem) 0 0; max-width: 52ch;
+    font-family: var(--font-body); font-size: var(--text-lead);
+    line-height: var(--leading-lead); font-weight: 300;
+    font-variation-settings: var(--axis-lead); letter-spacing: var(--tracking-lead);
+    color: color-mix(in oklab, var(--vr-ink) 92%, transparent);
+  }
+  .vr-hero__art {
+    position: absolute; z-index: 1; top: 50%;
+    right: clamp(1rem, 3vw, 2.5rem);
+    transform: translateY(-50%);
+    width: clamp(22rem, 44vw, 44rem); pointer-events: none; perspective: 1600px;
+  }
+  .vr-hero__deck {
+    position: relative; width: 70%; margin-inline: auto;
+    aspect-ratio: 4 / 5; transform-style: preserve-3d;
+    transform: rotateX(54deg) rotateZ(-40deg);
+  }
+  .vr-hero__plane {
+    position: absolute; inset: 18% 8%; border-radius: 8px;
+    transform: translateZ(calc(var(--i) * clamp(2.2rem, 5vw, 4rem) * var(--p, 1)));
+    border: 1.25px solid color-mix(in oklab, var(--vr-ink) 78%, transparent);
+    background: color-mix(in oklab, var(--vr-ink) 34%, transparent);
+    box-shadow: 0 24px 50px oklch(20% 0.1 295 / 0.55);
+  }
+  @media (max-width: 860px) {
+    .vr-hero { grid-template-rows: auto auto minmax(0, 1fr) auto; }
+    .vr-hero__main { width: 100%; }
+    .vr-hero__art {
+      position: relative; top: auto; right: auto; bottom: auto; transform: none;
+      width: min(100%, 28rem); margin: 0 auto; align-self: center;
+    }
+  }
+
+  /* ── Shared section spacing + tokens ───────────────────────── */
+  .vr-problem, .vr-research, .vr-design-sec, .vr-pipe-sec, .vr-build, .vr-testing, .vr-outcome {
+    margin-top: var(--cs-gap-section);
+  }
+  .vr-problem { margin-top: var(--cs-gap-intro); }
+  /* Subsection marker: label plus a trailing hairline to the right margin.
+     See excel-society.astro for the rationale; identical system. */
+  .vr-subhead {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 0.9em;
+    margin: var(--cs-gap-subhead) 0 var(--cs-gap-label);
+    font-family: var(--font-body); font-size: var(--text-sm);
+    line-height: 1.3; text-transform: uppercase; letter-spacing: 0.04em;
+    font-weight: 500; color: var(--color-fg);
+  }
+  .vr-subhead::after {
+    content: ''; flex: 1 1 3rem; min-width: 2.5rem;
+    height: 1px; background: var(--color-hairline);
+  }
+  .vr-kicker {
+    margin: 0 0 var(--cs-gap-label);
+    font-family: var(--font-body); font-size: var(--text-label);
+    text-transform: uppercase; letter-spacing: var(--tracking-label);
+    font-weight: var(--weight-label); color: var(--color-muted);
+  }
+  .vr-block__h {
+    margin: 0 0 var(--cs-gap-heading); max-width: 24ch;
+    font-family: var(--font-display); font-size: var(--text-headline);
+    line-height: var(--leading-headline); letter-spacing: var(--tracking-headline);
+    font-variation-settings: 'wght' 440; color: var(--color-fg);
+  }
+  .vr-prose { display: grid; gap: 1.25em; max-width: 80ch; }
+  .vr-prose p { margin: 0; font-size: var(--text-read); line-height: var(--leading-body); letter-spacing: -0.01em; color: var(--color-fg-lifted); }
+
+  /* ── Problem: challenge list ────────────────────────────────── */
+  .vr-challenges { list-style: none; margin: var(--cs-gap-block) 0 0; padding: 0; }
+  .vr-challenges__item {
+    display: grid; grid-template-columns: clamp(3rem, 8vw, 6rem) 1fr;
+    gap: clamp(1rem, 3vw, 2.5rem); align-items: start;
+    border-top: 1px solid var(--color-hairline);
+    padding-top: var(--cs-pad-block); padding-bottom: var(--cs-pad-block);
+  }
+  .vr-challenges__item:first-child { border-top: 0; padding-top: 0; }
+  .vr-challenges__item:last-child { padding-bottom: 0; }
+  .vr-challenges__num {
+    font-family: var(--font-body); font-size: clamp(1.5rem, 3.5vw, 2.5rem);
+    font-weight: 500; color: color-mix(in oklab, var(--accent) 55%, var(--color-muted));
+    font-variant-numeric: tabular-nums; line-height: 1;
+  }
+  .vr-challenges__h {
+    margin: 0 0 0.5em; font-size: var(--text-lg); line-height: 1.15;
+    font-variation-settings: 'wght' 500; color: var(--color-fg); text-wrap: balance;
+  }
+  .vr-challenges__body p {
+    margin: 0; max-width: 80ch; font-size: var(--text-md);
+    line-height: var(--leading-body); color: var(--color-fg-lifted);
+  }
+
+  /* ── Galleries ──────────────────────────────────────────────── */
+  .vr-gallery { display: grid; gap: clamp(0.75rem, 2vw, 1.25rem); margin-top: var(--cs-gap-block); }
+  .vr-gallery--2col { grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); }
+  .vr-gallery--3col { grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); }
+  .vr-gallery__item { margin: 0; display: grid; gap: 0.5rem; align-content: start; }
+  .vr-gallery__img {
+    width: 100%; height: auto; display: block;
+    border-radius: 8px; border: 1px solid var(--color-hairline);
+    background: var(--color-bg-sunken);
+  }
+  .vr-gallery__cap {
+    margin: 0; font-family: var(--font-body); font-size: var(--text-label);
+    text-transform: uppercase; letter-spacing: var(--tracking-label); color: var(--color-muted);
+  }
+
+  /* ── Research: persona spread ───────────────────────────────────
+     A full-width persona, not a boxed card. Three bands (identity,
+     quote, evidence) split by hairlines; structure comes from the rules
+     and the type scale, not a container border. Numerals are mono and
+     carry the project accent. */
+  .vr-persona {
+    --persona-line: color-mix(in oklab, var(--accent) 20%, var(--color-hairline));
+    margin-top: var(--cs-gap-block);
+    padding: clamp(1.5rem, 3.5vw, 2.25rem);
+    background: var(--color-bg);
+    border: 1px solid var(--persona-line);
+    border-radius: 12px;
+  }
+
+  .vr-persona__id {
+    display: flex; align-items: center; gap: clamp(1rem, 2.5vw, 1.5rem);
+    padding: 0 0 var(--cs-pad-rule);
+  }
+  .vr-persona__portrait {
+    width: clamp(6rem, 12vw, 9.5rem); aspect-ratio: 1; height: auto; flex: none;
+    object-fit: cover; border-radius: var(--radius-figure);
+    background: var(--color-bg-sunken); border: 1px solid var(--color-hairline);
+  }
+  .vr-persona__name {
+    margin: 0; font-size: var(--text-lg); line-height: 1.1;
+    font-variation-settings: 'wght' 520; letter-spacing: -0.01em; color: var(--color-fg);
+  }
+  .vr-persona__role {
+    margin: 0.5em 0 0; font-family: var(--font-body); font-size: var(--text-label);
+    text-transform: uppercase; letter-spacing: var(--tracking-label); color: var(--color-muted);
+  }
+
+  .vr-persona__quote {
+    margin: 0; padding: var(--cs-pad-rule) 0;
+    border-top: 1px solid var(--persona-line);
+    display: grid; grid-template-columns: auto 1fr; gap: 0.3em;
+    align-items: start; max-width: 50ch;
+    font-family: var(--font-body); font-size: var(--text-lead);
+    line-height: var(--leading-lead); font-variation-settings: 'wght' 400;
+    letter-spacing: -0.015em; color: var(--color-fg); text-wrap: pretty;
+  }
+  .vr-persona__quote::before {
+    content: '\201C'; color: var(--accent);
+    font-size: 2.1em; line-height: 0.72; font-variation-settings: 'wght' 500;
+  }
+
+  .vr-persona__cols {
+    display: grid; gap: clamp(1.5rem, 4vw, 2.5rem);
+    padding-top: var(--cs-pad-rule);
+    border-top: 1px solid var(--persona-line);
+  }
+  @media (min-width: 600px) {
+    .vr-persona__cols { grid-template-columns: 1fr 1fr; gap: 0; }
+    .vr-persona__col:first-child { padding-right: clamp(1.5rem, 4vw, 3rem); }
+    .vr-persona__col + .vr-persona__col {
+      border-left: 1px solid var(--persona-line);
+      padding-left: clamp(1.5rem, 4vw, 3rem);
+    }
+  }
+  .vr-persona__colhead {
+    margin: 0 0 var(--cs-pad-meta); font-family: var(--font-body); font-size: var(--text-label);
+    text-transform: uppercase; letter-spacing: var(--tracking-label); color: var(--accent-strong);
+  }
+  .vr-persona__list {
+    margin: 0; padding: 0; list-style: none; counter-reset: persona;
+    display: grid; gap: clamp(0.85rem, 2vw, 1.1rem);
+  }
+  .vr-persona__list li {
+    counter-increment: persona;
+    display: grid; grid-template-columns: 1.7em 1fr; gap: 0.75em; align-items: baseline;
+    font-size: var(--text-md); line-height: var(--leading-body); color: var(--color-fg-lifted);
+  }
+  .vr-persona__list li::before {
+    content: counter(persona, decimal-leading-zero);
+    font-family: var(--font-body); font-variant-numeric: tabular-nums;
+    font-size: var(--text-sm); letter-spacing: 0.02em; color: var(--accent-strong);
+  }
+  /* Goals read positive, pain points read negative: a restrained, warm-tinted
+     green/red on the column head and its numerals only. The project accent stays
+     on the quote mark and hairlines; the heading text + numbers carry the meaning
+     without relying on color. */
+  .vr-persona__col--goal { --persona-mark: oklch(46% 0.12 152); }
+  .vr-persona__col--pain { --persona-mark: oklch(50% 0.16 28); }
+  .vr-persona__col--goal .vr-persona__colhead,
+  .vr-persona__col--pain .vr-persona__colhead,
+  .vr-persona__col--goal .vr-persona__list li::before,
+  .vr-persona__col--pain .vr-persona__list li::before { color: var(--persona-mark); }
+
+  /* ── Decisions list ─────────────────────────────────────────── */
+  .vr-list { list-style: none; margin: var(--cs-gap-block) 0 0; padding: 0; display: grid; gap: clamp(2rem, 5vw, 3.5rem); }
+  .vr-list__item {
+    display: grid; grid-template-columns: clamp(3rem, 8vw, 6rem) 1fr;
+    gap: clamp(1rem, 3vw, 2.5rem); align-items: start;
+    border-top: 1px solid var(--color-hairline); padding-top: var(--cs-pad-block);
+  }
+  .vr-list__item:first-child { border-top: 0; padding-top: 0; }
+  .vr-list__num {
+    font-family: var(--font-display); font-size: clamp(1.5rem, 3.5vw, 2.5rem);
+    font-variation-settings: 'wght' 360; color: var(--accent-strong);
+    font-variant-numeric: tabular-nums; line-height: 1;
+  }
+  .vr-list__h {
+    margin: 0 0 0.6em; font-size: var(--text-lg); line-height: 1.15;
+    font-variation-settings: 'wght' 500; color: var(--color-fg); text-wrap: balance;
+  }
+  .vr-list__item p {
+    margin: 0; max-width: 80ch; font-size: var(--text-md);
+    line-height: var(--leading-body); color: var(--color-fg-lifted);
+  }
+
+  /* ── Design artifacts ───────────────────────────────────────── */
+  .vr-design {
+    margin-top: var(--cs-gap-major);
+    padding-top: var(--cs-pad-major);
+    border-top: 1px solid var(--color-hairline);
+  }
+  .vr-design__kicker { margin-bottom: 0.5rem; }
+  .vr-design__note {
+    margin: 0 0 0; max-width: 80ch; font-size: var(--text-md);
+    line-height: var(--leading-body); color: var(--color-fg-lifted);
+  }
+
+  /* ── Interactive-demo affordance chip ───────────────────────── */
+  .vr-try {
+    display: inline-flex; align-items: center; gap: 0.55em;
+    margin: 0 0 1rem; padding: 0.42em 0.9em 0.42em 0.72em;
+    font-family: var(--font-body); font-size: var(--text-xs);
+    text-transform: uppercase; letter-spacing: 0.12em; font-weight: 500;
+    color: var(--accent-ink); background: color-mix(in oklab, var(--accent-ink) 16%, transparent);
+    border-radius: var(--radius-pill, 99px);
+  }
+  .vr-try::before { content: ''; width: 0.5em; height: 0.5em; border-radius: 50%; background: var(--accent-ink); }
+  @media (prefers-reduced-motion: no-preference) {
+    .vr-try::before { animation: vr-try-pulse 2.4s var(--ease-out-quart) infinite; }
+  }
+  @keyframes vr-try-pulse { 0%, 100% { opacity: 0.4; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1); } }
+
+  /* ── Problem: three-pillar bridge ───────────────────────────── */
+
+  /* ── Build: challenge fix line ──────────────────────────────── */
+  .vr-fix { margin: 0.85em 0 0 !important; max-width: 80ch; font-size: var(--text-md); line-height: var(--leading-body); color: var(--color-fg); }
+  .vr-fix__label { display: block; width: fit-content; margin: 0 0 0.55em; padding-top: 1.25em; font-family: var(--font-body); font-size: var(--text-sm); line-height: 1; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600; color: var(--accent-strong); }
+
+  /* ── Single framed figure ───────────────────────────────────── */
+  .vr-figure { margin: 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--color-hairline); background: var(--color-bg-sunken); }
+  .vr-figure img { width: 100%; height: auto; display: block; }
+  .vr-figure__cap { margin: 0; padding: 0.75rem 1rem; font-family: var(--font-body); font-size: var(--text-xs); letter-spacing: 0.04em; color: var(--color-muted); border-top: 1px solid var(--color-hairline); line-height: 1.4; }
+
+  /* ── Build marquee: the control-panel demo (full-bleed blue) ── */
+  .vr-proto {
+    background: var(--vr-demo);
+    color: var(--vr-ink);
+    margin-top: var(--cs-gap-sub);
+    padding: var(--cs-pad-panel);
+    border-radius: var(--radius-section, 1rem);
+  }
+  .vr-proto__kicker {
+    margin: 0 0 0.75rem;
+    font-family: var(--font-body); font-size: var(--text-label);
+    text-transform: uppercase; letter-spacing: var(--tracking-label); font-weight: var(--weight-label);
+    color: color-mix(in oklab, var(--vr-ink) 70%, transparent);
+  }
+  .vr-proto__h {
+    margin: 0 0 0.75rem; font-family: var(--font-display);
+    font-size: clamp(1.5rem, 3.5vw, 2.25rem); line-height: 1.1;
+    letter-spacing: -0.025em; font-variation-settings: 'wght' 500; color: var(--vr-ink);
+  }
+  .vr-proto__lede {
+    margin: 0 0 clamp(1.75rem, 4vw, 2.5rem); max-width: 80ch; font-size: var(--text-md); line-height: var(--leading-body);
+    color: color-mix(in oklab, var(--vr-ink) 82%, transparent);
+  }
+
+  /* ── Data-pipeline diagram ──────────────────────────────────────
+     Vertical flow of stage cards on the .vr-proto blue panel, in the same
+     in-headset HUD register as the console (cream-tinted surfaces on the brand
+     blue, cream ink, selected = brighter tint + ring). */
+  .vr-pipe__flow {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0;
+    max-width: 40rem;
+  }
+  .vr-pipe__stagewrap { display: grid; }
+  /* Connector between stages: a short cream line, so the cards read as a flow. */
+  .vr-pipe__stagewrap:not(:last-child)::after {
+    content: '';
+    justify-self: center;
+    width: 1px;
+    height: clamp(1.1rem, 2.6vw, 1.6rem);
+    margin: 0.1rem 0;
+    background: color-mix(in oklab, var(--vr-ink) 28%, transparent);
+  }
+  .vr-pipe__stage {
+    width: 100%;
+    display: grid;
+    gap: 0.25rem;
+    text-align: left;
+    padding: clamp(0.85rem, 2.2vw, 1.1rem) clamp(1rem, 2.6vw, 1.3rem);
+    font: inherit;
+    color: var(--vr-ink);
+    background: color-mix(in oklab, var(--vr-ink) 8%, transparent);
+    border: 1px solid color-mix(in oklab, var(--vr-ink) 22%, transparent);
+    border-radius: 14px;
+    -webkit-appearance: none;
+    appearance: none;
+    cursor: pointer;
+    transition:
+      background 200ms var(--ease-out-quart),
+      border-color 200ms var(--ease-out-quart),
+      box-shadow 200ms var(--ease-out-quart),
+      opacity 200ms var(--ease-out-quart),
+      transform 280ms var(--ease-out-expo);
+  }
+  /* The runtime control is the hot stage (where the engineering lived). */
+  .vr-pipe__stage--hot {
+    border-color: color-mix(in oklab, var(--vr-ink) 42%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--vr-ink) 18%, transparent);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .vr-pipe__stage:hover { border-color: color-mix(in oklab, var(--vr-ink) 45%, transparent); }
+  }
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .vr-pipe__stage:hover { transform: translateY(-2px); }
+  }
+  .vr-pipe__stage:focus-visible { outline: 2px solid var(--vr-ink); outline-offset: 3px; }
+  .vr-pipe__stage[aria-pressed='true'] {
+    background: color-mix(in oklab, var(--vr-ink) 18%, transparent);
+    border-color: var(--vr-ink);
+    box-shadow: 0 0 0 1.5px var(--vr-ink);
+  }
+  .vr-pipe[data-active] .vr-pipe__stage:not([aria-pressed='true']) { opacity: 0.5; }
+  .vr-pipe__name {
+    font-family: var(--font-display);
+    font-size: var(--text-md);
+    font-variation-settings: 'wght' 540;
+    color: var(--vr-ink);
+  }
+  .vr-pipe__meta {
+    font-family: var(--font-body);
+    font-size: var(--text-xs);
+    letter-spacing: 0.02em;
+    color: color-mix(in oklab, var(--vr-ink) 68%, transparent);
+  }
+  .vr-pipe__readout {
+    margin: 0;
+    max-width: 62ch;
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    line-height: 1.6;
+    color: color-mix(in oklab, var(--vr-ink) 90%, transparent);
+    min-height: 3.4em;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .vr-pipe__stage { transition: none; }
+  }
+
+  /* ── Data-path graphic: signal rail + per-stage code (right column) ──
+     Two columns at ≥880px (matching the console grid): stage buttons left, a
+     horizontal signal rail and the selected stage's code right. The rail and
+     code reinforce the buttons + aria-live readout, so both are aria-hidden. */
+  @property --fill { syntax: '<number>'; inherits: true; initial-value: 0; }
+
+  .vr-pipe__grid {
+    display: grid; gap: clamp(1.5rem, 4vw, 2.75rem);
+    margin-top: var(--cs-gap-tight);
+  }
+  @media (min-width: 880px) {
+    .vr-pipe__grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  }
+  .vr-pipe__viz { display: grid; gap: clamp(1.25rem, 3vw, 1.6rem); align-content: start; min-width: 0; }
+
+  /* The signal rail: five stops on a wire, terminating at the headset. */
+  .vr-pipe__rail { --fill: 0; position: relative; padding-top: 0.35rem; transition: --fill 520ms var(--ease-out-quart); }
+  .vr-pipe__wire {
+    position: absolute; left: 10%; right: 10%; top: calc(0.35rem + 0.85rem);
+    height: 2px; border-radius: 2px; transform: translateY(-50%);
+    background: color-mix(in oklab, var(--vr-ink) 20%, transparent);
+  }
+  .vr-pipe__wire-fill { position: absolute; inset: 0; border-radius: inherit; background: var(--vr-ink); transform-origin: left; transform: scaleX(var(--fill, 0)); }
+  .vr-pipe__signal {
+    position: absolute; top: 50%; left: calc(var(--fill, 0) * 100%);
+    width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--vr-ink);
+    transform: translate(-50%, -50%); opacity: 0;
+    box-shadow: 0 0 0 0.3rem color-mix(in oklab, var(--vr-ink) 22%, transparent);
+    transition: opacity 220ms var(--ease-out-quart);
+  }
+  .vr-pipe[data-active] .vr-pipe__signal { opacity: 1; }
+
+  .vr-pipe__stops { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); }
+  .vr-pipe__stop { display: grid; justify-items: center; gap: 0.5rem; min-width: 0; }
+  .vr-pipe__node {
+    position: relative; display: grid; place-items: center; width: 1.7rem; height: 1.7rem; border-radius: 50%;
+    background: color-mix(in oklab, var(--vr-ink) 10%, transparent);
+    box-shadow: 0 0 0 1.5px color-mix(in oklab, var(--vr-ink) 22%, transparent);
+    transition: box-shadow 260ms var(--ease-out-quart), background 260ms var(--ease-out-quart), transform 320ms var(--ease-out-expo);
+  }
+  .vr-pipe__dot { width: 0.46rem; height: 0.46rem; border-radius: 50%; background: color-mix(in oklab, var(--vr-ink) 42%, transparent); transition: background 260ms var(--ease-out-quart); }
+  .vr-pipe__headset { width: 1.04rem; height: auto; fill: color-mix(in oklab, var(--vr-ink) 46%, transparent); transition: fill 260ms var(--ease-out-quart); }
+  .vr-pipe__stop.is-reached .vr-pipe__dot { background: var(--vr-ink); }
+  .vr-pipe__stop.is-reached .vr-pipe__headset { fill: var(--vr-ink); }
+  .vr-pipe__stop.is-on .vr-pipe__node {
+    background: color-mix(in oklab, var(--vr-ink) 18%, transparent);
+    box-shadow: 0 0 0 1.5px var(--vr-ink), 0 0 0 0.4rem color-mix(in oklab, var(--vr-ink) 13%, transparent);
+    transform: scale(1.06);
+  }
+  .vr-pipe__stoplabel {
+    font-family: var(--font-body); font-size: 0.625rem; line-height: 1.25; white-space: nowrap;
+    letter-spacing: 0.01em; color: color-mix(in oklab, var(--vr-ink) 60%, transparent);
+    transition: color 260ms var(--ease-out-quart);
+  }
+  .vr-pipe__stop.is-on .vr-pipe__stoplabel { color: var(--vr-ink); }
+  @media (prefers-reduced-motion: reduce) {
+    .vr-pipe__rail, .vr-pipe__node, .vr-pipe__dot, .vr-pipe__headset, .vr-pipe__stoplabel, .vr-pipe__signal, .vr-pipe__wire-fill { transition: none; }
+  }
+
+  /* The code artifact for the selected stage: a light "editor" card on the blue
+     panel, syntax-highlighted at build time by Astro's Shiki <Code> (light-plus). */
+  .vr-pipe__code {
+    border-radius: 12px; overflow: hidden;
+    border: 1px solid oklch(89% 0.006 250);
+    background: oklch(97% 0.004 250);
+  }
+  .vr-pipe__card { margin: 0; }
+  .vr-pipe__card[hidden] { display: none; }
+  .vr-pipe__codehead {
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    padding: 0.6rem 0.95rem;
+    background: oklch(94% 0.005 250);
+    border-bottom: 1px solid oklch(89% 0.006 250);
+  }
+  .vr-pipe__codename { font-family: var(--font-mono); font-size: var(--text-xs); letter-spacing: 0.01em; color: oklch(30% 0.03 255); }
+  .vr-pipe__codelang {
+    font-family: var(--font-mono); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.1em; white-space: nowrap;
+    padding: 0.16em 0.6em; border-radius: 99px; color: oklch(48% 0.03 255);
+    border: 1px solid oklch(86% 0.012 250);
+  }
+  /* Shiki output: the card supplies the background; bump code to --text-sm, brand mono. */
+  .vr-pipe__code :global(.astro-code) {
+    margin: 0; padding: 0.95rem; min-height: 10rem; overflow-x: auto;
+    background: transparent !important;
+    font-family: var(--font-mono); font-size: var(--text-xs); line-height: 1.7;
+  }
+  .vr-pipe__code :global(.astro-code code) { font-family: inherit; }
+
+  /* Console layout: preview + panel */
+  .vr-console { display: grid; gap: clamp(1.5rem, 4vw, 2.5rem); align-items: start; }
+  @media (min-width: 880px) { .vr-console { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); } }
+  .vr-console__label {
+    margin: 0 0 0.6rem; font-family: var(--font-body); font-size: var(--text-label);
+    text-transform: uppercase; letter-spacing: var(--tracking-label); font-weight: var(--weight-label);
+    color: color-mix(in oklab, var(--vr-ink) 70%, transparent);
+  }
+
+  /* Headset viewport */
+  .vr-headset {
+    position: relative; border-radius: 24px; overflow: hidden;
+    aspect-ratio: 16 / 11;
+    background: oklch(14% 0.05 255);
+    box-shadow: 0 0 0 1.5px color-mix(in oklab, var(--vr-ink) 22%, transparent);
+  }
+  .vr-headset__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .vr-headset__img[hidden] { display: none; }
+  .vr-headset__vignette {
+    position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse 86% 92% at 50% 46%, transparent 58%, oklch(10% 0.05 255 / 0.82) 100%);
+  }
+  .vr-headset__label {
+    position: absolute; bottom: clamp(0.75rem, 2vw, 1.25rem); left: clamp(1rem, 3vw, 1.5rem);
+    margin: 0; font-family: var(--font-body); font-size: var(--text-label);
+    text-transform: uppercase; letter-spacing: var(--tracking-label); font-weight: var(--weight-label);
+    color: var(--vr-ink);
+  }
+
+  /* Control panel: framed as the in-world UI panel, paired with the headset view */
+  .vr-console__panel {
+    display: grid; gap: clamp(1.25rem, 3vw, 1.75rem);
+    padding: clamp(1.25rem, 3.5vw, 1.85rem);
+    border-radius: 24px;
+    background: color-mix(in oklab, var(--vr-demo) 74%, oklch(14% 0.05 255));
+    box-shadow:
+      inset 0 1px 0 color-mix(in oklab, var(--vr-ink) 16%, transparent),
+      0 0 0 1.5px color-mix(in oklab, var(--vr-ink) 18%, transparent);
+  }
+
+  /* Map select */
+  .vr-mapselect { display: flex; flex-wrap: wrap; gap: 0.55rem 0.4rem; }
+  .vr-mapselect__tab {
+    min-height: 44px; padding: 0.55em 1.1em;
+    font-family: var(--font-body); font-size: var(--text-sm); font-weight: 600;
+    color: color-mix(in oklab, var(--vr-ink) 75%, transparent);
+    background: color-mix(in oklab, var(--vr-ink) 8%, transparent);
+    border: 1px solid color-mix(in oklab, var(--vr-ink) 22%, transparent);
+    border-radius: var(--radius-pill, 99px); cursor: pointer;
+    transition: background 200ms var(--ease-out-quart), color 200ms var(--ease-out-quart), border-color 200ms var(--ease-out-quart), transform 280ms var(--ease-out-expo);
+  }
+  .vr-mapselect__tab:hover { color: var(--vr-ink); }
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .vr-mapselect__tab:hover { transform: translateY(-2px); }
+    .vr-mapselect__tab:active { transform: translateY(0); transition-duration: 90ms; }
+  }
+  .vr-mapselect__tab[aria-selected='true'] { color: var(--vr-demo); background: var(--vr-ink); border-color: var(--vr-ink); }
+  .vr-mapselect__tab:focus-visible { outline: 2px solid var(--vr-ink); outline-offset: 3px; }
+
+  /* Data-layer table */
+  .vr-layers { display: grid; gap: 0.5rem; }
+  .vr-layers__head, .vr-layers__row {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(3.5rem, 6rem) auto;
+    gap: clamp(0.75rem, 2vw, 1.25rem); align-items: center;
+  }
+  .vr-layers__head { padding-bottom: 0.4rem; border-bottom: 1px solid color-mix(in oklab, var(--vr-ink) 16%, transparent); }
+  .vr-layers__head span {
+    font-family: var(--font-body); font-size: var(--text-xs);
+    text-transform: uppercase; letter-spacing: 0.07em;
+    color: color-mix(in oklab, var(--vr-ink) 70%, transparent);
+  }
+  .vr-layers__head span:nth-child(2), .vr-layers__head span:nth-child(3) { text-align: center; }
+  .vr-layers__row {
+    padding: 0.45rem 0;
+    border-bottom: 1px solid color-mix(in oklab, var(--vr-ink) 10%, transparent);
+    transition: opacity 250ms var(--ease-out-quart);
+  }
+  .vr-layers__row[data-visible='false'] { opacity: 0.42; }
+  .vr-layers__name {
+    display: inline-flex; align-items: center; gap: 0.6em;
+    font-size: var(--text-sm); font-weight: 500; color: var(--vr-ink);
+  }
+  .vr-layers__swatch {
+    width: 0.85rem; height: 0.85rem; border-radius: 3px; flex: none;
+    background: var(--hue); opacity: var(--op, 1);
+    transition: opacity 200ms var(--ease-out-quart);
+  }
+  .vr-layers__opacity { width: 100%; accent-color: var(--accent); cursor: pointer; }
+  .vr-layers__opacity:focus-visible { outline: 2px solid var(--vr-ink); outline-offset: 3px; }
+  .vr-layers__row[data-visible='false'] .vr-layers__opacity { pointer-events: none; }
+
+  /* Visibility toggle */
+  .vr-toggle { position: relative; flex: none; background: transparent; border: 0; cursor: pointer; padding: 0; justify-self: center; }
+  .vr-toggle:focus-visible { outline: 2px solid var(--vr-ink); outline-offset: 4px; border-radius: 12px; }
+  .vr-toggle__track {
+    display: block; width: 2.4rem; height: 1.3rem; border-radius: 99px;
+    background: color-mix(in oklab, var(--vr-ink) 26%, transparent);
+    border: 1px solid color-mix(in oklab, var(--vr-ink) 34%, transparent);
+    position: relative;
+    transition: background 250ms var(--ease-out-quart), border-color 250ms var(--ease-out-quart);
+  }
+  .vr-toggle[aria-checked='true'] .vr-toggle__track { background: var(--accent); border-color: var(--accent); }
+  .vr-toggle__thumb {
+    position: absolute; top: 2px; left: 2px;
+    width: calc(1.3rem - 6px); height: calc(1.3rem - 6px);
+    border-radius: 50%; background: var(--vr-ink);
+    transition: transform 250ms var(--ease-out-quart), background 250ms var(--ease-out-quart);
+  }
+  .vr-toggle[aria-checked='false'] .vr-toggle__thumb { background: color-mix(in oklab, var(--vr-ink) 55%, transparent); }
+  .vr-toggle[aria-checked='true'] .vr-toggle__thumb { transform: translateX(calc(2.4rem - 1.3rem)); }
+
+  /* Legend */
+  .vr-legend { transition: opacity 250ms var(--ease-out-quart); }
+  .vr-legend[data-dim='true'] { opacity: 0.4; }
+  .vr-legend__list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.5rem 1rem; }
+  .vr-legend__item { display: inline-flex; align-items: center; gap: 0.55em; font-size: var(--text-sm); color: color-mix(in oklab, var(--vr-ink) 88%, transparent); }
+  .vr-legend__swatch { width: 0.85rem; height: 0.85rem; border-radius: 3px; background: var(--hue); flex: none; }
+
+  /* ── Testing: findings ──────────────────────────────────────── */
+  .vr-findings { list-style: none; margin: var(--cs-gap-stack) 0 0; padding: 0; }
+  .vr-finding {
+    display: grid; grid-template-columns: clamp(3.5rem, 9vw, 5rem) 1fr;
+    gap: clamp(1rem, 3vw, 2rem); align-items: baseline;
+    border-top: 1px solid var(--color-hairline);
+    padding: clamp(1rem, 2.5vw, 1.4rem) 0;
+  }
+  .vr-finding:first-child { border-top: 0; padding-top: 0; }
+  .vr-finding:last-child { padding-bottom: 0; }
+  .vr-finding__mark {
+    font-family: var(--font-body); font-size: var(--text-label);
+    text-transform: uppercase; letter-spacing: var(--tracking-label); font-weight: 600;
+  }
+  .vr-finding[data-finding-type='positive'] .vr-finding__mark { color: var(--accent-strong); }
+  .vr-finding[data-finding-type='gap'] .vr-finding__mark { color: var(--color-muted); }
+  .vr-finding__text { margin: 0; max-width: 80ch; font-size: var(--text-md); line-height: var(--leading-body); color: var(--color-fg-lifted); }
+  @media (max-width: 560px) { .vr-finding { grid-template-columns: 1fr; gap: 0.35rem; } }
+
+  /* ── Added demos: onboarding tour + comfort (blue inset panels) ── */
+  .vr-tour, .vr-comfort, .vr-bridge {
+    margin-top: var(--cs-gap-sub); padding: var(--cs-pad-panel);
+    background: var(--vr-demo); color: var(--vr-ink); border-radius: var(--radius-section, 1rem);
+  }
+  .vr-tour__kicker, .vr-comfort__kicker, .vr-bridge__kicker {
+    margin: 0 0 0.75rem; font-family: var(--font-body); font-size: var(--text-label);
+    text-transform: uppercase; letter-spacing: var(--tracking-label); font-weight: var(--weight-label);
+    color: color-mix(in oklab, var(--vr-ink) 70%, transparent);
+  }
+  .vr-tour__h, .vr-comfort__h, .vr-bridge__h {
+    margin: 0 0 var(--cs-gap-tight); font-family: var(--font-display);
+    font-size: clamp(1.5rem, 3.5vw, 2.25rem); line-height: 1.05; letter-spacing: -0.02em;
+    font-variation-settings: 'wght' 500; color: var(--vr-ink);
+  }
+  .vr-comfort__h { margin-bottom: 0.6rem; }
+  .vr-comfort__lede, .vr-bridge__lede { margin: 0 0 clamp(1.5rem, 3.5vw, 2rem); max-width: 52ch; font-size: var(--text-md); line-height: var(--leading-body); color: color-mix(in oklab, var(--vr-ink) 82%, transparent); }
+
+  /* Onboarding tour — live schematic */
+  .vr-tour__frame {
+    border: 1px solid color-mix(in oklab, var(--vr-ink) 18%, transparent);
+    border-radius: 14px; background: color-mix(in oklab, var(--vr-ink) 5%, transparent);
+    padding: clamp(1.25rem, 3vw, 1.75rem); display: grid; gap: clamp(1.1rem, 3vw, 1.5rem);
+  }
+  .vr-tour__layout { display: grid; gap: clamp(1.25rem, 4vw, 2rem); align-items: stretch; }
+  @media (min-width: 680px) { .vr-tour__layout { grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); } }
+
+  .vr-tour__rail { list-style: none; margin: 0; padding: 0; display: grid; align-content: start; }
+  .vr-tour__step { border-top: 1px solid color-mix(in oklab, var(--vr-ink) 14%, transparent); }
+  .vr-tour__step:first-child { border-top: 0; }
+  .vr-tour__stepbtn {
+    width: 100%; display: grid; grid-template-columns: auto 1fr; gap: 0.85rem; align-items: start;
+    padding: clamp(0.65rem, 2vw, 0.9rem) 0; text-align: left; background: none; border: 0; cursor: pointer;
+    color: color-mix(in oklab, var(--vr-ink) 56%, transparent);
+    transition: color 220ms var(--ease-out-quart);
+  }
+  .vr-tour__step.is-active .vr-tour__stepbtn, .vr-tour__stepbtn:hover { color: var(--vr-ink); }
+  .vr-tour__stepbtn:focus-visible { outline: 2px solid var(--vr-ink); outline-offset: 3px; border-radius: 6px; }
+  .vr-tour__num {
+    font-family: var(--font-body); font-size: var(--text-xs); line-height: 1.7; letter-spacing: 0.06em;
+    font-variation-settings: 'wght' 500; color: color-mix(in oklab, var(--vr-ink) 42%, transparent);
+    transition: color 220ms var(--ease-out-quart);
+  }
+  .vr-tour__step.is-active .vr-tour__num { color: var(--vr-ink); }
+  .vr-tour__steptext { display: block; }
+  .vr-tour__sh { display: block; font-family: var(--font-display); font-size: clamp(1.05rem, 2.4vw, 1.35rem); line-height: 1.2; font-variation-settings: 'wght' 520; }
+  .vr-tour__desc { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 380ms var(--ease-out-quart); }
+  .vr-tour__step.is-active .vr-tour__desc { grid-template-rows: 1fr; }
+  .vr-tour__sp {
+    overflow: hidden; min-height: 0; max-width: 44ch; padding-top: 0.4rem;
+    font-size: var(--text-sm); line-height: var(--leading-body);
+    color: color-mix(in oklab, var(--vr-ink) 80%, transparent);
+    opacity: 0; transition: opacity 280ms var(--ease-out-quart);
+  }
+  .vr-tour__step.is-active .vr-tour__sp { opacity: 1; }
+
+  /* Schematic world */
+  .vr-tour__viz {
+    border: 1px solid color-mix(in oklab, var(--vr-ink) 16%, transparent);
+    border-radius: 12px; background: color-mix(in oklab, var(--vr-ink) 6%, transparent);
+    padding: clamp(0.85rem, 3vw, 1.35rem); display: grid; place-items: center; min-height: 220px;
+  }
+  .vr-viz { width: 100%; height: auto; display: block; color: var(--vr-ink); }
+  .vr-viz__cap { font-family: var(--font-body); font-size: 9px; letter-spacing: 0.12em; fill: currentColor; }
+  .vr-viz__corners { opacity: 0.38; }
+
+  .vr-viz__reticle { opacity: 0; transition: opacity 360ms var(--ease-out-quart); }
+  .vr-viz__cap { opacity: 0.7; }
+  [data-tour-frame][data-step='0'] .vr-viz__reticle { opacity: 1; }
+  .vr-viz__ring { transform-box: fill-box; transform-origin: center; }
+  @media (prefers-reduced-motion: no-preference) {
+    [data-tour-frame][data-step='0'] .vr-viz__ring { animation: vrTourSpin 14s linear infinite; }
+  }
+  @keyframes vrTourSpin { to { transform: rotate(360deg); } }
+
+  .vr-viz__city rect { opacity: 0; transform: translateY(7px); transition: opacity 400ms var(--ease-out-quart), transform 520ms var(--ease-out-expo); }
+  [data-tour-frame]:not([data-step='0']) .vr-viz__city rect { opacity: 1; transform: translateY(0); }
+  .vr-viz__city rect:nth-child(1) { transition-delay: 0ms; }
+  .vr-viz__city rect:nth-child(2) { transition-delay: 24ms; }
+  .vr-viz__city rect:nth-child(3) { transition-delay: 48ms; }
+  .vr-viz__city rect:nth-child(4) { transition-delay: 72ms; }
+  .vr-viz__city rect:nth-child(5) { transition-delay: 96ms; }
+  .vr-viz__city rect:nth-child(6) { transition-delay: 120ms; }
+  .vr-viz__city rect:nth-child(7) { transition-delay: 144ms; }
+  .vr-viz__city rect:nth-child(8) { transition-delay: 168ms; }
+  .vr-viz__city rect:nth-child(9) { transition-delay: 192ms; }
+  .vr-viz__city rect:nth-child(10) { transition-delay: 216ms; }
+
+  .vr-viz__layer { opacity: 0; transition: opacity 440ms var(--ease-out-quart); }
+  [data-tour-frame][data-step='2'] .vr-viz__layer { opacity: 0.9; }
+  [data-tour-frame][data-step='3'] .vr-viz__layer,
+  [data-tour-frame][data-step='4'] .vr-viz__layer { opacity: 0.42; }
+
+  .vr-viz__slider { opacity: 0; transition: opacity 360ms var(--ease-out-quart); }
+  [data-tour-frame][data-step='2'] .vr-viz__slider,
+  [data-tour-frame][data-step='3'] .vr-viz__slider,
+  [data-tour-frame][data-step='4'] .vr-viz__slider { opacity: 1; }
+  .vr-viz__thumb { transition: transform 540ms var(--ease-out-expo); }
+  [data-tour-frame][data-step='3'] .vr-viz__thumb,
+  [data-tour-frame][data-step='4'] .vr-viz__thumb { transform: translateY(44px); }
+
+  .vr-viz__legend { opacity: 0; transition: opacity 400ms var(--ease-out-quart); }
+  [data-tour-frame][data-step='4'] .vr-viz__legend { opacity: 1; }
+
+  .vr-tour__bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  .vr-tour__progress { margin: 0; font-family: var(--font-body); font-size: var(--text-xs); letter-spacing: 0.1em; color: color-mix(in oklab, var(--vr-ink) 64%, transparent); }
+  .vr-tour__progress [data-tour-now] { font-variation-settings: 'wght' 600; color: var(--vr-ink); }
+  .vr-tour__status { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  .vr-tour__btn {
+    min-height: 44px; padding: 0.55em 1.1em; font-family: var(--font-body); font-size: var(--text-sm); font-weight: 600;
+    color: var(--vr-ink); background: color-mix(in oklab, var(--vr-ink) 10%, transparent);
+    border: 1px solid color-mix(in oklab, var(--vr-ink) 24%, transparent); border-radius: var(--radius-pill, 99px); cursor: pointer;
+    transition: background 200ms var(--ease-out-quart), opacity 200ms var(--ease-out-quart), transform 280ms var(--ease-out-expo);
+  }
+  .vr-tour__btn--primary { color: var(--vr-demo); background: var(--vr-ink); border-color: var(--vr-ink); }
+  .vr-tour__btn:hover { background: color-mix(in oklab, var(--vr-ink) 18%, transparent); }
+  .vr-tour__btn--primary:hover { background: color-mix(in oklab, var(--vr-ink) 88%, var(--vr-demo)); }
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .vr-tour__btn:not(:disabled):hover { transform: translateY(-2px); }
+    .vr-tour__btn:not(:disabled):active { transform: translateY(0); transition-duration: 90ms; }
+  }
+  .vr-tour__btn:disabled { opacity: 0.35; pointer-events: none; }
+  .vr-tour__btn:focus-visible { outline: 2px solid var(--vr-ink); outline-offset: 3px; }
+
+  /* Comfort panel */
+  .vr-comfort__grid { display: grid; gap: clamp(1.5rem, 4vw, 2.5rem); align-items: center; }
+  @media (min-width: 760px) { .vr-comfort__grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+  .vr-comfort__controls { display: grid; gap: 0.6rem; }
+  .vr-comfort__opt { position: relative; display: grid; grid-template-columns: auto 1fr; gap: 0.85rem; align-items: start; padding: clamp(0.85rem, 2vw, 1.1rem); border: 1px solid color-mix(in oklab, var(--vr-ink) 20%, transparent); border-radius: 10px; cursor: pointer; transition: background 200ms var(--ease-out-quart); }
+  .vr-comfort__opt:hover { background: color-mix(in oklab, var(--vr-ink) 6%, transparent); }
+  .vr-comfort__check { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .vr-comfort__box { width: 1.4rem; height: 1.4rem; margin-top: 0.1rem; border-radius: 6px; border: 1.5px solid color-mix(in oklab, var(--vr-ink) 40%, transparent); position: relative; flex: none; transition: background 180ms var(--ease-out-quart), border-color 180ms var(--ease-out-quart); }
+  .vr-comfort__box::after { content: ''; position: absolute; left: 0.42rem; top: 0.18rem; width: 0.32rem; height: 0.6rem; border: solid var(--vr-demo); border-width: 0 2px 2px 0; transform: rotate(45deg) scale(0); transition: transform 180ms var(--ease-out-quart); }
+  .vr-comfort__check:checked ~ .vr-comfort__box { background: var(--vr-ink); border-color: var(--vr-ink); }
+  .vr-comfort__check:checked ~ .vr-comfort__box::after { transform: rotate(45deg) scale(1); }
+  .vr-comfort__check:focus-visible ~ .vr-comfort__box { outline: 2px solid var(--vr-ink); outline-offset: 3px; }
+  .vr-comfort__optbody { display: grid; gap: 0.15rem; }
+  .vr-comfort__optlabel { font-size: var(--text-md); font-weight: 600; color: var(--vr-ink); }
+  .vr-comfort__optnote { font-size: var(--text-sm); color: color-mix(in oklab, var(--vr-ink) 66%, transparent); }
+  .vr-cpreview { width: 100%; height: auto; display: block; border-radius: 14px; overflow: hidden; border: 1px solid color-mix(in oklab, var(--vr-ink) 18%, transparent); }
+  .vr-cpreview__bg { fill: oklch(17% 0.045 258); }
+
+  .vr-cpreview__floor { fill: color-mix(in oklab, var(--vr-ink) 7%, transparent); stroke: color-mix(in oklab, var(--vr-ink) 20%, transparent); stroke-width: 1; stroke-linejoin: round; }
+
+  .vr-cpreview__face { stroke: color-mix(in oklab, var(--vr-ink) 45%, transparent); stroke-width: 0.75; stroke-linejoin: round; }
+  .vr-cpreview__face--t { fill: color-mix(in oklab, var(--vr-ink) 52%, var(--vr-ground)); }
+  .vr-cpreview__face--l { fill: color-mix(in oklab, var(--vr-ink) 34%, var(--vr-ground)); }
+  .vr-cpreview__face--r { fill: color-mix(in oklab, var(--vr-ink) 22%, var(--vr-ground)); }
+
+  .vr-cpreview__shadow { fill: oklch(11% 0.04 258); opacity: 0.55; transform-box: fill-box; transform-origin: center; transition: transform 340ms var(--ease-out-quart), opacity 340ms var(--ease-out-quart); }
+
+  .vr-cpreview__user { transform: translateY(0); transition: transform 360ms var(--ease-out-quart); }
+  .vr-cpreview__user-ring { fill: none; stroke: var(--accent-ink); stroke-width: 1.25; }
+  .vr-cpreview__user-dot { fill: var(--accent); stroke: var(--accent-ink); stroke-width: 1; }
+
+  .vr-cpreview__bound { opacity: 0; transform: translateY(7px); transition: opacity 300ms var(--ease-out-quart), transform 300ms var(--ease-out-quart); }
+  .vr-cpreview__bound-wall { fill: color-mix(in oklab, var(--accent-ink) 12%, transparent); stroke: color-mix(in oklab, var(--accent-ink) 45%, transparent); stroke-width: 1; stroke-linejoin: round; }
+  .vr-cpreview__bound-top { fill: none; stroke: var(--accent-ink); stroke-width: 1.25; stroke-dasharray: 5 4; stroke-linejoin: round; }
+
+  .vr-cpreview__vert { opacity: 0; transition: opacity 280ms var(--ease-out-quart); }
+  .vr-cpreview__vert line { stroke: var(--accent-ink); stroke-width: 1.25; stroke-dasharray: 4 4; }
+  .vr-cpreview__vert path { fill: none; stroke: var(--accent-ink); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+
+  .vr-cpreview__turn { opacity: 0; transition: opacity 280ms var(--ease-out-quart); }
+  .vr-cpreview__turn-ring { fill: none; stroke: var(--accent-ink); stroke-width: 1.25; stroke-dasharray: 4 5; stroke-linecap: round; opacity: 0.8; }
+  .vr-cpreview__turn-arrow { fill: var(--accent-ink); stroke: none; }
+
+  [data-vr-comfort-preview][data-boundary='true'] .vr-cpreview__bound { opacity: 0.9; transform: translateY(0); }
+  [data-vr-comfort-preview][data-vertical='true'] .vr-cpreview__vert { opacity: 0.95; }
+  [data-vr-comfort-preview][data-vertical='true'] .vr-cpreview__user { transform: translateY(-22px); }
+  [data-vr-comfort-preview][data-vertical='true'] .vr-cpreview__shadow { transform: scale(0.72); opacity: 0.3; }
+  [data-vr-comfort-preview][data-turning='true'] .vr-cpreview__turn { opacity: 0.95; }
+
+
+  /* ── Added demo: step-through debugger (runtime layer control) ── */
+  .vr-dbg { display: grid; gap: clamp(1.1rem, 3vw, 1.6rem); }
+
+  /* Toolbar: target selector + transport controls */
+  .vr-dbg__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; justify-content: space-between; }
+  .vr-dbg__target { display: inline-flex; align-items: center; gap: 0.5rem; font-family: var(--font-body); font-size: var(--text-sm); color: var(--vr-ink); }
+  .vr-dbg__targetkey { color: color-mix(in oklab, var(--vr-ink) 58%, transparent); }
+  .vr-dbg__select { position: relative; display: inline-flex; align-items: center; }
+  .vr-dbg__select::after { content: '▾'; position: absolute; right: 0.65rem; pointer-events: none; font-size: 0.7em; color: color-mix(in oklab, var(--vr-ink) 58%, transparent); }
+  .vr-dbg__select select {
+    appearance: none; font-family: var(--font-body); font-size: var(--text-sm); font-weight: 600; color: var(--vr-ink);
+    background: color-mix(in oklab, var(--vr-ink) 9%, transparent); border: 1px solid color-mix(in oklab, var(--vr-ink) 22%, transparent);
+    border-radius: 8px; padding: 0.4em 1.9em 0.4em 0.7em; min-height: 40px; cursor: pointer;
+  }
+  .vr-dbg__select select:focus-visible { outline: 2px solid var(--vr-ink); outline-offset: 2px; }
+  .vr-dbg__select select:disabled { opacity: 0.5; cursor: default; }
+  .vr-dbg__btns { display: inline-flex; gap: 0.4rem; }
+  .vr-dbg__btn {
+    min-height: 40px; padding: 0.45em 1.05em; font-family: var(--font-body); font-size: var(--text-sm); font-weight: 600; cursor: pointer;
+    color: var(--vr-ink); background: color-mix(in oklab, var(--vr-ink) 10%, transparent);
+    border: 1px solid color-mix(in oklab, var(--vr-ink) 22%, transparent); border-radius: var(--radius-pill, 99px);
+    transition: background 200ms var(--ease-out-quart), opacity 200ms var(--ease-out-quart), transform 240ms var(--ease-out-expo);
+  }
+  .vr-dbg__btn:hover { background: color-mix(in oklab, var(--vr-ink) 16%, transparent); }
+  .vr-dbg__btn--primary { color: var(--vr-demo); background: var(--vr-ink); border-color: var(--vr-ink); }
+  .vr-dbg__btn--primary:hover { background: color-mix(in oklab, var(--vr-ink) 88%, var(--vr-demo)); }
+  .vr-dbg__btn:focus-visible { outline: 2px solid var(--vr-ink); outline-offset: 3px; }
+  .vr-dbg__btn:disabled { opacity: 0.34; pointer-events: none; }
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .vr-dbg__btn:not(:disabled):hover { transform: translateY(-2px); }
+    .vr-dbg__btn:not(:disabled):active { transform: translateY(0); transition-duration: 90ms; }
+  }
+
+  /* Panes: code (hero) + watch */
+  .vr-dbg__panes { display: grid; gap: clamp(1rem, 2.5vw, 1.4rem); align-items: start; }
+  @media (min-width: 820px) { .vr-dbg__panes { grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); } }
+
+  /* The code figure */
+  /* Light "editor" treatment to match the pipeline cards: white card, Shiki
+     light-plus colors per line; the row keeps the stepper's highlight + caret. */
+  .vr-dbg__code {
+    position: relative; --line-h: 1.95rem; margin: 0; border-radius: 12px; overflow: hidden;
+    border: 1px solid oklch(89% 0.006 250); background: oklch(97% 0.004 250);
+  }
+  .vr-dbg__lines { list-style: none; margin: 0; padding: 0.55rem 0; overflow-x: auto; }
+  .vr-dbg__line { display: grid; grid-template-columns: 2.5rem 1fr; align-items: center; height: var(--line-h); transition: background 200ms var(--ease-out-quart); }
+  .vr-dbg__ln { font-family: var(--font-mono); font-size: var(--text-xs); text-align: right; padding-right: 0.9rem; color: oklch(62% 0.02 255); user-select: none; }
+  /* Shiki inline output per line: card supplies the bg; keep mono + the prior size. */
+  .vr-dbg__code :global(.astro-code) {
+    font-family: var(--font-mono); font-size: clamp(0.74rem, 1.5vw, 0.84rem); white-space: pre;
+    padding-right: 0.9rem; background: transparent !important;
+  }
+  .vr-dbg__line.is-active { background: oklch(93% 0.025 250); }
+  .vr-dbg__line.is-fire { background: oklch(90% 0.05 250); }
+  .vr-dbg__line.is-fire :global(.astro-code) { font-weight: 600; }
+  .vr-dbg__caret {
+    position: absolute; left: 0.85rem; top: 0.55rem; width: 0; height: 0;
+    border-left: 6px solid oklch(45% 0.13 255); border-top: 4px solid transparent; border-bottom: 4px solid transparent;
+    transform: translateY(calc(var(--active, 0) * var(--line-h) + (var(--line-h) - 8px) / 2));
+    opacity: 0; transition: transform 300ms var(--ease-out-quart), opacity 200ms var(--ease-out-quart);
+  }
+  .vr-dbg[data-idle='false'] .vr-dbg__caret { opacity: 1; }
+
+  /* Watch + readout */
+  .vr-dbg__side { display: grid; gap: 0.75rem; align-content: start; min-width: 0; }
+  .vr-dbg__watch { border: 1px solid color-mix(in oklab, var(--vr-ink) 15%, transparent); border-radius: 12px; background: color-mix(in oklab, var(--vr-ink) 4%, transparent); padding: 0.85rem 1rem; }
+  .vr-dbg__watchlabel { margin: 0 0 0.65rem; font-family: var(--font-body); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.12em; color: color-mix(in oklab, var(--vr-ink) 54%, transparent); }
+  .vr-dbg__vars { margin: 0; display: grid; gap: 0.45rem; }
+  .vr-dbg__var { display: grid; grid-template-columns: auto 1fr auto; align-items: baseline; gap: 0.4rem; font-family: var(--font-body); font-size: var(--text-xs); }
+  .vr-dbg__var dt { margin: 0; color: color-mix(in oklab, var(--vr-ink) 60%, transparent); white-space: nowrap; }
+  .vr-dbg__leader { border-bottom: 1px dotted color-mix(in oklab, var(--vr-ink) 26%, transparent); transform: translateY(-0.18em); }
+  .vr-dbg__var dd { margin: 0; justify-self: end; padding: 0 0.25em; border-radius: 4px; white-space: nowrap; font-variation-settings: 'wght' 600; color: var(--vr-ink); }
+  .vr-dbg__var dd[data-flash='true'] { animation: vrDbgFlash 480ms var(--ease-out-quart); }
+  @keyframes vrDbgFlash { 0%, 100% { background: transparent; } 28% { background: color-mix(in oklab, var(--vr-ink) 18%, transparent); } }
+
+  .vr-dbg__result { margin: 0; min-height: 1.4em; font-family: var(--font-body); font-size: var(--text-xs); color: var(--vr-ink); opacity: 0; transition: opacity 240ms var(--ease-out-quart); }
+  .vr-dbg__result[data-show='true'] { opacity: 1; }
+  .vr-dbg__status { margin: 0; font-family: var(--font-body); font-size: var(--text-xs); line-height: 1.55; color: color-mix(in oklab, var(--vr-ink) 76%, transparent); }
+
+
+  /* ── Reveal pre-states ──────────────────────────────────────── */
+  :global(.vr[data-vr] [data-reveal]) { opacity: 0; transform: translateY(1.5rem); }
+  :global(.vr[data-vr]) .vr-hero__title-inner,
+  :global(.vr[data-vr]) [data-anim='vr-hero'] { opacity: 0; }
+  :global(.vr[data-vr]) .vr-hero__plane { --p: 0; opacity: 0; }
+  :global(.vr[data-vr]) [data-vr-gallery] .vr-gallery__item { opacity: 0; transform: translateY(1rem); }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(.vr[data-vr] [data-reveal]) { opacity: 1; transform: none; }
+    :global(.vr[data-vr]) .vr-hero__title-inner, :global(.vr[data-vr]) [data-anim='vr-hero'] { opacity: 1; }
+    :global(.vr[data-vr]) .vr-hero__plane { --p: 1; opacity: 1; }
+    :global(.vr[data-vr]) [data-vr-gallery] .vr-gallery__item { opacity: 1; transform: none; }
+    .vr-tour__desc, .vr-tour__sp, .vr-tour__num, .vr-tour__stepbtn,
+    .vr-viz__city rect, .vr-viz__layer, .vr-viz__slider, .vr-viz__thumb,
+    .vr-viz__reticle, .vr-viz__legend { transition: none; }
+    .vr-viz__city rect { transform: none; }
+    .vr-dbg__line, .vr-dbg__caret, .vr-dbg__var dd, .vr-dbg__result,
+    .vr-dbg__btn, .vr-dbg__select select { animation: none !important; transition: none; }
+  }
+
+  @media (max-width: 560px) {
+    .vr-list__item, .vr-challenges__item { grid-template-columns: 1fr; gap: 0.5rem; }
+    .vr-deck { width: min(22rem, 78vw); }
+  }
+</style>
+
+<noscript>
+  <style>
+    .vr [data-reveal],
+    .vr .vr-hero__title-inner,
+    .vr [data-anim='vr-hero'] { opacity: 1 !important; transform: none !important; }
+    .vr .vr-hero__plane { --p: 1 !important; opacity: 1 !important; }
+    .vr [data-vr-gallery] .vr-gallery__item { opacity: 1 !important; transform: none !important; }
+    .vr .vr-headset__img[hidden] { display: none; }
+    .vr .vr-tour__desc { grid-template-rows: 1fr !important; }
+    .vr .vr-tour__sp { opacity: 1 !important; }
+    .vr .vr-tour__stepbtn, .vr .vr-tour__num { color: var(--vr-ink) !important; }
+    .vr .vr-tour__bar { display: none; }
+    .vr .vr-viz__reticle { opacity: 0 !important; }
+    .vr .vr-viz__city rect { opacity: 1 !important; transform: none !important; }
+    .vr .vr-viz__layer { opacity: 0.5 !important; }
+    .vr .vr-viz__slider, .vr .vr-viz__legend { opacity: 1 !important; }
+  </style>
+</noscript>
+
+<script>
+  import { gsap, ScrollTrigger } from '../../lib/gsap';
+  import { createHeroParallax } from '../../lib/hero-parallax';
+
+  type Cleanup = () => void;
+
+  const splitChars = (host: HTMLElement, innerSel: string): HTMLElement[] => {
+    const inner = host.querySelector<HTMLElement>(innerSel);
+    if (!inner) return [];
+    const text = host.getAttribute('aria-label') ?? inner.textContent ?? '';
+    const frag = document.createDocumentFragment();
+    const inners: HTMLElement[] = [];
+    text.split(' ').forEach((word, wi, arr) => {
+      const wordEl = document.createElement('span');
+      wordEl.className = 'word';
+      wordEl.setAttribute('aria-hidden', 'true');
+      for (const ch of Array.from(word)) {
+        const wrap = document.createElement('span');
+        wrap.className = 'char';
+        const inn = document.createElement('span');
+        inn.className = 'char__inner';
+        inn.textContent = ch;
+        wrap.appendChild(inn);
+        wordEl.appendChild(wrap);
+        inners.push(inn);
+      }
+      frag.appendChild(wordEl);
+      if (wi < arr.length - 1) frag.appendChild(document.createTextNode(' '));
+    });
+    inner.replaceChildren(frag);
+    inner.style.opacity = '1';
+    return inners;
+  };
+
+  /* ── Hero + peel ─────────────────────────────────────────────── */
+  const initVr = (root: HTMLElement): Cleanup => {
+    const mm = gsap.matchMedia();
+    const title = root.querySelector<HTMLElement>('[data-vr-title]');
+    const heroBits = gsap.utils.toArray<HTMLElement>(root.querySelectorAll('[data-anim="vr-hero"]'));
+    const reveals = gsap.utils.toArray<HTMLElement>(root.querySelectorAll('[data-reveal]'));
+    const heroPlanes = gsap.utils.toArray<HTMLElement>(root.querySelectorAll('.vr-hero__plane'));
+    const galleries = gsap.utils.toArray<HTMLElement>(root.querySelectorAll('[data-vr-gallery]'));
+
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+      const chars = title ? splitChars(title, '[data-vr-title-inner]') : [];
+      gsap.set(chars, { opacity: 0, yPercent: 40, scaleY: 0.86 });
+      gsap.set(heroBits, { opacity: 0, y: 18 });
+      gsap.set(heroPlanes, { '--p': 0, opacity: 0 });
+
+      const tl = gsap.timeline({ defaults: { ease: 'expo.out' } });
+      tl.to(chars, { opacity: 1, yPercent: 0, scaleY: 1, duration: 0.9, stagger: 0.03 }, 0.05)
+        .to(heroBits, { opacity: 1, y: 0, duration: 0.7, stagger: 0.12 }, 0.3)
+        .to(heroPlanes, { '--p': 1, opacity: 1, duration: 1, stagger: 0.08 }, 0.35);
+
+      const revealTriggers = reveals.map((el) =>
+        ScrollTrigger.create({
+          trigger: el, start: 'top 82%', once: true,
+          onEnter: () => gsap.to(el, { opacity: 1, y: 0, duration: 0.8, ease: 'expo.out' }),
+        }),
+      );
+
+      const galleryTriggers = galleries.map((g) => {
+        const items = g.querySelectorAll('.vr-gallery__item');
+        return ScrollTrigger.create({
+          trigger: g, start: 'top 82%', once: true,
+          onEnter: () => gsap.to(items, { opacity: 1, y: 0, duration: 0.7, ease: 'expo.out', stagger: 0.1 }),
+        });
+      });
+
+      const parallax = createHeroParallax(root.querySelector<HTMLElement>('.vr-hero') ?? root);
+
+      return () => {
+        tl.kill();
+        for (const t of revealTriggers) t.kill();
+        for (const t of galleryTriggers) t.kill();
+        parallax.destroy();
+      };
+    });
+
+    mm.add('(prefers-reduced-motion: reduce)', () => {
+      if (title) {
+        const inner = title.querySelector<HTMLElement>('[data-vr-title-inner]');
+        if (inner) inner.style.opacity = '1';
+      }
+      gsap.set([...heroBits, ...reveals], { opacity: 1, y: 0 });
+      gsap.set(heroPlanes, { '--p': 1, opacity: 1 });
+      galleries.forEach((g) => gsap.set(g.querySelectorAll('.vr-gallery__item'), { opacity: 1, y: 0 }));
+    });
+
+    return () => mm.kill();
+  };
+
+  /* ── Control panel: map select + layer visibility + opacity + legend ── */
+  const initConsole = (root: HTMLElement): Cleanup => {
+    const wrap = root.querySelector<HTMLElement>('[data-vr-console]');
+    if (!wrap) return () => {};
+    const cleanups: Cleanup[] = [];
+
+    // Map select drives the city preview.
+    const tabs = Array.from(wrap.querySelectorAll<HTMLButtonElement>('[data-city-tab]'));
+    const views = Array.from(wrap.querySelectorAll<HTMLImageElement>('[data-city-view]'));
+    const cityLabel = wrap.querySelector<HTMLElement>('[data-vr-city-label]');
+    const selectCity = (id: string, label: string) => {
+      tabs.forEach((t) => t.setAttribute('aria-selected', String(t.dataset.cityTab === id)));
+      views.forEach((v) => {
+        if (v.dataset.cityView === id) v.removeAttribute('hidden');
+        else v.setAttribute('hidden', '');
+      });
+      if (cityLabel) cityLabel.textContent = label;
+    };
+    tabs.forEach((tab, i) => {
+      const onClick = () => selectCity(tab.dataset.cityTab ?? '', tab.textContent ?? '');
+      const onKey = (e: KeyboardEvent) => {
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+        const next = (i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+        tabs[next].focus();
+        selectCity(tabs[next].dataset.cityTab ?? '', tabs[next].textContent ?? '');
+      };
+      tab.addEventListener('click', onClick);
+      tab.addEventListener('keydown', onKey);
+      cleanups.push(() => { tab.removeEventListener('click', onClick); tab.removeEventListener('keydown', onKey); });
+    });
+
+    const legend = wrap.querySelector<HTMLElement>('[data-vr-legend]');
+
+    // Visibility toggles dim the row, and the legend when Land Use goes dark.
+    for (const toggle of Array.from(wrap.querySelectorAll<HTMLButtonElement>('[data-layer-toggle]'))) {
+      const id = toggle.dataset.layerToggle ?? '';
+      const row = wrap.querySelector<HTMLElement>(`[data-layer-row="${id}"]`);
+      const onClick = () => {
+        const next = toggle.getAttribute('aria-checked') !== 'true';
+        toggle.setAttribute('aria-checked', String(next));
+        if (row) row.setAttribute('data-visible', String(next));
+        if (id === 'landuse' && legend) legend.setAttribute('data-dim', String(!next));
+      };
+      toggle.addEventListener('click', onClick);
+      cleanups.push(() => toggle.removeEventListener('click', onClick));
+    }
+
+    // Opacity sliders fade the layer's swatch.
+    for (const slider of Array.from(wrap.querySelectorAll<HTMLInputElement>('[data-layer-opacity]'))) {
+      const id = slider.dataset.layerOpacity ?? '';
+      const row = wrap.querySelector<HTMLElement>(`[data-layer-row="${id}"]`);
+      const onInput = () => {
+        if (row) row.style.setProperty('--op', String(Math.max(0.12, Number(slider.value) / 100)));
+      };
+      slider.addEventListener('input', onInput);
+      cleanups.push(() => slider.removeEventListener('input', onInput));
+    }
+
+    return () => { for (const c of cleanups) c(); };
+  };
+
+  /* ── Onboarding stepper: rail + schematic world ──────────────── */
+  const initTour = (root: HTMLElement): Cleanup => {
+    const wrap = root.querySelector<HTMLElement>('[data-vr-tour]');
+    if (!wrap) return () => {};
+    const frame = wrap.querySelector<HTMLElement>('[data-tour-frame]');
+    const steps = Array.from(wrap.querySelectorAll<HTMLElement>('[data-tour-stepwrap]'));
+    const btns = Array.from(wrap.querySelectorAll<HTMLButtonElement>('[data-tour-step]'));
+    const prev = wrap.querySelector<HTMLButtonElement>('[data-tour-prev]');
+    const next = wrap.querySelector<HTMLButtonElement>('[data-tour-next]');
+    const now = wrap.querySelector<HTMLElement>('[data-tour-now]');
+    const status = wrap.querySelector<HTMLElement>('[data-tour-status]');
+    if (!frame || !steps.length || !prev || !next) return () => {};
+    const n = steps.length;
+
+    let i = 0;
+    const show = (k: number) => {
+      i = Math.max(0, Math.min(n - 1, k));
+      frame.setAttribute('data-step', String(i));
+      steps.forEach((s, x) => s.classList.toggle('is-active', x === i));
+      btns.forEach((b, x) => { if (x === i) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
+      prev.disabled = i === 0;
+      next.textContent = i === n - 1 ? 'Restart' : 'Next';
+      if (now) now.textContent = String(i + 1).padStart(2, '0');
+      if (status) status.textContent = `Step ${i + 1} of ${n}: ${steps[i].querySelector('.vr-tour__sh')?.textContent ?? ''}`;
+    };
+    const onPrev = () => show(i - 1);
+    const onNext = () => show(i === n - 1 ? 0 : i + 1);
+    const onStep = (e: Event) => {
+      const idx = Number((e.currentTarget as HTMLElement).getAttribute('data-tour-step'));
+      if (!Number.isNaN(idx)) show(idx);
+    };
+    prev.addEventListener('click', onPrev);
+    next.addEventListener('click', onNext);
+    btns.forEach((b) => b.addEventListener('click', onStep));
+    show(0);
+    return () => {
+      prev.removeEventListener('click', onPrev);
+      next.removeEventListener('click', onNext);
+      btns.forEach((b) => b.removeEventListener('click', onStep));
+    };
+  };
+
+  /* ── Comfort preview ─────────────────────────────────────────── */
+  const initComfort = (root: HTMLElement): Cleanup => {
+    const wrap = root.querySelector<HTMLElement>('[data-vr-comfort]');
+    if (!wrap) return () => {};
+    const preview = wrap.querySelector<HTMLElement>('[data-vr-comfort-preview]');
+    const checks = Array.from(wrap.querySelectorAll<HTMLInputElement>('[data-comfort-opt]'));
+    if (!preview) return () => {};
+    const handlers = checks.map((c) => {
+      const key = c.dataset.comfortOpt ?? '';
+      const fn = () => preview.setAttribute(`data-${key}`, String(c.checked));
+      c.addEventListener('change', fn);
+      return { c, fn };
+    });
+    return () => { for (const { c, fn } of handlers) c.removeEventListener('change', fn); };
+  };
+
+  /* ── Step-through debugger: trace the bridge loop ────────────── */
+  type DbgStep = { lines: number[]; fire: number | null; i: number; name: string | null; match: boolean | null; vis: 'true' | 'flip' | null; done?: boolean };
+
+  const initBridge = (root: HTMLElement): Cleanup => {
+    const dbg = root.querySelector<HTMLElement>('[data-dbg]');
+    if (!dbg) return () => {};
+    const cleanups: Cleanup[] = [];
+
+    const select = dbg.querySelector<HTMLSelectElement>('[data-dbg-target]');
+    const stepBtn = dbg.querySelector<HTMLButtonElement>('[data-dbg-step]');
+    const runBtn = dbg.querySelector<HTMLButtonElement>('[data-dbg-run]');
+    const resetBtn = dbg.querySelector<HTMLButtonElement>('[data-dbg-reset]');
+    const lineEls = Array.from(dbg.querySelectorAll<HTMLElement>('.vr-dbg__line'));
+    const statusEl = dbg.querySelector<HTMLElement>('[data-dbg-status]');
+    const resultEl = dbg.querySelector<HTMLElement>('[data-dbg-result]');
+    const watch = {
+      i: dbg.querySelector<HTMLElement>('[data-watch="i"]'),
+      name: dbg.querySelector<HTMLElement>('[data-watch="name"]'),
+      match: dbg.querySelector<HTMLElement>('[data-watch="match"]'),
+      vis: dbg.querySelector<HTMLElement>('[data-watch="vis"]'),
+    };
+    if (!select || !stepBtn || !runBtn || !resetBtn) return () => {};
+
+    const layers = Array.from(select.options).map((o, idx) => ({ id: o.value, name: o.dataset.name ?? o.value, idx }));
+    const targetName = () => layers.find((l) => l.id === select.value)?.name ?? select.value;
+
+    // Examine each layer (lines At + if); on the matching index, also fire the assign.
+    const build = (t: string): DbgStep[] => {
+      const steps: DbgStep[] = layers.map((l) => {
+        const match = l.id === t;
+        return { lines: match ? [3, 4, 5] : [3, 4], fire: match ? 5 : null, i: l.idx, name: l.name, match, vis: match ? 'flip' : 'true' };
+      });
+      steps.push({ lines: [2], fire: null, i: layers.length, name: null, match: null, vis: null, done: true });
+      return steps;
+    };
+
+    let steps = build(select.value);
+    let pos = -1;
+    let timer = 0;
+
+    const flash = (dd: HTMLElement | null) => {
+      if (!dd) return;
+      dd.setAttribute('data-flash', 'true');
+      window.setTimeout(() => dd.removeAttribute('data-flash'), 480);
+    };
+    const matchIndex = () => layers.find((l) => l.id === select.value)?.idx ?? 0;
+
+    const render = () => {
+      lineEls.forEach((el) => el.classList.remove('is-active', 'is-fire'));
+      if (pos < 0) {
+        dbg.setAttribute('data-idle', 'true');
+        if (watch.i) watch.i.textContent = '—';
+        if (watch.name) watch.name.textContent = '—';
+        if (watch.match) watch.match.textContent = '—';
+        if (watch.vis) watch.vis.textContent = '—';
+        if (resultEl) resultEl.setAttribute('data-show', 'false');
+        if (statusEl) statusEl.textContent = 'Ready. Pick a target, then Step or Run.';
+        stepBtn.disabled = false;
+        return;
+      }
+      const s = steps[pos];
+      dbg.setAttribute('data-idle', 'false');
+      s.lines.forEach((n) => {
+        const el = lineEls[n];
+        if (!el) return;
+        el.classList.add('is-active');
+        if (s.fire === n) el.classList.add('is-fire');
+      });
+      dbg.style.setProperty('--active', String(Math.min(...s.lines)));
+
+      if (s.done) {
+        if (watch.i) watch.i.textContent = String(layers.length);
+        if (watch.name) watch.name.textContent = '—';
+        if (watch.match) watch.match.textContent = '—';
+        if (watch.vis) watch.vis.textContent = '—';
+        if (statusEl) statusEl.textContent = `Loop complete. ${layers.length} layers checked; "${targetName()}" hidden.`;
+        stepBtn.disabled = true;
+      } else {
+        if (watch.i) { watch.i.textContent = String(s.i); flash(watch.i); }
+        if (watch.name) { watch.name.textContent = `"${s.name}"`; flash(watch.name); }
+        if (watch.match) { watch.match.textContent = s.match ? 'true ✓' : 'false ✗'; flash(watch.match); }
+        if (watch.vis) { watch.vis.textContent = s.vis === 'flip' ? 'true → false' : 'true'; if (s.vis === 'flip') flash(watch.vis); }
+        if (s.match && resultEl) { resultEl.textContent = `map.Layers.At(${s.i}).IsVisible = false`; resultEl.setAttribute('data-show', 'true'); }
+        if (statusEl) {
+          statusEl.textContent = s.match
+            ? `i = ${s.i}: "${s.name}" matches. IsVisible set to false.`
+            : `i = ${s.i}: "${s.name}" does not match "${targetName()}".`;
+        }
+        stepBtn.disabled = false;
+      }
+    };
+
+    const stop = () => {
+      if (timer) { window.clearInterval(timer); timer = 0; }
+      dbg.removeAttribute('data-running');
+      runBtn.disabled = false;
+      select.disabled = false;
+    };
+    const reset = () => { stop(); pos = -1; render(); };
+    const step = () => {
+      if (timer) return;
+      if (pos < steps.length - 1) { pos += 1; render(); }
+    };
+    const run = () => {
+      if (pos >= steps.length - 1) reset();
+      stop();
+      dbg.setAttribute('data-running', '');
+      runBtn.disabled = true;
+      stepBtn.disabled = true;
+      select.disabled = true;
+      timer = window.setInterval(() => {
+        if (pos < steps.length - 1) { pos += 1; render(); }
+        if (pos >= steps.length - 1) stop();
+      }, 520);
+    };
+    const onTarget = () => { steps = build(select.value); reset(); };
+
+    select.addEventListener('change', onTarget);
+    stepBtn.addEventListener('click', step);
+    runBtn.addEventListener('click', run);
+    resetBtn.addEventListener('click', reset);
+    cleanups.push(() => {
+      select.removeEventListener('change', onTarget);
+      stepBtn.removeEventListener('click', step);
+      runBtn.removeEventListener('click', run);
+      resetBtn.removeEventListener('click', reset);
+    });
+
+    if (resultEl) resultEl.textContent = `map.Layers.At(${matchIndex()}).IsVisible = false`;
+    reset();
+    return () => { stop(); for (const c of cleanups) c(); };
+  };
+
+  /* ── Boot ─────────────────────────────────────────────────────── */
+  /* ── Data-pipeline diagram: select a stage to trace the path ───
+     Select -> aria-live readout; re-selecting or Escape clears to the default.
+     Keyboard-complete (stages are real buttons). Same select-to-trace pattern
+     the Tomo case study and the Excel data-model diagram use. */
+  const initPipeline = (root: HTMLElement): Cleanup => {
+    const wrap = root.querySelector<HTMLElement>('[data-vr-pipe]');
+    if (!wrap) return () => {};
+    const nodes = Array.from(wrap.querySelectorAll<HTMLButtonElement>('[data-pipe-node]'));
+    const readout = wrap.querySelector<HTMLElement>('[data-pipe-readout]');
+    const defaultText = readout?.textContent ?? '';
+    if (!nodes.length) return () => {};
+
+    // Decorative reinforcement layer (aria-hidden): the signal rail and the
+    // per-stage code card. The buttons + aria-live readout stay authoritative.
+    const rail = wrap.querySelector<HTMLElement>('[data-pipe-rail]');
+    const stops = Array.from(wrap.querySelectorAll<HTMLElement>('[data-pipe-stop]'));
+    const cards = Array.from(wrap.querySelectorAll<HTMLElement>('[data-pipe-card]'));
+    const span = nodes.length - 1;
+
+    const paint = (id: string | null) => {
+      const idx = id === null ? -1 : nodes.findIndex((b) => b.dataset.pipeNode === id);
+      if (rail) rail.style.setProperty('--fill', idx > 0 && span > 0 ? String(idx / span) : '0');
+      stops.forEach((s, i) => {
+        s.classList.toggle('is-reached', idx >= 0 && i <= idx);
+        s.classList.toggle('is-on', idx >= 0 && i === idx);
+      });
+      for (const c of cards) {
+        const key = c.dataset.pipeCard;
+        c.hidden = idx < 0 ? key !== '_default' : key !== id;
+      }
+    };
+
+    const select = (id: string | null) => {
+      const active = wrap.getAttribute('data-active');
+      if (id === null || id === active) {
+        wrap.removeAttribute('data-active');
+        for (const n of nodes) n.setAttribute('aria-pressed', 'false');
+        if (readout) readout.textContent = defaultText;
+        paint(null);
+        return;
+      }
+      wrap.setAttribute('data-active', id);
+      let desc = defaultText;
+      for (const n of nodes) {
+        const on = n.dataset.pipeNode === id;
+        n.setAttribute('aria-pressed', String(on));
+        if (on) desc = n.dataset.pipeDesc ?? defaultText;
+      }
+      if (readout) readout.textContent = desc;
+      paint(id);
+    };
+
+    const handlers: { el: HTMLButtonElement; fn: () => void }[] = [];
+    for (const n of nodes) {
+      const fn = () => select(n.dataset.pipeNode ?? null);
+      n.addEventListener('click', fn);
+      handlers.push({ el: n, fn });
+    }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') select(null); };
+    wrap.addEventListener('keydown', onKey);
+
+    return () => {
+      for (const { el, fn } of handlers) el.removeEventListener('click', fn);
+      wrap.removeEventListener('keydown', onKey);
+    };
+  };
+
+  const roots = gsap.utils.toArray<HTMLElement>('[data-vr]');
+  const teardowns: Cleanup[] = [];
+  for (const root of roots) {
+    teardowns.push(initVr(root), initConsole(root), initTour(root), initComfort(root), initBridge(root), initPipeline(root));
+  }
+  window.addEventListener('beforeunload', () => {
+    for (const t of teardowns) t();
+  });
+</script>

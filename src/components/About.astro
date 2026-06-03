@@ -1,0 +1,595 @@
+---
+/**
+ * About section — chapter intro + portrait + spec-sheet dossier. Built for
+ * the 60-second recruiter scan (PRODUCT.md).
+ *
+ * Three beats:
+ *   1. Top    a clean portrait beside the dual-claim statement. The
+ *             statement is the flagged hero moment (a clip-wipe + wide
+ *             weight-axis reveal). The portrait is a normal photograph,
+ *             framed like the hero cover, with a quiet reveal and a subtle
+ *             hover lift; clarity beats cleverness for a hiring portrait.
+ *   2. Bio    a short first-person prose column.
+ *   3. Dossier a <dl> of label/value rows. The engineering stack decodes
+ *             from a scramble on entry and re-scrambles on row hover (the
+ *             flagged interactive detail). Rows swell on hover via the same
+ *             weight axis the Works index uses. WCAG AA+ keeps a weight
+ *             bump, emphasised by weight only, never colour alone.
+ *
+ * Index stays monochrome warm-paper; hover/focus states shift weight and
+ * foreground tone only, never colour. Everything is reduced-motion gated
+ * with a clean static fallback.
+ */
+
+import ChapterMasthead from './ChapterMasthead.astro';
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+
+interface DossierEntry {
+  term: string;
+  detail: string;
+  /** Optional substring of `detail` to emphasise (weight bump). */
+  mark?: string;
+  /** When true, the value decodes from a scramble on reveal and on hover. */
+  scramble?: boolean;
+}
+
+interface Props {
+  id: string;
+  chapterIndex: string;
+  chapterTotal: string;
+  chapterName: string;
+  meta: string;
+  statement: string;
+  bio: string;
+  entries: DossierEntry[];
+  portraitSrc: ImageMetadata;
+  portraitAlt: string;
+  portraitCaption?: string;
+}
+
+const {
+  id,
+  chapterIndex,
+  chapterTotal,
+  chapterName,
+  meta,
+  statement,
+  bio,
+  entries,
+  portraitSrc,
+  portraitAlt,
+  portraitCaption = 'Edmonton, AB',
+} = Astro.props;
+
+const splitDetail = (detail: string, mark?: string) => {
+  if (!mark) return { before: detail, mark: '', after: '' };
+  const i = detail.indexOf(mark);
+  if (i === -1) return { before: detail, mark: '', after: '' };
+  return {
+    before: detail.slice(0, i),
+    mark,
+    after: detail.slice(i + mark.length),
+  };
+};
+---
+
+<section
+  id={id}
+  class="about"
+  data-about
+  data-pre
+  aria-labelledby={`${id}-heading`}
+>
+  <ChapterMasthead
+    index={chapterIndex}
+    total={chapterTotal}
+    name={chapterName}
+    meta={meta}
+  />
+
+  <div class="about__top">
+    <figure class="about__portrait" data-portrait>
+      <span class="about__portrait-frame" aria-hidden="true"></span>
+      <Image
+        class="about__portrait-img"
+        src={portraitSrc}
+        alt={portraitAlt}
+        widths={[448, 896]}
+        sizes="(min-width: 780px) 28rem, 92vw"
+        format="webp"
+        quality={78}
+        loading="lazy"
+        decoding="async"
+      />
+      <figcaption class="about__portrait-cap" aria-hidden="true">
+        <span class="about__portrait-tick">●</span>
+        <span data-localtime={portraitCaption}>{portraitCaption}</span>
+      </figcaption>
+    </figure>
+
+    <h2
+      id={`${id}-heading`}
+      class="about__statement"
+      data-about-statement
+      aria-label={statement}
+    >
+      <span class="about__statement-inner" data-statement-inner>{statement}</span>
+    </h2>
+  </div>
+
+  <div class="about__lower">
+    <p class="about__bio" data-about-bio>{bio}</p>
+
+    <dl class="about__dossier" data-about-dossier>
+      {entries.map((entry) => {
+        const parts = splitDetail(entry.detail, entry.mark);
+        return (
+          <div
+            class="dossier__row"
+            data-dossier-row
+            data-scramble={entry.scramble ? 'true' : undefined}
+          >
+            <dt class="dossier__term">{entry.term}</dt>
+            <dd class="dossier__detail">
+              {entry.scramble ? (
+                <span class="dossier__value" data-scramble-target data-scramble-text={entry.detail}>{entry.detail}</span>
+              ) : (
+                <>
+                  {parts.before}
+                  {parts.mark && <strong class="dossier__mark">{parts.mark}</strong>}
+                  {parts.after}
+                </>
+              )}
+            </dd>
+          </div>
+        );
+      })}
+    </dl>
+  </div>
+</section>
+
+<style>
+  @property --about-wght { syntax: '<number>'; inherits: true; initial-value: 420; }
+  @property --row-wght { syntax: '<number>'; inherits: true; initial-value: 400; }
+
+  .about {
+    position: relative;
+    padding-block: clamp(8.5rem, 19vw, 15.5rem);
+    padding-inline: var(--gutter);
+    background: var(--color-bg);
+  }
+
+  /* --- Top beat: portrait beside the statement --------------------- */
+
+  .about__top {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: clamp(2rem, 5vw, 3.5rem);
+    align-items: center;
+    margin-bottom: clamp(3.5rem, 8vw, 6rem);
+  }
+
+  @media (min-width: 780px) {
+    .about__top {
+      grid-template-columns: clamp(17rem, 36vw, 28rem) minmax(0, 1fr);
+    }
+  }
+
+  .about__portrait {
+    position: relative;
+    margin: 0;
+    width: 100%;
+    max-width: 28rem;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    background: var(--color-bg-sunken);
+    border: 1px solid var(--color-hairline);
+    /* One earned cast shadow, matching the hero cover plate: this is a
+       primary image, not ambient card elevation. */
+    box-shadow:
+      0 24px 48px -20px oklch(30% 0.025 50 / 0.26),
+      0 6px 16px -8px oklch(30% 0.025 50 / 0.15);
+  }
+
+  /* A 1px inset frame echoing the hero cover's drawn edge, on the photo. */
+  .about__portrait-frame {
+    position: absolute;
+    inset: 0.6rem;
+    z-index: 2;
+    border: 1px solid oklch(97.5% 0.01 70 / 0.45);
+    pointer-events: none;
+    mix-blend-mode: soft-light;
+  }
+
+  .about__portrait-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    will-change: transform;
+    transition: transform 620ms var(--ease-out-quart);
+  }
+
+  /* Subtle hover lift: a quiet zoom that says the image is a considered
+     object, not a stamp. Pointer + motion only. */
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .about__portrait:hover .about__portrait-img {
+      transform: scale(1.035);
+    }
+  }
+
+  .about__portrait-cap {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    z-index: 3;
+    padding: 0.4em 0.55em;
+    background: var(--color-bg);
+    color: var(--color-fg);
+    font-family: var(--font-body);
+    font-size: var(--text-label);
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+    font-weight: var(--weight-label);
+    font-variant-numeric: tabular-nums;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+  }
+  .about__portrait-tick {
+    color: var(--color-fg);
+    font-size: 0.6em;
+    transform: translateY(-0.05em);
+  }
+
+  /* --- Statement --------------------------------------------------- */
+
+  .about__statement {
+    margin: 0;
+    color: var(--color-fg);
+    font-family: var(--font-body);
+    font-size: clamp(2.4rem, 5.4vw, 4.5rem);
+    line-height: 1.04;
+    max-width: 26ch;
+    letter-spacing: -0.026em;
+    font-variation-settings: 'wght' var(--about-wght);
+    text-wrap: balance;
+    text-rendering: geometricPrecision;
+    font-feature-settings: 'kern' 1, 'calt' 1;
+  }
+
+  .about__statement-inner { display: inline; }
+
+  .about__statement :global(.word) {
+    display: inline-block;
+  }
+  .about__statement :global(.word__inner) {
+    display: inline-block;
+    will-change: transform, opacity, clip-path;
+  }
+
+  /* --- Lower beat: bio + dossier ----------------------------------- */
+
+  .about__lower {
+    display: grid;
+    grid-template-columns: 1fr;
+    row-gap: clamp(2.5rem, 6vw, 4rem);
+    column-gap: clamp(2.5rem, 7vw, 7rem);
+    align-items: start;
+  }
+
+  @media (min-width: 880px) {
+    .about__lower {
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    }
+  }
+
+  .about__bio {
+    margin: 0;
+    max-width: 42ch;
+    font-size: var(--text-md);
+    line-height: var(--leading-body);
+    color: var(--color-fg-lifted);
+    text-wrap: pretty;
+  }
+
+  /* --- Dossier ----------------------------------------------------- */
+
+  .about__dossier {
+    margin: 0;
+    border-top: 1px solid var(--color-hairline);
+  }
+
+  .dossier__row {
+    display: grid;
+    grid-template-columns: minmax(7rem, 0.42fr) 1fr;
+    column-gap: clamp(1rem, 2.5vw, 2rem);
+    align-items: baseline;
+    padding-block: clamp(0.9rem, 2vw, 1.35rem);
+    border-bottom: 1px solid var(--color-hairline);
+  }
+
+  .dossier__term {
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: var(--text-label);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-label);
+    font-weight: var(--weight-label);
+    color: var(--color-muted);
+    font-variant-numeric: tabular-nums;
+    transform: translateY(0.12em);
+    transition: color 360ms var(--ease-out-quart);
+  }
+
+  .dossier__detail {
+    margin: 0;
+    font-size: var(--text-md);
+    line-height: 1.4;
+    color: var(--color-fg);
+    text-wrap: pretty;
+    font-variation-settings: 'wght' var(--row-wght);
+    transition: --row-wght 420ms var(--ease-out-quart);
+  }
+
+  .dossier__mark {
+    font-weight: 400;
+    font-variation-settings: 'wght' 640;
+    letter-spacing: -0.005em;
+    color: var(--color-fg);
+  }
+
+  .dossier__value {
+    /* Tabular while it can churn so the decode doesn't reflow the line. */
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .dossier__row:hover .dossier__detail,
+    .dossier__row:focus-within .dossier__detail {
+      --row-wght: 560;
+    }
+    .dossier__row:hover .dossier__term,
+    .dossier__row:focus-within .dossier__term {
+      color: var(--color-fg);
+    }
+  }
+
+  /* --- Pre-reveal state (motion only) ------------------------------ */
+
+  :global(.about[data-pre]) [data-statement-inner],
+  :global(.about[data-pre]) .about__statement :global(.word__inner),
+  :global(.about[data-pre]) [data-about-bio],
+  :global(.about[data-pre]) [data-dossier-row],
+  :global(.about[data-pre]) [data-portrait] {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(.about[data-pre]) [data-statement-inner],
+    :global(.about[data-pre]) .about__statement :global(.word__inner),
+    :global(.about[data-pre]) [data-about-bio],
+    :global(.about[data-pre]) [data-dossier-row],
+    :global(.about[data-pre]) [data-portrait] {
+      opacity: 1;
+    }
+  }
+
+  /* --- Narrow viewports -------------------------------------------- */
+
+  @media (max-width: 560px) {
+    .dossier__row {
+      grid-template-columns: 1fr;
+      row-gap: 0.4rem;
+    }
+    .dossier__term {
+      transform: none;
+    }
+  }
+</style>
+
+<noscript>
+  <style>
+    .about[data-pre] [data-statement-inner],
+    .about[data-pre] [data-about-bio],
+    .about[data-pre] [data-dossier-row],
+    .about[data-pre] [data-portrait] { opacity: 1 !important; }
+  </style>
+</noscript>
+
+<script>
+  import { gsap } from '../lib/gsap';
+
+  type Cleanup = () => void;
+
+  /* Statement: per-word clip-wipe + weight-axis reveal. */
+  const splitToWords = (host: HTMLElement, innerSelector: string): HTMLElement[] => {
+    const inner = host.querySelector<HTMLElement>(innerSelector);
+    if (!inner) return [];
+    const text = inner.textContent ?? '';
+    const fragment = document.createDocumentFragment();
+    const inners: HTMLElement[] = [];
+    for (const tok of text.split(/(\s+)/)) {
+      if (tok.length === 0) continue;
+      if (tok.trim() === '') {
+        fragment.appendChild(document.createTextNode(tok));
+        continue;
+      }
+      const wrap = document.createElement('span');
+      wrap.className = 'word';
+      wrap.setAttribute('aria-hidden', 'true');
+      const inn = document.createElement('span');
+      inn.className = 'word__inner';
+      inn.textContent = tok;
+      wrap.appendChild(inn);
+      fragment.appendChild(wrap);
+      inners.push(inn);
+    }
+    inner.replaceChildren(fragment);
+    inner.style.opacity = '1';
+    return inners;
+  };
+
+  /* Scramble-decode for the engineering stack. Left-to-right resolve;
+     punctuation and spaces never churn so the line shape stays stable. */
+  const GLYPHS = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789/<>*+=#';
+  const runScramble = (el: HTMLElement, finalText: string, dur = 720): Cleanup => {
+    const arr = [...finalText];
+    const start = performance.now();
+    let raf = 0;
+    const isStable = (c: string) => c === ' ' || c === ',' || c === '.';
+    const tick = (now: number) => {
+      const p = Math.min(1, (now - start) / dur);
+      let out = '';
+      for (let i = 0; i < arr.length; i++) {
+        const ch = arr[i];
+        if (isStable(ch)) { out += ch; continue; }
+        const threshold = (i / arr.length) * 0.7 + 0.12;
+        out += p >= threshold ? ch : GLYPHS[(Math.random() * GLYPHS.length) | 0];
+      }
+      el.textContent = out;
+      if (p < 1) raf = requestAnimationFrame(tick);
+      else el.textContent = finalText;
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  };
+
+  const initAbout = (root: HTMLElement): Cleanup | undefined => {
+    const statement = root.querySelector<HTMLElement>('[data-about-statement]');
+    const masthead = root.querySelector<HTMLElement>('[data-chapter-masthead]');
+    const rule = root.querySelector<HTMLElement>('[data-chapter-rule]');
+    const bio = root.querySelector<HTMLElement>('[data-about-bio]');
+    const portrait = root.querySelector<HTMLElement>('[data-portrait]');
+    const portraitImg = root.querySelector<HTMLElement>('.about__portrait-img');
+    if (!statement) return;
+
+    const words = splitToWords(statement, '[data-statement-inner]');
+    const rows = gsap.utils.toArray<HTMLElement>(root.querySelectorAll('[data-dossier-row]'));
+    const scrambleTarget = root.querySelector<HTMLElement>('[data-scramble-target]');
+    const scrambleText = scrambleTarget?.dataset.scrambleText ?? scrambleTarget?.textContent ?? '';
+    const mm = gsap.matchMedia();
+
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+      const cleanups: Cleanup[] = [];
+
+      gsap.set(masthead, { opacity: 0, y: 10 });
+      gsap.set(rule, { scaleX: 0, transformOrigin: 'left center' });
+      gsap.set(portrait, { opacity: 0, y: 24 });
+      gsap.set(portraitImg, { scale: 1.06, transformOrigin: 'center top' });
+      gsap.set(words, {
+        opacity: 0,
+        yPercent: 22,
+        clipPath: 'inset(0% 0% 105% 0%)',
+        transformOrigin: '50% 100%',
+      });
+      gsap.set(bio, { opacity: 0, y: 16 });
+      gsap.set(rows, { opacity: 0, y: 14 });
+
+      let scrambled = false;
+
+      const tl = gsap.timeline({
+        defaults: { ease: 'expo.out' },
+        scrollTrigger: {
+          trigger: root,
+          start: 'top 72%',
+          once: true,
+          onEnter: () => root.removeAttribute('data-pre'),
+        },
+      });
+
+      tl
+        .to(masthead, { opacity: 1, y: 0, duration: 0.6 }, 0)
+        .to(rule, { scaleX: 1, duration: 0.9, ease: 'expo.out' }, 0.1)
+        .to(portrait, { opacity: 1, y: 0, duration: 0.9 }, 0.05)
+        // Image settles from a slight push-in, like the hero cover.
+        .to(portraitImg, { scale: 1, duration: 1.2, ease: 'expo.out' }, 0.05)
+        // Statement: clip-wipe up + rise, with a wider weight travel
+        // than the rest of the site, since this is the flagged hero moment.
+        .to(
+          words,
+          {
+            opacity: 1,
+            yPercent: 0,
+            clipPath: 'inset(0% 0% -8% 0%)',
+            duration: 0.9,
+            stagger: { each: 0.06, from: 'start' },
+          },
+          0.12,
+        )
+        .fromTo(
+          statement,
+          { '--about-wght': 560 },
+          { '--about-wght': 420, duration: 1.1, ease: 'expo.out' },
+          0.12,
+        )
+        .to(bio, { opacity: 1, y: 0, duration: 0.7 }, 0.5)
+        .to(
+          rows,
+          {
+            opacity: 1,
+            y: 0,
+            duration: 0.6,
+            stagger: 0.07,
+            onStart: () => {
+              if (!scrambled && scrambleTarget && scrambleText) {
+                scrambled = true;
+                cleanups.push(runScramble(scrambleTarget, scrambleText, 760));
+              }
+            },
+          },
+          0.55,
+        );
+
+      // Re-scramble the engineering stack on row hover/focus.
+      if (scrambleTarget && scrambleText) {
+        const scrambleRow = scrambleTarget.closest<HTMLElement>('[data-dossier-row]');
+        let running = false;
+        const retrigger = () => {
+          if (running) return;
+          running = true;
+          cleanups.push(runScramble(scrambleTarget, scrambleText, 560));
+          window.setTimeout(() => { running = false; }, 580);
+        };
+        scrambleRow?.addEventListener('pointerenter', retrigger);
+        scrambleRow?.addEventListener('focusin', retrigger);
+        cleanups.push(() => {
+          scrambleRow?.removeEventListener('pointerenter', retrigger);
+          scrambleRow?.removeEventListener('focusin', retrigger);
+        });
+      }
+
+      return () => {
+        tl.scrollTrigger?.kill();
+        tl.kill();
+        for (const c of cleanups) c();
+      };
+    });
+
+    mm.add('(prefers-reduced-motion: reduce)', () => {
+      root.removeAttribute('data-pre');
+      gsap.set([masthead, bio, portrait], { opacity: 1, y: 0 });
+      gsap.set(rule, { scaleX: 1 });
+      gsap.set(portraitImg, { scale: 1 });
+      gsap.set(words, { opacity: 1, yPercent: 0, clipPath: 'none' });
+      gsap.set(rows, { opacity: 1, y: 0 });
+      if (scrambleTarget && scrambleText) scrambleTarget.textContent = scrambleText;
+    });
+
+    return () => mm.kill();
+  };
+
+  const roots = gsap.utils.toArray<HTMLElement>('[data-about]');
+  const teardowns: Cleanup[] = [];
+  for (const root of roots) {
+    const cleanup = initAbout(root);
+    if (cleanup) teardowns.push(cleanup);
+  }
+
+  window.addEventListener('beforeunload', () => {
+    for (const t of teardowns) t();
+  });
+</script>

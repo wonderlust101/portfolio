@@ -1,0 +1,2149 @@
+---
+import CaseStudyLayout from '../../layouts/CaseStudyLayout.astro';
+import CaseStudyIntro from '../../components/CaseStudyIntro.astro';
+import ProjectOverview from '../../components/ProjectOverview.astro';
+import SectionNav from '../../components/SectionNav.astro';
+import SolutionMoves from '../../components/SolutionMoves.astro';
+
+const sections = [
+  { id: 'overview',     label: 'Overview'     },
+  { id: 'problem',      label: 'Problem'      },
+  { id: 'architecture', label: 'Architecture' },
+  { id: 'scheduler',    label: 'Scheduler'    },
+  { id: 'ai',           label: 'AI pipeline'  },
+  { id: 'data',         label: 'Data & access'},
+  { id: 'offline',      label: 'Offline sync' },
+  { id: 'performance',  label: 'Cost & limits'},
+  { id: 'access',       label: 'Accessibility'},
+  { id: 'outcome',      label: 'Outcome'      },
+];
+
+// One signature hue: Inari Vermillion (#B03646), the real Tomo brand red, anchored
+// in Inari-shrine vermillion. --accent carries fills/borders/marks; --accent-strong
+// is the AA-safe cut for small text on the warm paper; --accent-ink reads on the
+// drenched berry grounds.
+const palette = {
+  '--accent': 'oklch(51% 0.15 18)',
+  '--accent-ink': 'oklch(97% 0.013 30)',
+  '--accent-strong': 'oklch(43% 0.16 22)',
+};
+
+// The live production deployment; feeds the "Visit Tomo" CTA and the home plate.
+const TOMO_URL = 'https://www.tomo-srs.com/';
+const liveLinks = [{ label: 'Visit Tomo', href: TOMO_URL }];
+
+const meta = [
+  { term: 'Role',  detail: 'Solo full-stack + design' },
+  { term: 'Stack', detail: 'Next.js, Express, Supabase, OpenAI' },
+  { term: 'Year',  detail: '2026' },
+  { term: 'Team',  detail: 'Solo, with Claude Code' },
+  { term: 'Scope', detail: 'FSRS scheduler, AI teacher, web app, design system' },
+];
+
+const result = 'Shipped: a calm, Japanese-aware SRS that folds FSRS v5 scheduling and an AI teacher into one tool.';
+
+const overview = 'Tomo (友, "friend") is a spaced-repetition app for serious Japanese learners: a Japanese-aware FSRS v5 scheduler paired with an AI that writes example sentences, mnemonics, and weak-spot diagnoses. One quiet tool, so a learner never has to leave it to study well.';
+const roleNarrative = 'I designed and built Tomo end to end, working with Claude Code throughout: the FSRS scheduling layer, an Express and Supabase backend with row-level security and RPCs, a Next.js 15 frontend, the card-stack design system, and the keyboard and screen-reader accessibility the review loop runs on. This is the technical record of how it fits together.';
+
+const stack = [
+  { category: 'Frontend',     items: ['Next.js 15', 'React', 'TypeScript', 'TanStack Query', 'Zustand'] },
+  { category: 'Backend',      items: ['Express 5', 'Node', 'Zod contracts'] },
+  { category: 'Data',         items: ['Supabase / Postgres', 'Upstash Redis', 'RLS + RPCs'] },
+  { category: 'Intelligence', items: ['OpenAI', 'ts-tomo (FSRS v5)'] },
+  { category: 'Tooling',      items: ['Bun monorepo', 'ESLint'] },
+];
+
+// ── Problem ───────────────────────────────────────────────────────────
+const moves = [
+  {
+    k: 'Schedule', h: 'Modern FSRS, Japanese-aware',
+    p: 'An FSRS v5 scheduler for Japanese vocabulary, kanji, and grammar, so reviews land at the right moment without hand-tuning.',
+    detail: 'Desired-retention scheduling, full state and history persisted per card, with offline review buffered and replayed on reconnect.',
+    answer: 'Anki had the algorithm but none of the warmth. Tomo keeps the modern scheduler and drops the hostility.',
+  },
+  {
+    k: 'Teach', h: 'An AI that stays invisible',
+    p: 'It writes example sentences tuned to your interests, mnemonics that stick, and plain-language weak-spot diagnoses. No sparkle icons, no chatbot.',
+    detail: 'Generation is gated by auth and cost-control rate limits, validated as structured output, and surfaced through card quality, never through "AI-powered" chrome.',
+    answer: 'A chatbot could write a sentence but never schedule it. Tomo folds that intelligence into the cards themselves.',
+  },
+  {
+    k: 'Hold', h: 'One calm room for all of it',
+    p: 'Decks, creation, review, analytics, and weak-spot repair live under one considered system, so nothing pulls you out to a second tool.',
+    detail: 'A card-stack identity, warm-paper calm, and a keyboard-canonical review loop hold the whole practice in a single place.',
+    answer: 'Warm apps compromised on depth or craft. Tomo refuses the trade and keeps all three under one roof.',
+  },
+];
+
+// ── Architecture: the engineering decisions that shaped the system ─────
+const buildChallenges = [
+  { h: 'From three schedulers to one', p: 'I first split scheduling across comprehension, production, and listening. It multiplied state without improving recall.', fix: 'I collapsed it to one FSRS scheduler per card at request_retention = 0.88; reverse-direction (production) recall became a render-time preference, not a scheduling dimension.' },
+  { h: 'Shared decks, private progress', p: "Premade decks (JLPT N5–N1) are shared source content, but a learner's reviews must never write back to them.", fix: "A copy-on-adopt RPC clones source cards into the learner's own deck, and a XOR constraint plus RLS keep source and progress in separate rows." },
+  { h: 'Open-ended AI is slow, costly, and risky', p: 'Unbounded model calls can stall a request, run up cost, or return malformed cards.', fix: 'Per-user rate limits, a daily quota, idempotency keys, a Redis circuit breaker, and strict structured-output validation before anything reaches a card.' },
+];
+
+// ── Architecture diagram model ────────────────────────────────────────
+const archDeps = [
+  { id: 'postgres', name: 'Postgres', vendor: 'Supabase', meta: 'RLS · SECURITY DEFINER RPCs · pgvector' },
+  { id: 'redis', name: 'Redis', vendor: 'Upstash', meta: 'cache · rate limits · circuit breakers' },
+  { id: 'openai', name: 'OpenAI', vendor: 'server-only', meta: 'generation · embeddings' },
+];
+const archDefaultReadout = 'packages/shared-types: one Zod contract spans the wire, so the client and the API cannot drift. Select a layer to trace its role.';
+const archReadouts: Record<string, string> = {
+  client: 'Client. The browser bundle renders, caches server state with TanStack Query, and holds the offline review queue. It never touches the database directly.',
+  api: 'API. The only process holding the Supabase service-role key. It authenticates every request, applies rate limits and idempotency, and wraps each external call in a circuit breaker.',
+  postgres: 'Postgres. The system of record. Row-level security and SECURITY DEFINER RPCs keep every multi-step write atomic and scoped to one user.',
+  redis: 'Redis. Upstash backs the sliding-window rate limiters, the circuit breakers, and the cached due-card list.',
+  openai: 'OpenAI. Called server-side only, behind the breaker and the daily quota. Returns structured output that Zod validates before it can become a card.',
+};
+
+// ── ERD model (key columns + the relationships that matter) ────────────
+const erd = [
+  { id: 'profiles', name: 'profiles', tag: 'user', links: ['decks'], cols: ['id ◆', 'retention_target', 'timezone'] },
+  { id: 'premade_decks', name: 'premade_decks', tag: 'shared source', links: ['decks'], cols: ['id ◆', 'jlpt_level', 'card_count'] },
+  { id: 'decks', name: 'decks', tag: 'owned', links: ['profiles', 'premade_decks', 'cards'], cols: ['id ◆', 'user_id ↗', 'source_premade_id ↗'] },
+  { id: 'cards', name: 'cards', tag: 'the hot SRS unit', hot: true, links: ['decks', 'review_logs', 'weak_spots'], cols: ['id ◆', 'deck_id ↗', 'premade_deck_id ↗', 'state', 'stability', 'difficulty', 'due', 'reps', 'lapses', 'learning_steps'] },
+  { id: 'review_logs', name: 'review_logs', tag: 'append-only audit', links: ['cards'], cols: ['id ◆', 'card_id ↗ (set null)', 'rating', 'before/after snapshot'] },
+  { id: 'weak_spots', name: 'weak_spots', tag: 'lapse ≥ 8', links: ['cards'], cols: ['id ◆', 'card_id ↗', 'diagnosis', 'prescription (AI)'] },
+];
+const erdRels = [
+  { ids: ['profiles', 'decks', 'cards'], lead: 'Who owns what', text: 'Each learner has their own decks, and every deck holds its own cards.' },
+  { ids: ['premade_decks', 'decks'], lead: 'Ready-made decks', text: 'Adding a ready-made JLPT deck copies its cards into your library, so studying never changes the shared original.' },
+  { ids: ['cards', 'review_logs'], lead: 'Review history', text: 'Each time you rate a card, the app keeps a permanent record of that review.' },
+  { ids: ['cards', 'weak_spots'], lead: 'Weak spots', text: 'Cards you keep getting wrong are flagged as weak spots, which the AI later explains and helps you fix.' },
+];
+
+// ── AI pipeline sequence (the gauntlet a generation request runs) ─────
+const aiFlow = [
+  { gate: 'Auth', h: 'Authenticated request', p: "POST to the AI route carries the user's bearer token and an Idempotency-Key header; anonymous calls never reach the model." },
+  { gate: 'Rate limit', h: 'A burst cap and a daily cap', p: 'Two sliding-window limiters in Redis: 20 requests/min for burst, 200/24h for cost. Either tripping returns 429 with Retry-After.' },
+  { gate: 'Idempotency', h: 'Claim the key', p: 'A same-key, same-body retry replays the stored response instead of paying for a second generation; an in-flight key returns 409.' },
+  { gate: 'Breaker', h: 'Guard the upstream', p: 'withBreaker("openai-chat") fast-fails when OpenAI is degraded (10 failures / 300s), with one half-open probe to test recovery.' },
+  { gate: 'Generate', h: 'Call the model', p: 'OpenAI returns structured output: reading, meaning, an interest-tuned sentence, and a mnemonic, all server-side.' },
+  { gate: 'Validate', h: 'Zod or reject', p: 'The response is parsed against a Zod schema before it can become a card. Malformed output throws rather than corrupting a deck.' },
+  { gate: 'Persist', h: 'Write the card', p: 'The validated card is saved, the response stored against the idempotency key, and only then surfaced, as a better card, never as chrome.' },
+];
+
+// ── Performance & cost controls ───────────────────────────────────────
+const limits = [
+  { label: 'AI generate', budget: '20 / min', note: 'burst control per user' },
+  { label: 'AI daily', budget: '200 / 24h', note: 'cost ceiling per user' },
+  { label: 'Single submit', budget: '60 / min', note: 'review-log spam' },
+  { label: 'Batch sync', budget: '5 / 5 min', note: 'offline-buffer flush' },
+  { label: 'Default floor', budget: '240 / min', note: 'scripted-abuse backstop' },
+];
+const perfControls = [
+  { dt: 'Idempotency', dd: 'A per-user replay store (24h TTL) means an offline retry returns the original response instead of re-running the side effects.' },
+  { dt: 'Due cache', dd: 'The due-card list is cached in Redis and invalidated fire-and-forget after a write, so a review never blocks on the cache.' },
+  { dt: 'DB safety', dd: 'The service-role connection runs with statement_timeout 10s and lock_timeout 2s, so a pathological query cannot pin the database.' },
+  { dt: 'Fail open', dd: 'If the rate-limit substrate itself is down, requests pass rather than 503, trading a brief abuse window for availability.' },
+];
+
+// ── Access ────────────────────────────────────────────────────────────
+const accessPoints = [
+  { h: 'Keyboard is canonical', p: 'The review loop runs on the keyboard first: space or enter reveals, 1–4 rate Again / Hard / Good / Easy, escape pauses. The mouse is optional.' },
+  { h: 'Japanese announces correctly', p: 'Japanese text carries lang="ja", and furigana renders as semantic <ruby> / <rt>, so a screen reader pronounces readings instead of skipping decorative glyphs.' },
+  { h: 'Colour is never the only signal', p: 'The Again / Hard / Good / Easy scale fails red-green colour blindness if it leans on hue, so every rating also carries position, a text label, and a distinct icon.' },
+  { h: 'Calm by default, motion optional', p: 'Reduced motion is honored end to end, contrast targets AA on chrome and AAA on long-form reading, and CJK font fallbacks keep Japanese legible everywhere.' },
+];
+
+// ── Outcome ───────────────────────────────────────────────────────────
+const reflection = [
+  { h: 'Integration was the whole point', p: 'The hardest, most valuable work was not any single feature; it was making FSRS, an AI teacher, and a considered design feel like one tool, so the daily-practice-killer (context switching) disappears.' },
+  { h: 'Invisible AI is a discipline', p: 'Refusing the sparkle icon and the "AI mode" toggle meant the intelligence had to earn its place in the output. Sharper cards, not louder branding, became the bar.' },
+  { h: 'Solo, full-stack, end to end', p: 'Owning the schema, the API, the frontend, and the design system in one product, built with Claude Code as my pair, is the clearest proof I can offer of building software that is considered in how it works and how it feels.' },
+];
+
+// ── Demo: the review loop (real cards, real furigana) ─────────────────
+// `furigana` segments render precise <ruby>; intervals are illustrative of FSRS
+// scheduling per rating. Japanese content is verifiable; fact-check welcome.
+const reviewCards = [
+  {
+    ja: '食べる', romaji: 'taberu', meaning: 'to eat', jlpt: 'N5',
+    furigana: [{ b: '食', r: 'た' }, { b: 'べる' }],
+    sentence: { ja: '朝ごはんを食べる。', en: 'I eat breakfast.' },
+    intervals: { again: 'today', hard: '3 days', good: '6 days', easy: '11 days' },
+  },
+  {
+    ja: '開ける', romaji: 'akeru', meaning: 'to open (something)', jlpt: 'N4',
+    furigana: [{ b: '開', r: 'あ' }, { b: 'ける' }],
+    sentence: { ja: '窓を開ける。', en: 'I open the window.' },
+    note: 'Transitive. Pairs with 開く (hiraku), which is intransitive.',
+    intervals: { again: 'today', hard: '2 days', good: '5 days', easy: '9 days' },
+  },
+  {
+    ja: '図書館', romaji: 'toshokan', meaning: 'library', jlpt: 'N5',
+    furigana: [{ b: '図', r: 'と' }, { b: '書', r: 'しょ' }, { b: '館', r: 'かん' }],
+    sentence: { ja: '図書館で本を借りる。', en: 'I borrow a book at the library.' },
+    intervals: { again: 'today', hard: '4 days', good: '8 days', easy: '15 days' },
+  },
+];
+
+// Rating icons mirrored from the live app — japanese-tomo
+// apps/web/components/review/RatingBar.tsx. Inner markup for a 24×24,
+// stroke="currentColor" SVG: Again = rotate/refresh arrow, Hard = warning
+// triangle, Good = single check, Easy = double check.
+const RATE_ICON: Record<string, string> = {
+  again: '<path d="M3 12a9 9 0 1 0 3.2-6.9"/><path d="M3 4v5h5"/>',
+  hard:  '<path d="M12 4.5L21 19.5H3L12 4.5z"/><path d="M12 11v4"/><path d="M12 17.5h.01" stroke-width="2"/>',
+  good:  '<path d="M5 12.5l4.5 4.5L19 7"/>',
+  easy:  '<path d="M4 11l5 5L20 5"/><path d="M4 17l5 5L20 11"/>',
+};
+
+const ratings = [
+  { id: 'again', key: '1', label: 'Again' },
+  { id: 'hard',  key: '2', label: 'Hard'  },
+  { id: 'good',  key: '3', label: 'Good'  },
+  { id: 'easy',  key: '4', label: 'Easy'  },
+];
+
+// ── Demo: FSRS forgetting curve (default geometry computed at build) ───
+// fsrsR is the real ts-tomo v5 retrievability curve: R(t) = (1 + 19/81 · t/S)^-0.5.
+const C_W = 320, C_H = 168, C_PAD = 12;
+const T_MAX = 60;          // days plotted on the x-axis
+const R_MIN = 0.6, R_MAX = 1; // retention range on the y-axis
+const S_BASE = 14;         // stability (days) for the "Good" path
+const fsrsR = (t: number, s: number) => Math.pow(1 + (19 / 81) * (t / s), -0.5);
+const fsrsI = (r: number, s: number) => (s * 81 / 19) * (Math.pow(r, -2) - 1);
+const xOf = (t: number) => C_PAD + (t / T_MAX) * (C_W - 2 * C_PAD);
+const yOf = (r: number) => {
+  const top = C_PAD, bot = C_H - C_PAD;
+  const f = Math.min(1, Math.max(0, (r - R_MIN) / (R_MAX - R_MIN)));
+  return bot - f * (bot - top);
+};
+const curvePath = (s: number) => {
+  let d = '';
+  for (let i = 0; i <= 60; i++) {
+    const t = (T_MAX * i) / 60;
+    d += (i === 0 ? 'M' : 'L') + xOf(t).toFixed(1) + ',' + yOf(fsrsR(t, s)).toFixed(1) + ' ';
+  }
+  return d.trim();
+};
+const defaultR = 0.88;     // the real profiles.retention_target default
+const defaultPath = curvePath(S_BASE);
+const defaultI = Math.round(fsrsI(defaultR, S_BASE));
+const defTargetY = yOf(defaultR).toFixed(1);
+const defMarkerX = xOf(defaultI).toFixed(1);
+const defMarkerY = yOf(defaultR).toFixed(1);
+
+// ── Demo: invisible-AI card builder ───────────────────────────────────
+const builderWords = [
+  {
+    ja: '約束', reading: 'やくそく', romaji: 'yakusoku', meaning: 'a promise; an arrangement', jlpt: 'N4',
+    mnemonic: '約 (an agreement) tied up in a 束 (bundle): a promise you are bound to.',
+    examples: {
+      coffee: { ja: '友だちとコーヒーの約束をした。', en: 'I made a coffee date with a friend.' },
+      travel: { ja: '夏に旅行する約束をした。', en: 'We promised to travel in summer.' },
+      music:  { ja: 'ライブに行く約束をした。', en: 'We promised to go to a live show.' },
+    },
+  },
+  {
+    ja: '静か', reading: 'しずか', romaji: 'shizuka', meaning: 'quiet; calm', jlpt: 'N5',
+    mnemonic: 'Strife (争) hushed under blue-green (青) calm: quiet.',
+    examples: {
+      coffee: { ja: '静かなカフェで勉強する。', en: 'I study in a quiet cafe.' },
+      travel: { ja: '静かな町を歩く。', en: 'I walk through a quiet town.' },
+      music:  { ja: '静かな音楽を聞く。', en: 'I listen to quiet music.' },
+    },
+  },
+  {
+    ja: '海', reading: 'うみ', romaji: 'umi', meaning: 'sea; ocean', jlpt: 'N5',
+    mnemonic: 'Water (氵) where every (毎) drop gathers: the sea.',
+    examples: {
+      coffee: { ja: '海の見えるカフェに行く。', en: 'I go to a cafe with a sea view.' },
+      travel: { ja: '夏に海へ行く。', en: 'I go to the sea in summer.' },
+      music:  { ja: '海で音楽を聞く。', en: 'I listen to music by the sea.' },
+    },
+  },
+];
+const interests = [
+  { id: 'coffee', label: 'Coffee' },
+  { id: 'travel', label: 'Travel' },
+  { id: 'music',  label: 'Music' },
+];
+
+// ── Demo: colour-blind-safe rating ───────────────────────────────────
+// Fills are the real shipped rating tokens (--color-rating-* OKLCH) from
+// japanese-tomo apps/web/app/globals.css. Icons come from RATE_ICON so this
+// row matches the live buttons exactly.
+const cbRatings = [
+  { id: 'again', label: 'Again', hue: 'oklch(0.46 0.135 22)' },
+  { id: 'hard',  label: 'Hard',  hue: 'oklch(0.55 0.135 48)' },
+  { id: 'good',  label: 'Good',  hue: 'oklch(0.52 0.090 142)' },
+  { id: 'easy',  label: 'Easy',  hue: 'oklch(0.40 0.085 258)' },
+];
+const cbModes = [
+  { id: 'normal', label: 'Normal' },
+  { id: 'deut',   label: 'Deuteranopia' },
+  { id: 'prot',   label: 'Protanopia' },
+];
+
+// Kana field: a faint drifting wall of the characters Tomo teaches, used as the
+// hero's brand texture on the vermillion ground. Deterministic arrangement so it
+// is stable across builds; the stride + opacity/rotation cycles break up any
+// obvious repeat.
+const kanaPool = ['あ','い','う','え','お','か','き','く','け','こ','さ','し','す','せ','そ','た','ち','つ','て','と','な','に','ぬ','ね','の','は','ひ','ふ','へ','ほ','ま','み','む','め','も','や','ゆ','よ','ら','り','る','れ','ろ','わ','を','ん','ア','イ','ウ','エ','オ','カ','キ','ク','ケ','コ','サ','シ','ス','セ','ソ','タ','チ','ツ','テ','ト','ナ','ニ','ヌ','ネ','ノ','ハ','ヒ','フ','ヘ','ホ','マ','ミ','ム','メ','モ','ヤ','ユ','ヨ','ラ','リ','ル','レ','ロ','ワ','ヲ','ン','日','月','火','水','木','金','土','本','学','生','語','友','人','大','小','山','川','口','目','手','文','字'];
+const kanaCells = Array.from({ length: 600 }, (_, i) => ({
+  ch: kanaPool[(i * 11) % kanaPool.length],
+  o: [0.55, 0.9, 0.65, 1, 0.6, 0.8, 0.5, 0.72][i % 8],
+  r: [-5, 3, -2, 6, -4, 2, -6, 4, -1, 5][i % 10],
+}));
+---
+
+<CaseStudyLayout
+  title="Tomo · Technical Case Study · Sergei Borja"
+  description="Tomo: a calm, Japanese-aware spaced-repetition app pairing an FSRS v5 scheduler with invisible AI. A technical case study of the architecture, scheduler, AI pipeline, data model, and offline sync. Built solo and full-stack with Claude Code, in Next.js, Express, Supabase, and OpenAI."
+  number="I"
+  navTitle="Tomo"
+  palette={palette}
+>
+  <article class="tomo" data-tomo>
+
+    <!-- ── HERO ──────────────────────────────────────────────── -->
+    <header class="tomo-hero" id="overview" data-cs-section>
+      <div class="tomo-hero__weave" data-parallax="20" aria-hidden="true">
+        {kanaCells.map((k) => (
+          <span class="tomo-hero__kana" style={`--o:${k.o};--r:${k.r}`}>{k.ch}</span>
+        ))}
+      </div>
+      <div class="tomo-hero__bar">
+        <p class="tomo-hero__eyebrow" data-anim="tomo-hero">Technical case study · Full-stack product · Solo</p>
+        <p class="tomo-hero__folio" aria-hidden="true">Case 01 / 04</p>
+      </div>
+
+      <div class="tomo-hero__main">
+        <h1 class="tomo-hero__title" data-tomo-title aria-label="Tomo">
+          <span class="tomo-hero__title-inner" data-tomo-title-inner>Tomo</span>
+        </h1>
+        <p class="tomo-hero__sub" data-anim="tomo-hero" aria-hidden="true">友 · friend</p>
+        <p class="tomo-hero__lead" data-anim="tomo-hero">
+          A patient practice partner for Japanese: quiet daily reviews, an FSRS
+          scheduler that knows when to ask again, and an AI teacher that never
+          shows its face. Here is how it is built, from the scheduler core to the
+          offline sync.
+        </p>
+      </div>
+
+      <div class="tomo-hero__art" data-parallax="-26" aria-hidden="true">
+        <span class="tomo-hero__card" style="--i:2; --tx:-6%; --ty:-5%; --rot:-5deg"></span>
+        <span class="tomo-hero__card" style="--i:1; --tx:6%; --ty:5%; --rot:4deg"></span>
+        <span class="tomo-hero__disc"></span>
+        <svg class="tomo-kitsune" viewBox="0 0 1024 1024" role="img" aria-label="Tomo's kitsune mark">
+          <path d="M664.374 253.071C668.439 252.909 672.29 253.611 675.08 256.709C686.264 269.132 686.724 298.33 687.051 314.051C700.608 299.612 713.405 287.371 730.339 276.83C763.911 255.932 795.713 265.104 789.134 309.922C785.06 337.674 778.268 352.067 765.141 376.221C779.522 390.172 792.302 411.316 799.975 429.709C821.67 481.723 819.959 545.775 798.499 597.606C780.276 641.618 745.55 685.299 704.106 709.472C695.597 714.435 686.795 717.996 677.714 721.756C702.225 720.651 718.902 717.871 741.034 704.866C776.11 684.332 799.825 650.031 812.757 612.065C814.665 606.462 815.682 591.662 820.495 589.063C828.981 588.234 825.171 600.375 824.274 605.522C819.119 634.671 808.392 662.553 792.679 687.639C782.638 703.629 770.869 718.466 757.583 731.882C712.789 777.941 664.811 799.224 603.247 813.879C603.769 812.656 604.276 811.427 604.767 810.192C616.396 780.798 602.267 753.912 572.606 744.412C565.879 742.258 558.791 741.012 552.225 738.414C540.339 733.713 528.911 727.78 517.019 723.101C526.906 703.194 549.065 664.188 548.509 642.791C548.188 630.458 543.258 617.779 534.257 609.225C547.243 604.549 558.379 599.153 565.54 586.876C567.243 583.956 569.53 579.501 572.323 577.677C574.259 576.413 578.25 576.2 580.717 575.569C592.884 572.457 599.401 568.348 608.298 559.808C621.162 545.57 624.559 531.209 612.744 514.43C596.141 490.852 569.643 494.13 544.889 486.413C530.254 481.986 516.745 474.454 505.285 464.332C495.888 455.916 493.687 451.323 487.201 440.97C482.312 433.96 476.354 429.421 476.085 420.038C475.561 401.731 497.421 393.045 509.877 406.499C512.387 409.198 514.181 412.483 515.095 416.053C519.594 433.943 491.091 439.112 517.811 457.535C534.169 469.024 553.246 476.039 573.15 477.883C587.652 479.234 600.61 479.35 614.667 484.164C698.769 512.966 723.871 612.401 661.415 676.339C682.592 669.457 694.823 664.372 711.908 648.393C745.411 617.061 757.712 566.961 739.418 524.454C738.069 521.322 732.058 512.67 732.109 510.106L733.208 509.432C736.685 509.624 741.247 512.185 744.449 513.617C759.648 520.413 766.416 524.775 777.784 536.523C777.574 532.489 777.208 528.465 776.688 524.459C773.335 498.28 759.964 477.439 739.268 461.472C719.837 446.482 699.43 440.699 675.146 439.02C667.492 438.49 659.934 438.08 652.258 439.054C669.8 430.045 702.259 420.124 721.274 425.827C695.667 394.439 658.882 385.233 621.019 401.031C612.094 404.755 605.8 409.993 597.868 415.096C582.377 425.062 563.463 432.302 544.828 428.766C538.84 427.69 519.182 421.244 521.653 412.969C523.752 405.942 541.287 397.552 547.74 394.02C556.067 355.672 571.239 339.734 607.223 324.975C616.401 298.473 634.757 260.365 664.374 253.071ZM732.785 346.705C737.414 350.16 742.521 353.975 746.755 357.893C751.734 347.907 770.367 310.139 760.672 300.876C759.027 300.313 758.961 300.238 757.151 300.102C744.459 303.489 732.641 315.59 723.484 324.654C720.927 327.185 715.574 331.975 715.703 335.562C717.798 338.863 728.797 344.404 732.785 346.705Z"/>
+          <path d="M486.846 198.708C490.092 198.2 500.792 198.657 504.329 198.913C533.508 201.162 563.196 208.802 589.129 222.627C599.863 228.35 627.603 242.94 618.938 258.659C614.585 266.557 600.584 263.819 592.71 264.655C583.277 265.656 574.169 267.333 564.9 269.795C519.208 282.379 480.368 312.56 456.886 353.727C437.715 386.868 427.456 428.837 437.486 466.485C431.408 463.418 424.791 461.564 418.004 461.028C398.328 459.419 379.6 469.815 372.276 488.496C367.421 500.88 366.401 515.735 365.363 528.991C349.418 529.02 333.934 528.395 317.974 529.371C292.968 530.899 275.985 548.506 278.189 574.037C280.047 595.563 296.506 608.442 316.94 611.827C323.328 612.886 343.104 610.347 346.71 613.372C349.137 618.911 343.305 634.875 341.444 640.892C330.718 669.719 322.303 686.652 303.602 710.94C295.37 701.009 281.741 693.75 270.943 683.79C224.924 641.343 202.29 589.837 199.279 527.753C195.768 442.718 225.995 359.739 283.379 296.886C337.394 237.444 406.502 202.651 486.846 198.708ZM442.074 262.743C427.119 280.99 408.699 301.526 404.548 325.182C404.023 339.592 405.498 355.518 424.241 357.111C429.945 357.596 435.679 355.649 439.742 351.52C447.574 342.922 452.507 333.532 460.166 324.051C485.356 292.874 520.223 269.595 559 258.758C569.409 255.77 580.093 253.844 590.89 253.009C595.019 252.707 605.564 252.718 608.334 251.257C608.307 246.842 594.661 239.533 590.801 237.486C561.741 222.078 522.94 210.399 489.785 211.728C434.009 214.658 376.99 230.765 335.353 270.273C321.069 283.827 333.976 304.083 351.81 302.505C363.629 301.446 376.839 291.382 387.309 285.195C393.769 281.408 400.407 277.933 407.2 274.783C421.748 268.202 428.282 267.425 442.074 262.743Z"/>
+          <path d="M409.398 477.173C431.798 475.44 440.585 486.361 441.997 507.884C442.754 519.441 437.662 531.234 439.311 542.664C439.701 545.371 442.458 545.295 444.688 545.594C457.877 545.037 471.434 544.919 484.596 544.308C503.249 543.443 525.143 537.959 542.238 547.818C552.678 553.839 557.476 570.411 549.914 580.459C535.791 598.911 505.586 595.428 485.12 595.343L446.269 595.34C439.305 595.325 433.645 595.247 426.53 595.99C418.263 596.855 411.469 616.822 420.366 619.329C422.809 620.017 431.683 618.544 435.208 618.419C458.547 617.597 481.869 613.74 505.116 613.043C515.304 612.756 524.416 618.91 529.212 627.828C538.586 645.261 528.094 663.776 520.549 679.778C515.324 690.8 509.899 701.727 504.277 712.553C502.362 716.305 497.507 724.454 498.466 728.26C503.284 734.695 542.058 750.959 551.955 754.714C566.789 760.342 584.988 759.359 591.587 779.015C597.657 797.096 587.669 816.234 569.545 822.173C562.777 824.433 555.46 824.444 548.685 822.205C536.591 818.076 526.08 807.776 516.329 800.053C503.991 790.282 484.424 772.551 470.706 765.494C464.874 770.276 459.214 777.254 453.452 782.402C439.774 794.624 422.935 805.43 406.127 812.678C394.33 817.636 385.496 818.837 373.711 813.029C362.046 807.389 358.226 795.971 359.852 783.759C361.642 770.315 369.18 768.018 380.168 763.294C397.328 755.932 414.793 748.2 429.964 737.171C435.686 732.749 437.603 728.881 431.343 723.713C420.157 714.48 409.264 705.106 398.034 695.969C394.015 693.529 391.22 693.83 388.947 698.193C386.003 703.845 383.794 709.834 380.98 715.557C374.842 728.023 367.837 740.042 360.016 751.526C344.838 773.799 315.918 809.915 288.524 816.299C272.716 819.983 256.066 809.068 253.751 792.425C250.3 767.624 279.327 756.269 294.976 742.579C306.604 732.483 316.961 721.01 325.82 708.413C345.191 680.75 358.382 649.242 364.497 616.029C367.979 597.555 370.308 595.065 349.959 595.613C330.107 595.781 300.855 601.159 294.443 575.504C292.493 565.238 297.222 552.105 307.391 547.848C317.309 543.696 330.999 545.237 341.591 544.983C352.159 544.729 362.849 545.634 373.372 544.91C379.766 544.47 380.142 535.658 381.024 530.935C383.901 509.887 382.034 481.981 409.398 477.173ZM461.026 696.876C464.696 689.434 476.104 667.353 473.463 659.938C473.121 658.977 472.582 658.581 471.677 658.157C465.5 655.267 420.912 656.348 411.255 656.603C407.936 657.234 405.084 657.949 403.037 660.828C399.548 665.733 407.175 669.852 410.4 672.087C424.441 681.82 438.235 691.964 452.66 701.105C456.259 703.38 459.171 699.414 461.026 696.876Z"/>
+          <path d="M458.146 508.775C459.167 509.637 463.955 515.371 464.821 516.592C466.169 518.492 475.568 526.943 475.643 527.808L473.962 528.405C467.996 528.607 461.677 528.592 455.681 528.677L458.146 508.775Z"/>
+        </svg>
+      </div>
+
+      <div class="tomo-hero__foot">
+        <span class="tomo-hero__scroll" data-anim="tomo-hero" aria-hidden="true">
+          Scroll<span class="tomo-hero__scroll-line"></span>
+        </span>
+        <p class="tomo-hero__tag" aria-hidden="true">Next.js · FSRS v5 · OpenAI</p>
+      </div>
+    </header>
+
+    <div class="cs-details">
+      <CaseStudyIntro entries={meta} result={result} links={liveLinks} stack={stack} />
+      <ProjectOverview description={overview} role={roleNarrative} />
+    </div>
+
+    <div class="cs-reading">
+      <SectionNav sections={sections} />
+      <div class="cs-reading__main">
+
+        <!-- ── PROBLEM ───────────────────────────────────────────── -->
+        <section id="problem" data-cs-section class="tomo-problem">
+          <div class="cs-opener">
+            <p class="tomo-kicker" data-reveal>The problem</p>
+            <h2 class="tomo-block__h" data-reveal>Three tools, one daily practice, and the friction that kills it</h2>
+          </div>
+          <div class="tomo-prose">
+            <p data-reveal>Serious learners stitch their practice across three categories of tool, because no single one does the whole job. Anki brings a modern algorithm with none of the warmth. A chatbot brings intelligence but no memory of you. The friendlier apps split the difference and compromise somewhere. The real cost is not any one gap. It is the daily friction of leaving one tool for another, until the practice quietly dies. Tomo's engineering answer is to fold the scheduler, the AI, and the design into a single system, so context switching disappears.</p>
+          </div>
+
+          <SolutionMoves lead="One tool, three answers" eyebrow="The integration" moves={moves} ground="var(--tomo-ground)" />
+
+          <!--
+            SCREENSHOT E — App home / session start screen
+            ───────────────────────────────────────────────
+            App: tomo-srs.com — the screen a learner sees immediately after logging in.
+            Show: the dashboard or "start your session" view with due-card count,
+            a prominent review button, and the calm warm-paper tone of the design.
+            If there is a streak or a summary of today's progress, include it.
+            The goal: one screenshot that answers "what is Tomo?" in a glance —
+            the calm, considered alternative to Anki's complexity.
+            Viewport: ~1280 × 800, light mode. Crop to the main content area;
+            exclude browser chrome.
+            Filename: public/images/tomo/home.webp
+          -->
+          <figure class="tomo-img tomo-img--full" data-reveal>
+            <img class="tomo-img__img" src="/images/tomo/home.webp" alt="Tomo's home screen showing the due-card count, a prominent review button, and the calm warm-paper design" loading="lazy" decoding="async" />
+            <figcaption class="tomo-img__cap">Tomo's home screen — one place, one tool, everything a learner needs</figcaption>
+          </figure>
+        </section>
+
+        <!-- ── ARCHITECTURE ──────────────────────────────────────── -->
+        <section id="architecture" data-cs-section class="tomo-arch-sec">
+          <div class="cs-opener">
+            <p class="tomo-kicker" data-reveal>Architecture</p>
+            <h2 class="tomo-block__h" data-reveal>Three deployables, one type contract</h2>
+          </div>
+          <div class="tomo-prose">
+            <p data-reveal>Tomo is a Bun monorepo. A Next.js 15 App Router frontend, an Express 5 REST API, and a shared <code>packages/shared-types</code> workspace whose Zod schemas define the shape of the data that passes between them. The frontend never touches the database; it calls the API, which is the only process holding the Supabase service-role key. Postgres is the system of record, Upstash Redis is the cache and rate-limit substrate, and OpenAI is called server-side only.</p>
+          </div>
+
+          <!-- ARTIFACT: architecture diagram (interactive, brand-dark register) -->
+          <figure class="tomo-arch tomo-artifact" data-tomo-arch data-reveal aria-label="System architecture: the Next.js client calls the Express API over Zod-validated JSON; the API is the only holder of the service-role key and fans out to Postgres, Redis, and OpenAI. Select a layer to read its role.">
+            <div class="tomo-art-intro">
+              <span class="tomo-try">Interactive</span>
+              <p class="tomo-art-kicker">The system</p>
+              <h3 class="tomo-art-title">One API holds every key</h3>
+              <p class="tomo-art-lede">Select any layer to read its role. The Express API is the only process holding the service-role key; the Next.js client talks to it over Zod-validated JSON and never reaches the database directly.</p>
+            </div>
+            <button type="button" class="tomo-arch__node tomo-arch__node--client" data-arch-node="client" data-arch-desc={archReadouts.client} aria-pressed="false">
+              <span class="tomo-arch__role">Client</span>
+              <span class="tomo-arch__name">Next.js 15 · App Router</span>
+              <span class="tomo-arch__meta">React · TanStack Query · Zustand</span>
+            </button>
+            <div class="tomo-arch__pipe" aria-hidden="true"><span>HTTPS · JSON · Zod-validated</span></div>
+            <button type="button" class="tomo-arch__node tomo-arch__node--api" data-arch-node="api" data-arch-desc={archReadouts.api} aria-pressed="false">
+              <span class="tomo-arch__role">API · sole service-role holder</span>
+              <span class="tomo-arch__name">Express 5 · REST</span>
+              <span class="tomo-arch__meta">Auth · rate limits · idempotency · circuit breakers</span>
+            </button>
+            <div class="tomo-arch__pipe tomo-arch__pipe--fan" aria-hidden="true"><span>per request</span></div>
+            <div class="tomo-arch__deps">
+              {archDeps.map((d) => (
+                <button type="button" class="tomo-arch__node tomo-arch__node--dep" data-arch-node={d.id} data-arch-desc={archReadouts[d.id]} aria-pressed="false">
+                  <span class="tomo-arch__name">{d.name} <span class="tomo-arch__vendor">{d.vendor}</span></span>
+                  <span class="tomo-arch__meta">{d.meta}</span>
+                </button>
+              ))}
+            </div>
+            <figcaption class="tomo-arch__readout" data-arch-readout aria-live="polite">{archDefaultReadout}</figcaption>
+          </figure>
+
+          <p class="tomo-subhead" data-reveal>Engineering decisions</p>
+          <ol class="tomo-list">
+            {buildChallenges.map((c, i) => (
+              <li class="tomo-list__item" data-reveal>
+                <span class="tomo-list__num">{String(i + 1).padStart(2, '0')}</span>
+                <div class="tomo-list__body">
+                  <h3 class="tomo-list__h">{c.h}</h3>
+                  <p>{c.p}</p>
+                  <p class="tomo-fix"><span class="tomo-fix__label">Fix</span>{c.fix}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <!-- ── SCHEDULER ─────────────────────────────────────────── -->
+        <section id="scheduler" data-cs-section class="tomo-sched">
+          <div class="cs-opener">
+            <p class="tomo-kicker" data-reveal>The scheduler</p>
+            <h2 class="tomo-block__h" data-reveal>One FSRS v5 scheduler, tuned and trusted</h2>
+          </div>
+          <div class="tomo-prose">
+            <p data-reveal>Every card carries live FSRS state: stability, difficulty, the due date, reps, and lapses. On a review, Tomo reads that state, runs <code>ts-fsrs</code> in JavaScript to compute the next schedule, and persists the result plus an immutable log row in a single Postgres transaction. There is exactly one function that writes FSRS fields, so scheduling can never be corrupted from two directions at once.</p>
+          </div>
+
+          <!--
+            SCREENSHOT A — Review card, front face
+            ────────────────────────────────────────
+            App: tomo-srs.com — open a deck and start a review session.
+            State: card face-down (front only visible), before the learner reveals it.
+            Show: the kanji / word centred on the warm-paper card, the "Recall it,
+            then reveal" hint below it, and the progress counter (e.g. "1 / 12")
+            in the top-right corner. Rating bar should NOT be visible yet.
+            Viewport: ~1280 × 800, light mode. Crop tightly to the card + progress
+            row — not the full page chrome.
+            Filename: public/images/tomo/review-front.webp
+          -->
+          <div class="tomo-img tomo-img--2col" data-reveal>
+            <figure class="tomo-img__fig">
+              <img class="tomo-img__img" src="/images/tomo/review-front.webp" alt="Review card face-down showing a kanji word centred on a warm-paper card, with a progress counter and the reveal prompt" loading="lazy" decoding="async" />
+              <figcaption class="tomo-img__cap">Card face-down — the learner recalls before revealing</figcaption>
+            </figure>
+
+            <!--
+              SCREENSHOT B — Review card, back revealed + rating bar
+              ────────────────────────────────────────────────────────
+              Same session as A, next state: card flipped, back visible.
+              Show: reading with furigana (ruby text), romaji below it, meaning, the
+              example sentence in Japanese + English translation, and the full rating
+              bar (Again / Hard / Good / Easy with keyboard hints 1–4) at the bottom.
+              Same viewport and crop as A. The two shots should pair as before/after.
+              Filename: public/images/tomo/review-back.webp
+            -->
+            <figure class="tomo-img__fig">
+              <img class="tomo-img__img" src="/images/tomo/review-back.webp" alt="Review card revealed showing furigana reading, romaji, meaning, example sentence in Japanese and English, and the rating bar with Again, Hard, Good, and Easy buttons" loading="lazy" decoding="async" />
+              <figcaption class="tomo-img__cap">Card revealed — reading, meaning, example, and the rating bar</figcaption>
+            </figure>
+          </div>
+
+          <!-- DEMO: FSRS forgetting curve -->
+          <div class="tomo-curve" data-tomo-curve data-reveal>
+            <span class="tomo-try">Interactive</span>
+            <p class="tomo-curve__kicker">The scheduler</p>
+            <h3 class="tomo-curve__h">Why a higher target means more reviews</h3>
+            <p class="tomo-curve__lede">FSRS schedules each card by a desired-retention target. Drag it: aim higher and Tomo reviews you sooner; relax it and intervals stretch out. The four ratings then branch the next date from here. The curve is the real ts-fsrs retrievability function.</p>
+
+            <div class="tomo-curve__grid">
+              <div class="tomo-curve__plot">
+                <svg class="tomo-curve__svg" viewBox={`0 0 ${C_W} ${C_H}`} role="img" aria-label="A forgetting curve: memory retention falling over days, with the review scheduled where it meets the target.">
+                  <line class="tomo-curve__axis" x1={C_PAD} y1={C_H - C_PAD} x2={C_W - C_PAD} y2={C_H - C_PAD} />
+                  <line class="tomo-curve__axis" x1={C_PAD} y1={C_PAD} x2={C_PAD} y2={C_H - C_PAD} />
+                  <line class="tomo-curve__target" data-curve-target x1={C_PAD} y1={defTargetY} x2={C_W - C_PAD} y2={defTargetY} />
+                  <path class="tomo-curve__path" data-curve-path d={defaultPath} />
+                  <line class="tomo-curve__drop" data-curve-drop x1={defMarkerX} y1={defMarkerY} x2={defMarkerX} y2={C_H - C_PAD} />
+                  <circle class="tomo-curve__marker" data-curve-marker cx={defMarkerX} cy={defMarkerY} r="5" />
+                </svg>
+                <div class="tomo-curve__axislabels" aria-hidden="true"><span>now</span><span>{T_MAX} days</span></div>
+              </div>
+
+              <div class="tomo-curve__panel">
+                <label class="tomo-curve__field">
+                  <span class="tomo-curve__fieldlabel">Desired retention <span data-curve-pct>88%</span></span>
+                  <input class="tomo-curve__range" type="range" min="80" max="97" value="88" step="1" data-curve-range aria-label="Desired retention target, percent" />
+                </label>
+                <p class="tomo-curve__readout" aria-live="polite">At <span data-curve-pct2>88%</span> retention, Tomo waits about <strong data-curve-interval>{defaultI}</strong> days before the next review.</p>
+                <div class="tomo-curve__branches">
+                  <p class="tomo-curve__brancheslabel">If you rate it now</p>
+                  <ul class="tomo-curve__branchlist">
+                    <li><span class="tomo-curve__bk">Again</span><span data-curve-branch="again">~10 min</span></li>
+                    <li><span class="tomo-curve__bk">Hard</span><span data-curve-branch="hard"></span></li>
+                    <li><span class="tomo-curve__bk">Good</span><span data-curve-branch="good"></span></li>
+                    <li><span class="tomo-curve__bk">Easy</span><span data-curve-branch="easy"></span></li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ── AI PIPELINE ───────────────────────────────────────── -->
+        <section id="ai" data-cs-section class="tomo-ai">
+          <div class="cs-opener">
+            <p class="tomo-kicker" data-reveal>The AI pipeline</p>
+            <h2 class="tomo-block__h" data-reveal>Intelligence that runs a gauntlet before it becomes a card</h2>
+          </div>
+          <div class="tomo-prose">
+            <p data-reveal>Tomo's AI has no chrome: no sparkle icon, no "AI mode" toggle, no "Generated by GPT" footer. A card simply feels smart; a sentence simply fits your interests. Underneath, every generation request passes through auth, two rate limiters, an idempotency claim, and a circuit breaker before it reaches OpenAI, and its structured output is validated by Zod before it can become a card. The one sanctioned affordance is a quiet, closed-by-default "how this was made" for the curious learner.</p>
+          </div>
+
+          <!-- ARTIFACT: AI generation sequence (interactive, brand-dark register) -->
+          <figure class="tomo-flow tomo-artifact" data-tomo-flow data-reveal aria-label="The lifecycle of an AI generation request, from authenticated call through rate limiting, idempotency, the circuit breaker, the model call, Zod validation, and persistence. Run it, or step through stage by stage.">
+            <div class="tomo-art-intro">
+              <span class="tomo-try">Interactive</span>
+              <p class="tomo-art-kicker">The AI pipeline</p>
+              <h3 class="tomo-art-title">A generation request, end to end</h3>
+              <p class="tomo-art-lede">Run it once to watch each gate fire in sequence, or select any stage to read what it guards against before the request ever reaches the model.</p>
+              <button type="button" class="tomo-flow__run" data-flow-run>Run a request</button>
+            </div>
+            <p class="sr-only" aria-live="polite" data-flow-status></p>
+            <div class="tomo-flow__list">
+              {aiFlow.map((s, i) => (
+                <button type="button" class="tomo-flow__step" data-flow-step={i} aria-pressed="false">
+                  <span class="tomo-flow__n" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+                  <span class="tomo-flow__body">
+                    <span class="tomo-flow__h"><span class="tomo-flow__gate">{s.gate}</span>{s.h}</span>
+                    <span class="tomo-flow__p">{s.p}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          </figure>
+
+          <!--
+            SCREENSHOT C — AI-generated card back in the real app
+            ───────────────────────────────────────────────────────
+            App: tomo-srs.com — open any card's detail / edit view, or trigger the
+            AI generation flow for a word (e.g. 約束 yakusoku).
+            Show: the completed card back with all four AI fields visible: Reading
+            (with furigana), Meaning, Example sentence (Japanese + English, interest-
+            tuned — e.g. "coffee" context), and Mnemonic. The "How this was made"
+            disclosure should be closed.
+            The point: AI output surfaced as card quality, no "AI" branding anywhere.
+            Viewport: ~1280 × 800, light mode. Crop to the card detail panel only.
+            Filename: public/images/tomo/ai-card.webp
+          -->
+          <figure class="tomo-img tomo-img--full" data-reveal>
+            <img class="tomo-img__img" src="/images/tomo/ai-card.webp" alt="An AI-generated card back in Tomo showing reading with furigana, meaning, an interest-tuned example sentence, and a mnemonic — no AI branding visible" loading="lazy" decoding="async" />
+            <figcaption class="tomo-img__cap">A generated card — the AI output is the card itself, not a separate panel</figcaption>
+          </figure>
+
+          <!-- DEMO: invisible-AI card builder -->
+          <div class="tomo-builder" data-tomo-builder data-reveal>
+            <span class="tomo-try">Interactive</span>
+            <p class="tomo-builder__kicker">Card generation</p>
+            <h3 class="tomo-builder__h">Build the back of a card</h3>
+            <p class="tomo-builder__lede">Pick a word Tomo knows and an interest. It writes the reading, the meaning, an example tuned to you, and a mnemonic. (The real product also takes free text and generates from scratch, through the pipeline above.)</p>
+
+            <div class="tomo-builder__panel">
+              <div class="tomo-builder__controls">
+                <div class="tomo-builder__group" role="group" aria-label="Word">
+                  <p class="tomo-builder__label">Word</p>
+                  <div class="tomo-chips">
+                    {builderWords.map((w, i) => (
+                      <button class="tomo-chip" type="button" data-builder-word={String(i)} aria-pressed={i === 0 ? 'true' : 'false'} lang="ja">{w.ja}</button>
+                    ))}
+                  </div>
+                </div>
+                <div class="tomo-builder__group" role="group" aria-label="Interest">
+                  <p class="tomo-builder__label">Interest</p>
+                  <div class="tomo-chips">
+                    {interests.map((it, i) => (
+                      <button class="tomo-chip" type="button" data-builder-interest={it.id} aria-pressed={i === 0 ? 'true' : 'false'}>{it.label}</button>
+                    ))}
+                  </div>
+                </div>
+                <button class="tomo-builder__go" type="button" data-builder-go>Generate the back</button>
+              </div>
+
+              <div class="tomo-builder__card" data-builder-card data-state="empty">
+                <p class="tomo-builder__empty" data-builder-empty>Pick a word and an interest, then generate.</p>
+                <div class="tomo-builder__out" data-builder-out hidden>
+                  <p class="tomo-builder__front"><span class="tomo-builder__ja" data-builder-ja lang="ja"></span><span class="tomo-builder__jlpt" data-builder-jlpt></span></p>
+                  <dl class="tomo-builder__fields">
+                    <div class="tomo-builder__field"><dt>Reading</dt><dd data-builder-reading lang="ja"></dd></div>
+                    <div class="tomo-builder__field"><dt>Meaning</dt><dd data-builder-meaning></dd></div>
+                    <div class="tomo-builder__field tomo-builder__field--ex"><dt>Example <span class="tomo-builder__tuned" data-builder-tuned></span></dt><dd><span class="tomo-builder__exja" data-builder-exja lang="ja"></span><span class="tomo-builder__exen" data-builder-exen></span></dd></div>
+                    <div class="tomo-builder__field"><dt>Mnemonic</dt><dd data-builder-mnemonic></dd></div>
+                  </dl>
+                  <details class="tomo-builder__how">
+                    <summary>How this was made</summary>
+                    <p data-builder-how></p>
+                  </details>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ── DATA & ACCESS ─────────────────────────────────────── -->
+        <section id="data" data-cs-section class="tomo-data">
+          <div class="cs-opener">
+            <p class="tomo-kicker" data-reveal>Data &amp; access</p>
+            <h2 class="tomo-block__h" data-reveal>Shared source content, private progress, enforced in the schema</h2>
+          </div>
+          <div class="tomo-prose">
+            <p data-reveal>The hard constraint is that JLPT decks are shared source content while a learner's reviews are private and must never write back. The schema enforces it: a card belongs to a user deck or a premade deck, never both (a XOR check), FSRS state can only be written when the card has an owner, and row-level security scopes every read and write to <code>auth.uid()</code>. The API speaks to Postgres as <code>service_role</code> and wraps multi-step writes in <code>SECURITY DEFINER</code> RPCs, so RLS is defense-in-depth behind the real authorization at the API boundary.</p>
+          </div>
+
+          <!-- ARTIFACT: entity-relationship diagram (interactive, brand-dark register) -->
+          <figure class="tomo-erd tomo-artifact" data-tomo-erd data-reveal aria-label="Data model: profiles own decks which own cards; premade decks are copied into owned decks; cards fan out to append-only review logs and weak-spot records. Select a table to trace its relationships.">
+            <div class="tomo-art-intro">
+              <span class="tomo-try">Interactive</span>
+              <p class="tomo-art-kicker">The data model</p>
+              <h3 class="tomo-art-title">Trace how the core tables connect</h3>
+              <p class="tomo-art-lede">Select any table to light up its relationships. Shared JLPT decks stay read-only; a learner's progress lives in their own copy, scoped to them.</p>
+            </div>
+            <p class="sr-only" aria-live="polite" data-erd-status></p>
+            <div class="tomo-erd__grid">
+              {erd.map((e) => (
+                <button type="button" class:list={['tomo-erd__entity', e.hot && 'tomo-erd__entity--hot']} data-erd-entity={e.id} data-erd-links={e.links.join(' ')} aria-pressed="false">
+                  <span class="tomo-erd__name">{e.name}<span class="tomo-erd__tag">{e.tag}</span></span>
+                  <span class="tomo-erd__cols">
+                    {e.cols.map((c) => <span class="tomo-erd__col">{c}</span>)}
+                  </span>
+                </button>
+              ))}
+            </div>
+            <ul class="tomo-erd__rels">
+              {erdRels.map((r) => (
+                <li data-erd-rel={r.ids.join(' ')}><span class="tomo-erd__rel-lead">{r.lead}:</span> {r.text}</li>
+              ))}
+            </ul>
+          </figure>
+
+        </section>
+
+        <!-- ── OFFLINE SYNC ──────────────────────────────────────── -->
+        <section id="offline" data-cs-section class="tomo-offline">
+          <div class="cs-opener">
+            <p class="tomo-kicker" data-reveal>Offline-first sync</p>
+            <h2 class="tomo-block__h" data-reveal>A review on a bad connection still counts</h2>
+          </div>
+          <div class="tomo-prose">
+            <p data-reveal>Every rating in the loop below is a write. Online, it posts straight through. Offline, it buffers in <code>localStorage</code> with a per-entry idempotency key, then drains as a single batch when the connection returns. A shared batch key, reused across retries, lets the server replay that batch without ever counting a review twice. After five failed attempts the queue stops auto-retrying and surfaces a Retry-now / Discard banner instead of silently churning. Run the loop: the ratings you make here are exactly the writes that get buffered.</p>
+          </div>
+
+          <!-- DEMO: the review loop -->
+          <div class="tomo-review" data-tomo-review data-reveal>
+            <span class="tomo-try">Interactive</span>
+            <p class="tomo-review__kicker">The daily loop</p>
+            <h3 class="tomo-review__h">Review a card, the way the app does</h3>
+            <p class="tomo-review__lede">Reveal with space or tap, then rate. Keys 1 to 4 map to Again, Hard, Good, and Easy. The interval under each is what FSRS would schedule next. Keyboard-first, exactly like the real session.</p>
+
+            <div class="tomo-review__stage">
+              <div class="tomo-review__top">
+                <p class="tomo-review__greeting" data-review-greeting aria-live="polite">3 cards waiting, let's begin.</p>
+                <p class="tomo-review__progress" data-review-progress>1 / 3</p>
+              </div>
+
+              <button class="tomo-card" type="button" data-review-card aria-live="polite">
+                {reviewCards.map((c, i) => (
+                  <div class="tomo-card__face" data-review-face={String(i)} hidden={i !== 0}>
+                    <div class="tomo-card__front">
+                      <p class="tomo-card__word" lang="ja">{c.ja}</p>
+                      <p class="tomo-card__hint" data-review-hint>Recall it, then reveal</p>
+                    </div>
+                    <div class="tomo-card__back" data-review-back hidden>
+                      <p class="tomo-card__reading" lang="ja">
+                        <ruby>{c.furigana.map((seg) => seg.r ? (<>{seg.b}<rt>{seg.r}</rt></>) : <>{seg.b}</>)}</ruby>
+                        <span class="tomo-card__romaji">{c.romaji}</span>
+                      </p>
+                      <p class="tomo-card__meaning">{c.meaning} <span class="tomo-card__jlpt">{c.jlpt}</span></p>
+                      <p class="tomo-card__sentence" lang="ja">{c.sentence.ja}</p>
+                      <p class="tomo-card__trans">{c.sentence.en}</p>
+                      {c.note && <p class="tomo-card__note">{c.note}</p>}
+                    </div>
+                  </div>
+                ))}
+              </button>
+
+              <p class="tomo-review__prompt" data-review-prompt>Press space or tap the card to reveal.</p>
+
+              <div class="tomo-rate" data-review-rate hidden role="group" aria-label="Rate this card">
+                {ratings.map((r) => (
+                  <button class="tomo-rate__btn" type="button" data-review-rating={r.id} style={`--rate-fill: var(--rate-${r.id})`}>
+                    <span class="tomo-rate__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" set:html={RATE_ICON[r.id]} /></span>
+                    <span class="tomo-rate__label">{r.label}</span>
+                    <span class="tomo-rate__iv" data-review-iv={r.id}></span>
+                    <kbd class="tomo-rate__key" aria-hidden="true">{r.key}</kbd>
+                  </button>
+                ))}
+              </div>
+
+              <div class="tomo-review__done" data-review-done hidden>
+                <p class="tomo-review__done-h">Clear for now. Nicely done.</p>
+                <p class="tomo-review__done-p" data-review-doneline>3 reviewed. Tomo will line up the next batch when they are due.</p>
+                <button class="tomo-review__restart" type="button" data-review-restart>Run it again</button>
+              </div>
+            </div>
+            <p class="sr-only" aria-live="polite" data-review-status></p>
+          </div>
+
+          <!--
+            SCREENSHOT F — Session complete screen
+            ───────────────────────────────────────
+            App: tomo-srs.com — finish a review batch to reach the end-of-session view.
+            Show: the "all caught up" / session-done state: completion message,
+            number of cards reviewed, and ideally a summary of how you rated them
+            (e.g. 8 Good, 2 Hard, 1 Again). Warm-paper tone, no clutter.
+            The goal: show the emotional payoff of finishing — calm, not gamified.
+            Viewport: ~1280 × 800 or ~390 × 844 (mobile also works here — shows the
+            responsive design). Light mode. Crop to the completion panel.
+            Filename: public/images/tomo/session-done.webp
+          -->
+          <figure class="tomo-img tomo-img--full" data-reveal>
+            <img class="tomo-img__img" src="/images/tomo/session-done.webp" alt="Tomo's session-complete screen showing the number of cards reviewed and a calm end-of-session message" loading="lazy" decoding="async" />
+            <figcaption class="tomo-img__cap">Session done — the quiet finish, no streaks, no confetti</figcaption>
+          </figure>
+
+        </section>
+
+        <!-- ── PERFORMANCE & COST ────────────────────────────────── -->
+        <section id="performance" data-cs-section class="tomo-perf">
+          <div class="cs-opener">
+            <p class="tomo-kicker" data-reveal>Cost &amp; limits</p>
+            <h2 class="tomo-block__h" data-reveal>Bounding a solo budget against an open internet</h2>
+          </div>
+          <div class="tomo-prose">
+            <p data-reveal>A single-developer product with a paid model behind it has to assume abuse and protect its own bill. Tomo layers sliding-window rate limits per user, a daily AI quota, an idempotency replay store, a cached due-list, and database timeouts, and it fails open when the limiter substrate itself goes down, trading a brief abuse window for staying available.</p>
+          </div>
+
+          <figure class="tomo-table-wrap" data-reveal>
+            <figcaption class="tomo-table-cap">Per-user rate limits</figcaption>
+            <table class="tomo-table">
+              <thead>
+                <tr><th scope="col">Limiter</th><th scope="col">Budget</th><th scope="col">Guards against</th></tr>
+              </thead>
+              <tbody>
+                {limits.map((l) => (
+                  <tr>
+                    <th scope="row">{l.label}</th>
+                    <td class="tomo-table__num">{l.budget}</td>
+                    <td>{l.note}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </figure>
+
+          <dl class="tomo-system" data-reveal>
+            {perfControls.map((c) => (
+              <div class="tomo-system__row">
+                <dt>{c.dt}</dt><dd>{c.dd}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        <!-- ── ACCESSIBILITY ─────────────────────────────────────── -->
+        <section id="access" data-cs-section class="tomo-access">
+          <div class="cs-opener">
+            <p class="tomo-kicker" data-reveal>Accessibility engineering</p>
+            <h2 class="tomo-block__h" data-reveal>Accessible is not a setting; it is the product</h2>
+          </div>
+          <div class="tomo-prose">
+            <p data-reveal>Accessibility in Tomo is never a gateable feature. WCAG AA is the floor, AAA the goal on long-form reading. The review loop above is the clearest case: it is fully operable from the keyboard, it announces Japanese correctly through semantic <code>&lt;ruby&gt;</code> and <code>lang="ja"</code>, and its rating scale never relies on colour alone. Switch the colour-vision simulation below: the colour-only row collapses while Tomo's scale holds on position, label, and icon.</p>
+          </div>
+
+          <ol class="tomo-list">
+            {accessPoints.map((c, i) => (
+              <li class="tomo-list__item" data-reveal>
+                <span class="tomo-list__num">{String(i + 1).padStart(2, '0')}</span>
+                <div class="tomo-list__body">
+                  <h3 class="tomo-list__h">{c.h}</h3>
+                  <p>{c.p}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+
+          <!-- DEMO: colour-blind-safe rating -->
+          <div class="tomo-cb" data-tomo-cb data-reveal>
+            <span class="tomo-try">Interactive</span>
+            <p class="tomo-cb__kicker">Colour is never the only signal</p>
+            <h3 class="tomo-cb__h">The rating scale, through colour-blind eyes</h3>
+            <p class="tomo-cb__lede">Again, Hard, Good, and Easy commonly map to red, orange, yellow, green, which collapses under red-green colour blindness. Switch the simulation: the colour-only row turns ambiguous, while Tomo's scale holds on position, label, and icon.</p>
+
+            <div class="tomo-cb__modes" role="radiogroup" aria-label="Simulate colour vision">
+              {cbModes.map((m, i) => (
+                <button class="tomo-cb__mode" type="button" role="radio" data-cb-mode={m.id} aria-checked={i === 0 ? 'true' : 'false'}>{m.label}</button>
+              ))}
+            </div>
+
+            <div class="tomo-cb__stage" data-cb-stage data-sim="normal">
+              <div class="tomo-cb__panel">
+                <p class="tomo-cb__rowlabel">Colour only</p>
+                <div class="tomo-cb__row tomo-cb__row--coloronly">
+                  {cbRatings.map((r) => (
+                    <span class="tomo-cb__swatch" style={`--hue:${r.hue}`}><span class="sr-only">{r.label}</span></span>
+                  ))}
+                </div>
+              </div>
+              <div class="tomo-cb__panel">
+                <p class="tomo-cb__rowlabel">Tomo's scale</p>
+                <div class="tomo-cb__row tomo-cb__row--tomo">
+                  {cbRatings.map((r, i) => (
+                    <span class="tomo-cb__btn" style={`--hue:${r.hue}`}>
+                      <span class="tomo-cb__num" aria-hidden="true">{i + 1}</span>
+                      <span class="tomo-cb__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" set:html={RATE_ICON[r.id]} /></span>
+                      <span class="tomo-cb__label">{r.label}</span>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+            <p class="tomo-cb__caption" data-cb-caption aria-live="polite">Normal vision. Both rows read clearly.</p>
+
+            <svg class="tomo-cb__filters" aria-hidden="true" focusable="false" width="0" height="0">
+              <filter id="tomo-deut" color-interpolation-filters="linearRGB">
+                <feColorMatrix type="matrix" values="0.625 0.375 0 0 0  0.70 0.30 0 0 0  0 0.30 0.70 0 0  0 0 0 1 0" />
+              </filter>
+              <filter id="tomo-prot" color-interpolation-filters="linearRGB">
+                <feColorMatrix type="matrix" values="0.567 0.433 0 0 0  0.558 0.442 0 0 0  0 0.242 0.758 0 0  0 0 0 1 0" />
+              </filter>
+            </svg>
+          </div>
+        </section>
+
+        <!-- ── OUTCOME ───────────────────────────────────────────── -->
+        <section id="outcome" data-cs-section class="tomo-outcome">
+          <div class="cs-opener">
+            <p class="tomo-kicker" data-reveal>Outcome</p>
+            <h2 class="tomo-block__h" data-reveal>One tool a learner never has to leave</h2>
+          </div>
+          <div class="tomo-prose">
+            <p data-reveal>Tomo ships the thing the genre keeps splitting apart: modern FSRS scheduling, an AI that teaches without performing, and a calm, accessible design, all under one roof and one type contract. A learner can go from a cold start to comfortable without stitching together Anki, a chatbot, and a separate app. That integration, held together by the architecture above, not any single feature, is the work I am proudest of.</p>
+          </div>
+
+          <!--
+            SCREENSHOT D — Deck library / dashboard
+            ────────────────────────────────────────
+            App: tomo-srs.com — the main decks screen after logging in.
+            Show: multiple deck cards visible — ideally at least one premade JLPT deck
+            (e.g. N5 or N4) and one user-created deck side by side. Each deck card
+            should show the deck name, card count, and due count (or "all caught up").
+            The goal: show the full product, calm and considered, not a single feature.
+            Viewport: ~1280 × 800, light mode. Crop to the deck grid; exclude header
+            nav if it adds clutter. Wide 16:9 ratio preferred.
+            Filename: public/images/tomo/deck-library.webp
+          -->
+          <figure class="tomo-img tomo-img--full" data-reveal>
+            <img class="tomo-img__img" src="/images/tomo/deck-library.webp" alt="Tomo's deck library showing premade JLPT decks alongside a learner's own collection, each card displaying name, card count, and due count" loading="lazy" decoding="async" />
+            <figcaption class="tomo-img__cap">The deck library — one place for every deck, ready-made and your own</figcaption>
+          </figure>
+
+          <p class="tomo-subhead" data-reveal>Reflection</p>
+          <ol class="tomo-list">
+            {reflection.map((c, i) => (
+              <li class="tomo-list__item" data-reveal>
+                <span class="tomo-list__num">{String(i + 1).padStart(2, '0')}</span>
+                <div class="tomo-list__body">
+                  <h3 class="tomo-list__h">{c.h}</h3>
+                  <p>{c.p}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+      </div>
+    </div>
+
+  </article>
+</CaseStudyLayout>
+
+<style>
+  .tomo {
+    /* The drenched interactive panels sit on the actual Inari Vermillion brand
+       colour (--accent), matching the hero; --tomo-ink (cream) reads AA on it. */
+    --tomo-ground: var(--accent);
+    --tomo-ink: var(--accent-ink);
+
+    /* Brand-dark "infrastructure" register: code blocks and the architecture /
+       sequence / ERD diagrams sit on a deep Inari-vermillion near-black (the
+       hero's dark gradient, carried down), so technical artifacts read as a
+       third surface, still unmistakably the brand. --tomo-accent-on-dark is a
+       lightened vermillion that meets contrast for labels on the dark ground;
+       full --accent is reserved for borders, fills, and glows. */
+    --tomo-sumi: oklch(20% 0.032 24);
+    --tomo-sumi-surface: oklch(25% 0.040 24);
+    --tomo-cream: oklch(94% 0.014 60);
+    --tomo-cream-muted: oklch(76% 0.020 40);
+    --tomo-sumi-line: color-mix(in oklab, var(--tomo-cream) 18%, transparent);
+    --tomo-accent-on-dark: oklch(75% 0.135 32);
+
+    /* Shipped rating-button fills (--color-rating-* OKLCH) and the warm-paper
+       bar they sit on, mirrored from japanese-tomo globals.css. */
+    --rate-again: oklch(0.46 0.135 22);
+    --rate-hard:  oklch(0.55 0.135 48);
+    --rate-good:  oklch(0.52 0.090 142);
+    --rate-easy:  oklch(0.40 0.085 258);
+    --rate-paper: #FDFBF7;
+  }
+
+  /* Inline code in prose: a quiet mono tint, not a heavy chip. */
+  .tomo-prose code, .tomo-block__h code {
+    font-family: var(--font-mono); font-size: 0.88em;
+    padding: 0.1em 0.35em; border-radius: 4px;
+    background: color-mix(in oklab, var(--accent) 9%, var(--color-bg-sunken));
+    color: var(--accent-strong);
+  }
+
+  /* ── Hero (vermillion-drenched: the brand colour IS the surface) ──
+     A lit field of Inari vermillion with cream type, the kitsune inverted to a
+     berry fox on a cream disc, and a faint field of kana (the characters Tomo
+     teaches) as the texture. */
+  .tomo-hero {
+    position: relative; isolation: isolate; overflow: clip;
+    padding: var(--gutter); min-height: var(--cs-hero-min);
+    display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: clamp(1.5rem, 4vh, 2.75rem);
+    background:
+      radial-gradient(115% 100% at 82% 16%, color-mix(in oklab, var(--accent) 82%, white), transparent 52%),
+      linear-gradient(176deg, var(--accent), color-mix(in oklab, var(--accent) 86%, black));
+    color: var(--accent-ink);
+  }
+  .tomo-hero::before {
+    content: ''; position: absolute; inset: calc(var(--gutter) - var(--cs-frame-gap));
+    z-index: 1; pointer-events: none;
+    border: 1.5px solid color-mix(in oklab, var(--accent-ink) 28%, transparent);
+    border-radius: 2px;
+    animation: cs-frame-in 760ms var(--ease-out-quart) 120ms both;
+  }
+  /* Kana field: a faint wall of hiragana and katakana, the very content Tomo
+     teaches, set as texture rather than decoration. */
+  .tomo-hero__weave {
+    position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
+    display: grid; align-content: space-between; justify-items: center;
+    grid-template-columns: repeat(auto-fill, minmax(clamp(2.5rem, 4.4vw, 3.5rem), 1fr));
+    gap: clamp(0.55rem, 1.7vw, 1.25rem);
+    padding: clamp(0.6rem, 2.4vw, 1.6rem) clamp(0.4rem, 1.8vw, 1.3rem);
+    font-family: 'Noto Sans JP', 'Hiragino Sans', 'Yu Gothic', var(--font-body);
+    font-size: clamp(1.25rem, 2.3vw, 1.95rem); line-height: 1;
+    color: var(--accent-ink);
+    -webkit-mask-image: radial-gradient(150% 150% at 50% 45%, #000 0%, #000 86%, transparent 100%);
+    mask-image: radial-gradient(150% 150% at 50% 45%, #000 0%, #000 86%, transparent 100%);
+  }
+  .tomo-hero__kana { opacity: calc(var(--o) * 0.2); transform: rotate(calc(var(--r) * 1deg)); }
+  .tomo-hero__bar, .tomo-hero__foot {
+    position: relative; z-index: 2; display: flex; justify-content: space-between; gap: var(--space-md);
+    font-family: var(--font-body); font-size: var(--text-label); text-transform: uppercase;
+    letter-spacing: var(--tracking-label); font-weight: var(--weight-label);
+    color: color-mix(in oklab, var(--accent-ink) 78%, transparent);
+  }
+  .tomo-hero__bar { align-items: baseline; }
+  .tomo-hero__foot { align-items: flex-end; }
+  .tomo-hero__folio, .tomo-hero__tag { margin: 0; flex: none; font-variant-numeric: tabular-nums; }
+  .tomo-hero__eyebrow { margin: 0; color: var(--accent-ink); }
+  .tomo-hero__scroll { display: inline-flex; align-items: center; gap: 0.6em; }
+  .tomo-hero__scroll-line { width: clamp(1.5rem, 5vw, 3.5rem); height: 1px; background: color-mix(in oklab, var(--accent-ink) 45%, transparent); }
+  .tomo-hero__main { position: relative; z-index: 2; align-self: end; width: min(100%, 44rem); }
+  .tomo-hero__title {
+    margin: 0; font-family: var(--font-display);
+    font-size: clamp(3.5rem, 13vw, 9rem); line-height: 0.9; letter-spacing: -0.03em;
+    font-variation-settings: 'wght' 560; color: var(--accent-ink); text-wrap: balance;
+  }
+  .tomo-hero__title-inner { display: inline; }
+  .tomo-hero__title :global(.char) { display: inline-block; }
+  .tomo-hero__title :global(.char__inner) { display: inline-block; will-change: transform, opacity; transform-origin: 50% 100%; }
+  .tomo-hero__title :global(.word) { display: inline-block; white-space: nowrap; }
+  .tomo-hero__sub {
+    margin: 0.6rem 0 0; font-family: var(--font-body); font-size: var(--text-sm);
+    letter-spacing: 0.04em; color: color-mix(in oklab, var(--accent-ink) 86%, transparent);
+  }
+  .tomo-hero__lead {
+    margin: clamp(1.25rem, 3vh, 2rem) 0 0; max-width: 52ch;
+    font-family: var(--font-body); font-size: var(--text-lead);
+    line-height: var(--leading-lead); font-weight: 400;
+    font-variation-settings: var(--axis-lead); letter-spacing: var(--tracking-lead);
+    color: color-mix(in oklab, var(--accent-ink) 92%, transparent);
+  }
+  .tomo-hero__art {
+    position: absolute; z-index: 1; top: 50%; right: clamp(0.5rem, 4vw, 4rem);
+    transform: translateY(-50%);
+    width: clamp(15rem, 34vw, 27rem); aspect-ratio: 1; pointer-events: none;
+    display: grid; place-items: center;
+  }
+  .tomo-hero__disc {
+    position: absolute; inset: 8%; border-radius: 50%;
+    background: radial-gradient(circle at 38% 32%, oklch(99% 0.006 70), color-mix(in oklab, var(--accent-ink) 90%, white));
+    box-shadow: 0 26px 60px oklch(26% 0.09 18 / 0.5);
+  }
+  .tomo-hero__card {
+    position: absolute; inset: 6%; border-radius: 12px;
+    background: color-mix(in oklab, var(--accent-ink) 92%, var(--accent));
+    border: 1px solid color-mix(in oklab, var(--accent-ink) 60%, transparent);
+    transform: translate(var(--tx), var(--ty)) rotate(var(--rot));
+    opacity: calc(0.9 - var(--i) * 0.28);
+  }
+  .tomo-kitsune {
+    position: relative; z-index: 2; width: 60%; height: auto;
+    fill: var(--accent);
+    filter: drop-shadow(0 4px 10px color-mix(in oklab, var(--accent) 30%, transparent));
+  }
+  @media (max-width: 860px) {
+    .tomo-hero { grid-template-rows: auto auto minmax(0, 1fr) auto; }
+    .tomo-hero__main { width: 100%; }
+    .tomo-hero__art { position: relative; top: auto; right: auto; transform: none; width: min(68%, 19rem); margin: 0 auto; align-self: center; }
+  }
+
+  /* ── Shared section spacing + tokens ───────────────────────────── */
+  .tomo-problem, .tomo-arch-sec, .tomo-sched, .tomo-ai, .tomo-data, .tomo-offline, .tomo-perf, .tomo-access, .tomo-outcome { margin-top: var(--cs-gap-section); }
+  .tomo-problem { margin-top: var(--cs-gap-intro); }
+  .tomo-subhead {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 0.9em;
+    margin: var(--cs-gap-subhead) 0 var(--cs-gap-label);
+    font-family: var(--font-body); font-size: var(--text-sm);
+    line-height: 1.3; text-transform: uppercase; letter-spacing: 0.04em; font-weight: 500; color: var(--color-fg);
+  }
+  .tomo-subhead::after { content: ''; flex: 1 1 3rem; min-width: 2.5rem; height: 1px; background: var(--color-hairline); }
+  .tomo-kicker {
+    margin: 0 0 var(--cs-gap-label); font-family: var(--font-body); font-size: var(--text-label);
+    text-transform: uppercase; letter-spacing: var(--tracking-label); font-weight: var(--weight-label); color: var(--color-muted);
+  }
+  .tomo-block__h {
+    margin: 0 0 var(--cs-gap-heading); max-width: 24ch;
+    font-family: var(--font-display); font-size: var(--text-headline);
+    line-height: var(--leading-headline); letter-spacing: var(--tracking-headline);
+    font-variation-settings: 'wght' 440; color: var(--color-fg);
+  }
+  .tomo-prose { display: grid; gap: 1.25em; max-width: 80ch; }
+  .tomo-prose p { margin: 0; font-size: var(--text-read); line-height: var(--leading-body); letter-spacing: -0.01em; color: var(--color-fg-lifted); }
+
+  /* ── Decisions / challenge list ────────────────────────────────── */
+  .tomo-list { list-style: none; margin: var(--cs-gap-block) 0 0; padding: 0; display: grid; gap: clamp(2rem, 5vw, 3.5rem); }
+  .tomo-list__item {
+    display: grid; grid-template-columns: clamp(3rem, 8vw, 6rem) 1fr; gap: clamp(1rem, 3vw, 2.5rem);
+    align-items: start; border-top: 1px solid var(--color-hairline); padding-top: var(--cs-pad-block);
+  }
+  .tomo-list__item:first-child { border-top: 0; padding-top: 0; }
+  .tomo-list__num {
+    font-family: var(--font-display); font-size: clamp(1.5rem, 3.5vw, 2.5rem);
+    font-variation-settings: 'wght' 360; color: var(--accent-strong); font-variant-numeric: tabular-nums; line-height: 1;
+  }
+  .tomo-list__h { margin: 0 0 0.6em; font-size: var(--text-lg); line-height: 1.15; font-variation-settings: 'wght' 500; color: var(--color-fg); text-wrap: balance; }
+  .tomo-list__item p { margin: 0; max-width: 80ch; font-size: var(--text-md); line-height: var(--leading-body); color: var(--color-fg-lifted); }
+  .tomo-fix { margin: 0.85em 0 0 !important; max-width: 80ch; font-size: var(--text-md); line-height: var(--leading-body); color: var(--color-fg); }
+  .tomo-fix__label { display: block; width: fit-content; margin: 0 0 0.55em; padding-top: 1.25em; font-family: var(--font-body); font-size: var(--text-sm); line-height: 1; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600; color: var(--accent-strong); }
+
+  /* ── Design / controls spec list (definition rows) ─────────────── */
+  .tomo-system { margin: var(--cs-gap-block) 0 0; display: grid; gap: 0; }
+  .tomo-system__row {
+    display: grid; grid-template-columns: minmax(5rem, 9rem) 1fr; gap: 0.6rem 1.5rem; align-items: baseline;
+    padding: clamp(0.85rem, 2vw, 1.15rem) 0; border-top: 1px solid var(--color-hairline);
+  }
+  .tomo-system__row:first-child { border-top: 0; padding-top: 0; }
+  .tomo-system dt { margin: 0; font-family: var(--font-body); font-size: var(--text-label); text-transform: uppercase; letter-spacing: var(--tracking-label); font-weight: var(--weight-label); color: var(--accent-strong); }
+  .tomo-system dd { margin: 0; font-size: var(--text-md); line-height: var(--leading-body); color: var(--color-fg-lifted); }
+
+  /* ── Screenshots ────────────────────────────────────────────────── */
+  .tomo-img { margin-top: var(--cs-gap-block); }
+  .tomo-img--2col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: clamp(0.75rem, 2vw, 1.25rem);
+    align-items: start;
+  }
+  @media (max-width: 560px) { .tomo-img--2col { grid-template-columns: 1fr; } }
+  .tomo-img__fig { margin: 0; }
+  .tomo-img__img {
+    width: 100%; height: auto; display: block;
+    border-radius: 8px;
+    border: 1px solid var(--color-hairline);
+    background: var(--color-bg-sunken);
+  }
+  .tomo-img--full .tomo-img__img { border-radius: 10px; }
+  .tomo-img__cap {
+    margin: 0.55rem 0 0;
+    font-family: var(--font-body); font-size: var(--text-xs);
+    letter-spacing: 0.04em; color: var(--color-muted); line-height: 1.4;
+  }
+
+  /* ── Shared "drenched-red" artifact register (arch / flow / erd) ──
+     The three diagrams sit on the brand vermillion, like the demos. Inner cards
+     drop to a deep brick (the ground darkened) so cream content stays readable;
+     selection reads as a cream ring (a vermillion highlight would vanish on the
+     vermillion ground). Tokens keep the recolours consistent across all three. */
+  .tomo-arch, .tomo-flow, .tomo-erd {
+    /* Elements that sit directly on the red ground stay cream. */
+    --art-ink: var(--accent-ink);
+    --art-read: color-mix(in oklab, var(--accent-ink) 90%, transparent);
+    --art-cap: color-mix(in oklab, var(--accent-ink) 82%, transparent);
+    --art-line: color-mix(in oklab, var(--accent-ink) 22%, transparent);
+    /* Content cards are warm paper with dark ink, so they read as real cards
+       lifted off the vermillion. */
+    --card-bg: var(--color-bg);
+    --card-bg-lift: oklch(97% 0.008 70);
+    --card-fg: var(--color-fg);
+    --card-muted: var(--color-muted);
+    --card-label: var(--accent-strong);
+    --card-line: color-mix(in oklab, var(--accent) 24%, var(--color-hairline));
+    margin: var(--cs-gap-block) 0 0; padding: var(--cs-pad-panel);
+    background: var(--accent); border: 1px solid color-mix(in oklab, var(--accent-ink) 22%, transparent);
+    border-radius: var(--radius-section, 1rem);
+  }
+
+  /* Shared intro for the three artifacts (badge · kicker · title · lede),
+     mirroring the demo panels but keyed to the cream-on-vermillion register. */
+  .tomo-art-intro { margin: 0 0 var(--cs-gap-tight); display: grid; gap: 0.55rem; }
+  /* In the intro grid a child defaults to justify-self: stretch; pin the badge
+     to the start so it hugs its content on the left rather than spanning. */
+  .tomo-art-intro .tomo-try { justify-self: start; margin: 0 0 0.35rem; }
+  .tomo-art-kicker {
+    margin: 0; font-family: var(--font-body); font-size: var(--text-label);
+    text-transform: uppercase; letter-spacing: var(--tracking-label); font-weight: var(--weight-label);
+    color: var(--art-cap);
+  }
+  .tomo-art-title {
+    margin: 0; font-family: var(--font-display); font-size: clamp(1.5rem, 3.5vw, 2.25rem);
+    line-height: 1.08; letter-spacing: -0.025em; font-variation-settings: 'wght' 500; color: var(--art-ink);
+  }
+  .tomo-art-lede {
+    margin: 0.15rem 0 0; max-width: 64ch; font-size: var(--text-md);
+    line-height: var(--leading-body); color: var(--art-read);
+  }
+
+  /* ── Architecture diagram (interactive, drenched-red register) ─── */
+  .tomo-arch { display: grid; justify-items: center; gap: 0; }
+  /* The intro sits left-aligned and width-matched to the node column, not centred. */
+  .tomo-arch .tomo-art-intro { justify-self: start; width: min(100%, 40rem); }
+  .tomo-arch__node {
+    width: min(100%, 30rem); display: grid; gap: 0.2rem; text-align: center;
+    padding: clamp(0.9rem, 2.5vw, 1.25rem) clamp(1rem, 3vw, 1.5rem);
+    background: var(--card-bg); border: 1px solid var(--card-line); border-radius: 10px;
+    font: inherit; color: var(--card-fg); -webkit-appearance: none; appearance: none; cursor: pointer;
+    transition: border-color 220ms var(--ease-out-quart), background-color 220ms var(--ease-out-quart),
+      box-shadow 220ms var(--ease-out-quart), opacity 220ms var(--ease-out-quart), transform 280ms var(--ease-out-expo);
+  }
+  .tomo-arch__node--api {
+    border-color: color-mix(in oklab, var(--card-label) 70%, var(--card-line));
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 45%, transparent);
+  }
+  .tomo-arch__role { display: block; margin: 0; font-family: var(--font-body); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.1em; color: var(--card-label); }
+  .tomo-arch__name { display: block; margin: 0; font-family: var(--font-display); font-size: var(--text-md); font-variation-settings: 'wght' 560; color: var(--card-fg); }
+  .tomo-arch__vendor { font-family: var(--font-body); font-size: 0.7em; font-variation-settings: normal; letter-spacing: 0.04em; color: var(--card-muted); margin-left: 0.4em; }
+  .tomo-arch__meta { display: block; margin: 0; font-family: var(--font-body); font-size: var(--text-xs); line-height: 1.5; letter-spacing: 0.02em; color: var(--card-muted); }
+
+  /* Hover + focus preview the selectable affordance. */
+  @media (hover: hover) and (pointer: fine) {
+    .tomo-arch__node:hover { border-color: color-mix(in oklab, var(--accent) 55%, var(--card-line)); }
+  }
+  .tomo-arch__node:focus-visible { outline: 2px solid var(--art-ink); outline-offset: 3px; }
+  /* Selected: a brighter paper card with a vermillion ring; siblings dim. */
+  .tomo-arch__node[aria-pressed='true'] {
+    background: var(--card-bg-lift); border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent), 0 14px 38px color-mix(in oklab, black 45%, transparent);
+  }
+  .tomo-arch[data-active] .tomo-arch__node:not([aria-pressed='true']) { opacity: 0.5; }
+
+  .tomo-arch__pipe {
+    width: 1px; height: clamp(2rem, 5vw, 3rem); background: var(--art-line);
+    display: grid; place-items: center; position: relative; margin: 0.4rem 0;
+  }
+  .tomo-arch__pipe span {
+    position: absolute; left: 0.9rem; white-space: nowrap;
+    font-family: var(--font-body); font-size: var(--text-xs); letter-spacing: 0.03em; color: var(--art-cap);
+  }
+  .tomo-arch__pipe::after {
+    content: ''; position: absolute; bottom: -1px; width: 6px; height: 6px;
+    border-right: 1px solid var(--art-line); border-bottom: 1px solid var(--art-line);
+    transform: rotate(45deg);
+  }
+  /* A cream data-pulse travels each connector, conveying request flow on the red. */
+  .tomo-arch__pipe::before {
+    content: ''; position: absolute; left: 50%; top: 0; width: 3px; height: 9px;
+    transform: translateX(-50%); border-radius: 2px; background: var(--art-ink); opacity: 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .tomo-arch__pipe::before { animation: tomo-arch-flow 1.9s var(--ease-out-quart) infinite; }
+    .tomo-arch__pipe--fan::before { animation-delay: 0.4s; }
+  }
+  @keyframes tomo-arch-flow {
+    0% { top: -9px; opacity: 0; } 12% { opacity: 0.95; } 88% { opacity: 0.95; } 100% { top: 100%; opacity: 0; }
+  }
+  .tomo-arch__deps {
+    width: min(100%, 40rem); display: grid; gap: 0.75rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  }
+  .tomo-arch__node--dep { width: auto; text-align: left; }
+  .tomo-arch__readout {
+    width: min(100%, 40rem); margin: var(--cs-gap-tight) 0 0;
+    padding-top: clamp(0.85rem, 2vw, 1.1rem); border-top: 1px dashed var(--art-line);
+    font-family: var(--font-body); font-size: var(--text-xs); line-height: 1.6; letter-spacing: 0.02em;
+    color: var(--art-read); text-align: center; min-height: 2.5em;
+  }
+
+  /* ── AI pipeline sequence (interactive, drenched-red register) ─── */
+  /* Cream button (vermillion text) so the primary action pops on the red. */
+  .tomo-flow__run {
+    justify-self: start; margin-top: 0.45rem;
+    min-height: 44px; padding: 0.5em 1.2em; cursor: pointer; white-space: nowrap;
+    font-family: var(--font-body); font-size: var(--text-sm); font-weight: 600;
+    color: var(--accent); background: var(--art-ink); border: 0; border-radius: var(--radius-pill);
+    transition: filter 200ms var(--ease-out-quart), transform 280ms var(--ease-out-expo);
+  }
+  .tomo-flow__run:focus-visible { outline: 2px solid var(--art-ink); outline-offset: 3px; }
+  @media (hover: hover) and (pointer: fine) {
+    .tomo-flow__run:hover { filter: brightness(1.05); }
+  }
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .tomo-flow__run:hover { transform: translateY(-2px); }
+  }
+  /* Each stage is its own paper card, like the architecture and ERD; the run
+     lights them in sequence (number fills, current card gets a vermillion ring)
+     instead of filling a continuous spine. */
+  .tomo-flow__list { display: grid; gap: 0.85rem; }
+  .tomo-flow__step {
+    display: grid; grid-template-columns: auto 1fr; gap: clamp(0.9rem, 2.5vw, 1.4rem); align-items: start;
+    padding: clamp(0.9rem, 2.2vw, 1.2rem) clamp(1rem, 2.5vw, 1.4rem);
+    text-align: left; font: inherit; color: var(--card-fg); background: var(--card-bg);
+    border: 1px solid var(--card-line); border-radius: 12px; cursor: pointer;
+    -webkit-appearance: none; appearance: none;
+    transition: border-color 220ms var(--ease-out-quart), background-color 220ms var(--ease-out-quart),
+      box-shadow 220ms var(--ease-out-quart), transform 280ms var(--ease-out-expo);
+  }
+  .tomo-flow__step:focus-visible { outline: 2px solid var(--art-ink); outline-offset: 3px; }
+  @media (hover: hover) and (pointer: fine) {
+    .tomo-flow__step:hover { border-color: color-mix(in oklab, var(--accent) 55%, var(--card-line)); }
+  }
+  /* Completed cards keep a faint vermillion edge; the current card lifts with a
+     full vermillion ring. */
+  .tomo-flow__step[data-done] { border-color: color-mix(in oklab, var(--accent) 45%, var(--card-line)); }
+  .tomo-flow__step[data-current] {
+    background: var(--card-bg-lift); border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent), 0 14px 38px color-mix(in oklab, black 45%, transparent);
+  }
+  .tomo-flow__n {
+    align-self: start;
+    width: clamp(1.8rem, 4.4vw, 2.5rem); aspect-ratio: 1; display: grid; place-items: center;
+    font-family: var(--font-body); font-size: var(--text-sm); font-variant-numeric: tabular-nums;
+    color: var(--card-fg); background: color-mix(in oklab, var(--accent) 12%, var(--card-bg));
+    border: 1px solid var(--card-line); border-radius: 50%;
+    transition: background-color 220ms var(--ease-out-quart), border-color 220ms var(--ease-out-quart),
+      color 220ms var(--ease-out-quart), box-shadow 220ms var(--ease-out-quart), transform 260ms var(--ease-out-expo);
+  }
+  .tomo-flow__step[data-done] .tomo-flow__n {
+    color: var(--accent-ink); background: var(--accent); border-color: var(--accent);
+  }
+  .tomo-flow__step[data-current] .tomo-flow__n {
+    color: var(--accent-ink); background: var(--accent); border-color: var(--accent);
+    box-shadow: 0 0 0 4px color-mix(in oklab, var(--accent) 22%, transparent); transform: scale(1.06);
+  }
+  .tomo-flow__body { align-self: center; display: block; }
+  .tomo-flow__h {
+    margin: 0 0 0.3rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.6em;
+    font-family: var(--font-display); font-size: var(--text-md); font-variation-settings: 'wght' 560; color: var(--card-fg);
+  }
+  .tomo-flow__gate {
+    font-family: var(--font-body); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--card-label); padding: 0.12em 0.55em; border-radius: var(--radius-pill);
+    background: color-mix(in oklab, var(--accent) 12%, var(--card-bg));
+    transition: background-color 220ms var(--ease-out-quart), color 220ms var(--ease-out-quart);
+  }
+  .tomo-flow__step[data-current] .tomo-flow__gate { color: var(--accent-ink); background: var(--accent); }
+  .tomo-flow__p { margin: 0; max-width: 68ch; font-size: var(--text-sm); line-height: var(--leading-body); color: var(--color-fg-lifted); display: block; }
+
+  /* ── Entity-relationship diagram (interactive, drenched-red register) ─ */
+  .tomo-erd__grid {
+    display: grid; gap: 0.85rem; align-items: start;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  }
+  .tomo-erd__entity {
+    display: grid; gap: 0.5rem; align-content: start; text-align: left;
+    padding: clamp(0.9rem, 2.2vw, 1.15rem); border-radius: 10px;
+    background: var(--card-bg); border: 1px solid var(--card-line);
+    font: inherit; color: var(--card-fg); cursor: pointer; -webkit-appearance: none; appearance: none;
+    transition: border-color 220ms var(--ease-out-quart), background-color 220ms var(--ease-out-quart),
+      box-shadow 220ms var(--ease-out-quart), opacity 220ms var(--ease-out-quart), transform 280ms var(--ease-out-expo);
+  }
+  .tomo-erd__entity--hot {
+    border-color: color-mix(in oklab, var(--card-label) 65%, var(--card-line));
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 40%, transparent);
+  }
+  .tomo-erd__entity:focus-visible { outline: 2px solid var(--art-ink); outline-offset: 3px; }
+  @media (hover: hover) and (pointer: fine) {
+    .tomo-erd__entity:hover { border-color: color-mix(in oklab, var(--accent) 55%, var(--card-line)); }
+  }
+  /* Selected table: brighter paper + vermillion ring. Linked tables: a softer
+     vermillion ring. Everything else dims, so the relationship reads at a glance. */
+  .tomo-erd__entity[aria-pressed='true'] {
+    background: var(--card-bg-lift); border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent), 0 14px 38px color-mix(in oklab, black 45%, transparent);
+  }
+  .tomo-erd__entity[data-linked] {
+    border-color: color-mix(in oklab, var(--accent) 55%, var(--card-line));
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 32%, transparent);
+  }
+  .tomo-erd__entity[data-dim] { opacity: 0.5; }
+  .tomo-erd__name {
+    margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5em;
+    font-family: var(--font-body); font-size: var(--text-sm); font-variation-settings: 'wght' 600; color: var(--card-fg);
+  }
+  .tomo-erd__tag { font-size: 0.78em; font-variation-settings: normal; letter-spacing: 0.02em; color: var(--card-label); }
+  .tomo-erd__cols { display: grid; gap: 0.45rem; }
+  .tomo-erd__col { font-family: var(--font-body); font-size: var(--text-xs); line-height: 1.5; color: var(--card-muted); }
+  /* The relationships legend sits on its own paper card, so the lines read as
+     clearly as the table cards above it. */
+  .tomo-erd__rels {
+    list-style: none; margin: var(--cs-gap-tight) 0 0;
+    padding: clamp(1rem, 2.5vw, 1.4rem) clamp(1.1rem, 3vw, 1.6rem);
+    background: var(--card-bg); border: 1px solid var(--card-line); border-radius: 12px;
+    display: grid; gap: 0.7rem;
+  }
+  /* Plain-language narration in the reading typeface, so a non-technical reader
+     can follow the model without the schema notation. The entity cards above
+     keep the real table and column names for engineers. */
+  .tomo-erd__rels li {
+    margin: 0; max-width: 80ch;
+    font-family: var(--font-body); font-size: var(--text-sm); line-height: 1.55; color: var(--color-fg-lifted);
+    transition: opacity 220ms var(--ease-out-quart), color 220ms var(--ease-out-quart);
+  }
+  .tomo-erd__rel-lead { font-variation-settings: 'wght' 600; font-weight: 600; color: var(--card-fg); }
+  .tomo-erd[data-active] .tomo-erd__rels li:not([data-dim]) { color: var(--card-fg); }
+  .tomo-erd__rels li[data-dim] { opacity: 0.4; }
+
+  /* ── Rate-limit table ──────────────────────────────────────────── */
+  .tomo-table-wrap { margin: var(--cs-gap-block) 0 0; display: grid; gap: 0.65rem; overflow-x: auto; }
+  .tomo-table-cap {
+    font-family: var(--font-body); font-size: var(--text-label); text-transform: uppercase;
+    letter-spacing: var(--tracking-label); font-weight: var(--weight-label); color: var(--color-muted);
+  }
+  .tomo-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+  .tomo-table th, .tomo-table td { text-align: left; padding: 0.75rem 1rem 0.75rem 0; border-bottom: 1px solid var(--color-hairline); vertical-align: baseline; }
+  .tomo-table thead th {
+    font-family: var(--font-body); font-size: var(--text-xs); text-transform: uppercase;
+    letter-spacing: 0.06em; font-weight: 600; color: var(--color-muted);
+  }
+  .tomo-table tbody th { font-variation-settings: 'wght' 560; color: var(--color-fg); }
+  .tomo-table td { color: var(--color-fg-lifted); }
+  .tomo-table__num { font-family: var(--font-body); font-variant-numeric: tabular-nums; color: var(--accent-strong); white-space: nowrap; }
+  .tomo-table tbody tr:last-child th, .tomo-table tbody tr:last-child td { border-bottom: 0; }
+
+  /* ── Interactive-demo affordance chip (shared) ─────────────────── */
+  .tomo-try {
+    display: inline-flex; align-items: center; gap: 0.55em; margin: 0 0 1rem; padding: 0.42em 0.9em 0.42em 0.72em;
+    font-family: var(--font-body); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.12em; font-weight: 500;
+    color: var(--tomo-ink); background: color-mix(in oklab, var(--tomo-ink) 16%, transparent); border-radius: var(--radius-pill);
+  }
+  .tomo-try::before { content: ''; width: 0.5em; height: 0.5em; border-radius: 50%; background: var(--tomo-ink); }
+  @media (prefers-reduced-motion: no-preference) { .tomo-try::before { animation: tomo-try-pulse 2.4s var(--ease-out-quart) infinite; } }
+  @keyframes tomo-try-pulse { 0%, 100% { opacity: 0.4; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1); } }
+
+  /* The artifact panels are drenched in the brand vermillion, so their
+     "Interactive" chip uses the same cream-on-translucent treatment as the demo
+     panels (the base .tomo-try, which keys off --tomo-ink = cream). */
+  .tomo-artifact { position: relative; }
+
+  /* ── Shared drenched-panel shell (review / curve / builder) ────── */
+  .tomo-review, .tomo-curve, .tomo-builder {
+    margin-top: var(--cs-gap-sub); padding: var(--cs-pad-panel);
+    background: var(--tomo-ground); color: var(--tomo-ink); border-radius: var(--radius-section, 1rem);
+  }
+  .tomo-review__kicker, .tomo-curve__kicker, .tomo-builder__kicker {
+    margin: 0 0 0.75rem; font-family: var(--font-body); font-size: var(--text-label);
+    text-transform: uppercase; letter-spacing: var(--tracking-label); font-weight: var(--weight-label);
+    color: color-mix(in oklab, var(--tomo-ink) 85%, transparent);
+  }
+  .tomo-review__h, .tomo-curve__h, .tomo-builder__h {
+    margin: 0 0 0.6rem; font-family: var(--font-display); font-size: clamp(1.5rem, 3.5vw, 2.25rem);
+    line-height: 1.08; letter-spacing: -0.025em; font-variation-settings: 'wght' 500; color: var(--tomo-ink);
+  }
+  .tomo-review__lede, .tomo-curve__lede, .tomo-builder__lede {
+    margin: 0 0 clamp(1.5rem, 3.5vw, 2.25rem); max-width: 64ch; font-size: var(--text-md);
+    line-height: var(--leading-body); color: color-mix(in oklab, var(--tomo-ink) 92%, transparent);
+  }
+
+  /* ── Review demo ───────────────────────────────────────────────── */
+  .tomo-review__stage {
+    border: 1px solid color-mix(in oklab, var(--tomo-ink) 16%, transparent); border-radius: 16px;
+    background: color-mix(in oklab, var(--tomo-ink) 5%, transparent); padding: clamp(1.25rem, 3.5vw, 2rem);
+    display: grid; gap: clamp(1.1rem, 2.5vw, 1.6rem); max-width: 47rem; margin-inline: auto;
+  }
+  .tomo-review__top { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+  .tomo-review__greeting { margin: 0; font-size: var(--text-sm); color: color-mix(in oklab, var(--tomo-ink) 92%, transparent); }
+  .tomo-review__progress { margin: 0; font-family: var(--font-body); font-size: var(--text-label); letter-spacing: 0.06em; font-variant-numeric: tabular-nums; color: color-mix(in oklab, var(--tomo-ink) 85%, transparent); }
+  .tomo-card {
+    display: block; width: 100%; text-align: center; cursor: pointer;
+    background: var(--color-bg); color: var(--color-fg);
+    border: 1px solid color-mix(in oklab, var(--accent) 20%, var(--color-hairline));
+    border-top: 2px solid var(--accent); border-radius: 4px;
+    padding: clamp(2rem, 5vw, 3.25rem) clamp(1.5rem, 4vw, 2.5rem); min-height: 14rem;
+    display: grid; align-content: center; gap: 1rem;
+    transition: border-color 220ms var(--ease-out-quart);
+  }
+  .tomo-card:focus-visible { outline: 2px solid var(--tomo-ink); outline-offset: 3px; }
+  .tomo-card__face[hidden] { display: none; }
+  .tomo-card__word { margin: 0; font-size: clamp(2.5rem, 9vw, 3.75rem); line-height: 1.1; font-variation-settings: 'wght' 500; }
+  .tomo-card__hint { margin: 0; font-family: var(--font-body); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.1em; color: var(--color-muted); }
+  .tomo-card__back[hidden] { display: none; }
+  .tomo-card__back { display: grid; gap: 0.5rem; }
+  .tomo-card__reading { margin: 0; font-size: clamp(1.75rem, 6vw, 2.5rem); line-height: 1.2; }
+  .tomo-card__reading rt { font-size: 0.42em; font-family: var(--font-body); color: var(--accent-strong); }
+  .tomo-card__romaji { display: block; font-family: var(--font-body); font-size: var(--text-sm); color: var(--color-muted); margin-top: 0.2em; letter-spacing: 0.02em; }
+  .tomo-card__meaning { margin: 0; font-size: var(--text-lg); font-variation-settings: 'wght' 500; }
+  .tomo-card__jlpt { font-family: var(--font-body); font-size: 0.6em; vertical-align: 0.2em; color: var(--accent-strong); margin-left: 0.4em; letter-spacing: 0.05em; }
+  .tomo-card__sentence { margin: 0.4em 0 0; font-size: var(--text-md); color: var(--color-fg); }
+  .tomo-card__trans { margin: 0; font-size: var(--text-sm); color: var(--color-muted); }
+  .tomo-card__note { margin: 0.5em 0 0; font-size: var(--text-xs); font-family: var(--font-body); letter-spacing: 0.01em; color: var(--accent-strong); }
+  .tomo-review__prompt { margin: 0; text-align: center; font-family: var(--font-body); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.1em; color: color-mix(in oklab, var(--tomo-ink) 85%, transparent); }
+  .tomo-review__prompt[hidden] { display: none; }
+
+  /* The shipped rating bar is a warm-paper strip carrying four saturated fills. */
+  .tomo-rate { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; margin-top: 0.85rem; padding: 0.6rem; background: var(--rate-paper); border-radius: 12px; }
+  .tomo-rate[hidden] { display: none; }
+  .tomo-rate__btn {
+    display: grid; justify-items: center; gap: 0.25rem; padding: 0.6rem 0.4rem 0.5rem; cursor: pointer;
+    background: var(--rate-fill); color: var(--rate-paper);
+    border: 0; border-radius: 8px;
+    transition: filter 200ms var(--ease-out-quart), transform 280ms var(--ease-out-expo);
+  }
+  .tomo-rate__icon { line-height: 0; }
+  .tomo-rate__icon svg { display: block; width: 18px; height: 18px; }
+  .tomo-rate__label { font-size: var(--text-sm); font-weight: 600; }
+  .tomo-rate__iv { font-family: var(--font-body); font-size: var(--text-xs); color: color-mix(in oklab, var(--rate-paper) 85%, transparent); font-variant-numeric: tabular-nums; }
+  .tomo-rate__key { font-family: var(--font-body); font-size: 0.62rem; padding: 0.05em 0.4em; border-radius: 4px; border: 1px solid color-mix(in oklab, var(--rate-paper) 50%, transparent); color: color-mix(in oklab, var(--rate-paper) 88%, transparent); }
+  .tomo-rate__btn:focus-visible { outline: 2px solid #1F1A18; outline-offset: 2px; }
+  @media (hover: hover) and (pointer: fine) {
+    .tomo-rate__btn:hover { filter: brightness(0.95); }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .tomo-rate__btn:active { transform: translateY(1px); transition-duration: 90ms; }
+  }
+  @media (max-width: 460px) { .tomo-rate { grid-template-columns: repeat(2, 1fr); } }
+
+  .tomo-review__done { display: grid; gap: 0.5rem; justify-items: center; text-align: center; padding: 0.5rem 0; }
+  .tomo-review__done[hidden] { display: none; }
+  .tomo-review__done-h { margin: 0; font-family: var(--font-display); font-size: var(--text-lg); font-variation-settings: 'wght' 520; color: var(--tomo-ink); }
+  .tomo-review__done-p { margin: 0; max-width: 40ch; font-size: var(--text-sm); color: color-mix(in oklab, var(--tomo-ink) 92%, transparent); }
+  .tomo-review__restart {
+    margin-top: 0.5rem; min-height: 44px; padding: 0.5em 1.2em; cursor: pointer;
+    font-family: var(--font-body); font-size: var(--text-sm); font-weight: 600;
+    color: var(--tomo-ground); background: var(--tomo-ink); border: 0; border-radius: var(--radius-pill);
+    transition: transform 280ms var(--ease-out-expo), opacity 200ms var(--ease-out-quart);
+  }
+  .tomo-review__restart:focus-visible { outline: 2px solid var(--tomo-ink); outline-offset: 3px; }
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) { .tomo-review__restart:hover { transform: translateY(-2px); } }
+
+  /* ── FSRS curve demo ───────────────────────────────────────────── */
+  .tomo-curve__grid { display: grid; gap: clamp(1.5rem, 4vw, 2.5rem); align-items: center; }
+  @media (min-width: 820px) { .tomo-curve__grid { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); } }
+  .tomo-curve__plot { display: grid; gap: 0.5rem; }
+  .tomo-curve__svg {
+    width: 100%; height: auto; display: block; border-radius: 12px;
+    background: color-mix(in oklab, var(--tomo-ink) 5%, transparent);
+    border: 1px solid color-mix(in oklab, var(--tomo-ink) 16%, transparent); padding: 0.5rem;
+  }
+  .tomo-curve__axis { stroke: color-mix(in oklab, var(--tomo-ink) 28%, transparent); stroke-width: 1; }
+  .tomo-curve__path { fill: none; stroke: var(--tomo-ink); stroke-width: 2.25; stroke-linecap: round; }
+  .tomo-curve__target { stroke: var(--accent-ink); stroke-width: 1.5; stroke-dasharray: 4 4; opacity: 0.75; }
+  .tomo-curve__drop { stroke: color-mix(in oklab, var(--tomo-ink) 40%, transparent); stroke-width: 1; stroke-dasharray: 3 3; }
+  .tomo-curve__marker { fill: var(--accent-ink); stroke: var(--tomo-ground); stroke-width: 2; }
+  .tomo-curve__axislabels { display: flex; justify-content: space-between; font-family: var(--font-body); font-size: var(--text-xs); letter-spacing: 0.04em; color: color-mix(in oklab, var(--tomo-ink) 85%, transparent); }
+  .tomo-curve__panel { display: grid; gap: clamp(1rem, 2.5vw, 1.4rem); }
+  .tomo-curve__field { display: grid; gap: 0.6rem; }
+  .tomo-curve__fieldlabel { display: flex; justify-content: space-between; font-family: var(--font-body); font-size: var(--text-sm); letter-spacing: 0.02em; color: var(--tomo-ink); }
+  .tomo-curve__fieldlabel span { font-variant-numeric: tabular-nums; }
+  .tomo-curve__range { width: 100%; accent-color: var(--accent-ink); cursor: pointer; }
+  .tomo-curve__range:focus-visible { outline: 2px solid var(--tomo-ink); outline-offset: 4px; }
+  .tomo-curve__readout { margin: 0; font-size: var(--text-md); line-height: 1.5; color: color-mix(in oklab, var(--tomo-ink) 90%, transparent); }
+  .tomo-curve__readout strong { font-variation-settings: 'wght' 600; color: var(--tomo-ink); font-variant-numeric: tabular-nums; }
+  .tomo-curve__branches { display: grid; gap: 0.5rem; padding-top: clamp(0.85rem, 2vw, 1.1rem); border-top: 1px solid color-mix(in oklab, var(--tomo-ink) 16%, transparent); }
+  .tomo-curve__brancheslabel { margin: 0; font-family: var(--font-body); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.1em; color: color-mix(in oklab, var(--tomo-ink) 85%, transparent); }
+  .tomo-curve__branchlist { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.4rem 1rem; }
+  .tomo-curve__branchlist li { display: flex; justify-content: space-between; gap: 0.5rem; font-size: var(--text-sm); border-bottom: 1px solid color-mix(in oklab, var(--tomo-ink) 10%, transparent); padding-bottom: 0.35rem; }
+  .tomo-curve__bk { color: color-mix(in oklab, var(--tomo-ink) 92%, transparent); }
+  .tomo-curve__branchlist li span:last-child { font-family: var(--font-body); font-variant-numeric: tabular-nums; color: var(--tomo-ink); }
+
+  /* ── Invisible-AI builder demo ─────────────────────────────────── */
+  .tomo-builder__panel { display: grid; gap: clamp(1.25rem, 3vw, 1.75rem); }
+  @media (min-width: 820px) { .tomo-builder__panel { grid-template-columns: minmax(0, 0.85fr) minmax(0, 1fr); align-items: start; } }
+  .tomo-builder__controls { display: grid; gap: 1.1rem; align-content: start; }
+  .tomo-builder__group { display: grid; gap: 0.55rem; }
+  .tomo-builder__label { margin: 0; font-family: var(--font-body); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.1em; color: color-mix(in oklab, var(--tomo-ink) 85%, transparent); }
+  .tomo-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .tomo-chip {
+    min-height: 40px; padding: 0.4em 0.95em; cursor: pointer; font-family: var(--font-body); font-size: var(--text-sm); font-weight: 600;
+    color: color-mix(in oklab, var(--tomo-ink) 92%, transparent); background: color-mix(in oklab, var(--tomo-ink) 8%, transparent);
+    border: 1px solid color-mix(in oklab, var(--tomo-ink) 22%, transparent); border-radius: var(--radius-pill);
+    transition: background 200ms var(--ease-out-quart), color 200ms var(--ease-out-quart);
+  }
+  .tomo-chip[aria-pressed='true'] { color: var(--tomo-ground); background: var(--tomo-ink); border-color: var(--tomo-ink); }
+  .tomo-chip:focus-visible { outline: 2px solid var(--tomo-ink); outline-offset: 3px; }
+  .tomo-builder__go {
+    justify-self: start; margin-top: 0.25rem; min-height: 44px; padding: 0.55em 1.3em; cursor: pointer;
+    font-family: var(--font-body); font-size: var(--text-sm); font-weight: 600;
+    color: var(--tomo-ground); background: var(--tomo-ink); border: 0; border-radius: var(--radius-pill);
+    transition: transform 280ms var(--ease-out-expo);
+  }
+  .tomo-builder__go:focus-visible { outline: 2px solid var(--tomo-ink); outline-offset: 3px; }
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) { .tomo-builder__go:hover { transform: translateY(-2px); } }
+  .tomo-builder__card {
+    border: 1px solid color-mix(in oklab, var(--tomo-ink) 16%, transparent); border-radius: 14px;
+    background: var(--color-bg); color: var(--color-fg); padding: clamp(1.25rem, 3vw, 1.75rem); min-height: 12rem; display: grid; align-content: start;
+  }
+  .tomo-builder__card[data-state='empty'] { align-content: center; }
+  .tomo-builder__empty { margin: 0; text-align: center; font-family: var(--font-body); font-size: var(--text-sm); color: var(--color-muted); }
+  .tomo-builder__card[data-state='built'] .tomo-builder__empty { display: none; }
+  .tomo-builder__out[hidden] { display: none; }
+  .tomo-builder__out { display: grid; gap: 0.85rem; }
+  .tomo-builder__front { margin: 0; display: flex; align-items: baseline; gap: 0.6rem; }
+  .tomo-builder__ja { font-size: clamp(2rem, 7vw, 2.75rem); font-variation-settings: 'wght' 500; line-height: 1; }
+  .tomo-builder__jlpt { font-family: var(--font-body); font-size: var(--text-xs); color: var(--accent-strong); letter-spacing: 0.05em; }
+  .tomo-builder__fields { margin: 0; display: grid; gap: 0; }
+  .tomo-builder__field { display: grid; grid-template-columns: minmax(4.5rem, 6rem) 1fr; gap: 0.4rem 1rem; padding: 0.6rem 0; border-top: 1px solid var(--color-hairline); }
+  .tomo-builder__field dt { margin: 0; font-family: var(--font-body); font-size: var(--text-label); text-transform: uppercase; letter-spacing: var(--tracking-label); color: var(--color-muted); }
+  .tomo-builder__field dd { margin: 0; font-size: var(--text-md); line-height: 1.5; color: var(--color-fg); }
+  .tomo-builder__exja { display: block; }
+  .tomo-builder__exen { display: block; font-size: var(--text-sm); color: var(--color-muted); margin-top: 0.15em; }
+  .tomo-builder__tuned { font-family: var(--font-body); font-size: 0.85em; text-transform: none; letter-spacing: 0; color: var(--accent-strong); }
+  .tomo-builder__tuned::before { content: '· '; }
+  .tomo-builder__how { margin-top: 0.25rem; font-size: var(--text-sm); }
+  .tomo-builder__how summary { cursor: pointer; font-family: var(--font-body); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent-strong); width: max-content; }
+  .tomo-builder__how summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
+  .tomo-builder__how p { margin: 0.6rem 0 0; color: var(--color-fg-lifted); line-height: 1.5; }
+
+  /* ── Colour-blind-safe rating demo (drenched vermillion panel) ──── */
+  .tomo-cb {
+    margin-top: var(--cs-gap-sub); padding: var(--cs-pad-panel);
+    background: var(--tomo-ground); color: var(--tomo-ink); border-radius: var(--radius-section, 1rem);
+  }
+  .tomo-cb__kicker { margin: 0 0 0.75rem; font-family: var(--font-body); font-size: var(--text-label); text-transform: uppercase; letter-spacing: var(--tracking-label); font-weight: var(--weight-label); color: color-mix(in oklab, var(--tomo-ink) 85%, transparent); }
+  .tomo-cb__h { margin: 0 0 0.6rem; font-family: var(--font-display); font-size: clamp(1.5rem, 3.5vw, 2.25rem); line-height: 1.08; letter-spacing: -0.025em; font-variation-settings: 'wght' 500; color: var(--tomo-ink); }
+  .tomo-cb__lede { margin: 0 0 clamp(1.5rem, 3.5vw, 2.25rem); max-width: 64ch; font-size: var(--text-md); line-height: var(--leading-body); color: color-mix(in oklab, var(--tomo-ink) 92%, transparent); }
+  .tomo-cb__modes { display: inline-flex; flex-wrap: wrap; gap: 0.3rem; padding: 0.3rem; border-radius: var(--radius-pill); background: color-mix(in oklab, var(--tomo-ink) 12%, transparent); margin-bottom: var(--cs-gap-tight); }
+  .tomo-cb__mode {
+    min-height: 40px; padding: 0.4em 1em; cursor: pointer; font-family: var(--font-body); font-size: var(--text-sm); font-weight: 600;
+    color: color-mix(in oklab, var(--tomo-ink) 85%, transparent); background: transparent; border: 0; border-radius: var(--radius-pill);
+    transition: background 200ms var(--ease-out-quart), color 200ms var(--ease-out-quart);
+  }
+  .tomo-cb__mode[aria-checked='true'] { color: var(--tomo-ground); background: var(--tomo-ink); }
+  .tomo-cb__mode:focus-visible { outline: 2px solid var(--tomo-ink); outline-offset: 2px; }
+  .tomo-cb__stage { display: grid; gap: 0.5rem; }
+  .tomo-cb__stage[data-sim='deut'] .tomo-cb__row { filter: url(#tomo-deut); }
+  .tomo-cb__stage[data-sim='prot'] .tomo-cb__row { filter: url(#tomo-prot); }
+  .tomo-cb__rowlabel { margin: 0.5rem 0 0; font-family: var(--font-body); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.1em; color: color-mix(in oklab, var(--tomo-ink) 85%, transparent); }
+  .tomo-cb__row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; }
+  /* The proof scale (label + buttons) framed on a warm near-white panel so it
+     lifts off the vermillion ground; the colour-only row stays on the ground.
+     The sim filter still targets .tomo-cb__row inside, so the panel holds white
+     while the buttons' hues shift under deut/prot. */
+  .tomo-cb__panel { display: grid; gap: 0.5rem; padding: 0.75rem; border-radius: 10px; background: oklch(98% 0.006 60); }
+  .tomo-cb__panel .tomo-cb__rowlabel { margin: 0; color: var(--accent-strong); }
+  .tomo-cb__swatch { height: 3rem; border-radius: 8px; background: var(--hue); display: grid; place-items: center; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tomo-ink) 28%, transparent); }
+  .tomo-cb__btn {
+    display: grid; justify-items: center; gap: 0.15rem; padding: 0.6rem 0.4rem; border-radius: 8px; color: var(--rate-paper);
+    background: var(--hue); position: relative; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tomo-ink) 28%, transparent);
+  }
+  .tomo-cb__num { position: absolute; top: 0.35rem; left: 0.45rem; font-family: var(--font-body); font-size: 0.65rem; opacity: 0.85; }
+  .tomo-cb__icon { line-height: 0; }
+  .tomo-cb__icon svg { display: block; width: 18px; height: 18px; }
+  .tomo-cb__label { font-size: var(--text-sm); font-weight: 600; }
+  .tomo-cb__caption { margin: 1rem 0 0; font-size: var(--text-sm); line-height: 1.5; color: color-mix(in oklab, var(--tomo-ink) 92%, transparent); }
+  .tomo-cb__filters { position: absolute; width: 0; height: 0; }
+  @media (max-width: 460px) {
+    .tomo-cb__row { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  /* ── Reveal pre-states ─────────────────────────────────────────── */
+  :global(.tomo[data-tomo] [data-reveal]) { opacity: 0; transform: translateY(1.5rem); }
+  :global(.tomo[data-tomo]) .tomo-hero__title-inner,
+  :global(.tomo[data-tomo]) [data-anim='tomo-hero'] { opacity: 0; }
+  :global(.tomo[data-tomo]) .tomo-hero__art > * { opacity: 0; }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(.tomo[data-tomo] [data-reveal]) { opacity: 1; transform: none; }
+    :global(.tomo[data-tomo]) .tomo-hero__title-inner, :global(.tomo[data-tomo]) [data-anim='tomo-hero'] { opacity: 1; }
+    :global(.tomo[data-tomo]) .tomo-hero__art > * { opacity: 1; }
+  }
+
+  @media (max-width: 560px) {
+    .tomo-list__item { grid-template-columns: 1fr; gap: 0.5rem; }
+    .tomo-system__row { grid-template-columns: 1fr; gap: 0.2rem; }
+  }
+</style>
+
+<noscript>
+  <style>
+    .tomo [data-reveal],
+    .tomo .tomo-hero__title-inner,
+    .tomo [data-anim='tomo-hero'] { opacity: 1 !important; transform: none !important; }
+    .tomo .tomo-hero__art > * { opacity: 1 !important; }
+    /* No JS: show the card front + back stacked so content is readable, hide controls. */
+    .tomo .tomo-card__back { display: grid !important; }
+    .tomo-review__prompt, .tomo-rate, .tomo-review__done { display: none !important; }
+    .tomo-builder__card { display: none !important; }
+    .tomo-builder__go { display: none !important; }
+    /* No JS: the run control does nothing; the steps still read as a static sequence. */
+    .tomo-flow__run { display: none !important; }
+  </style>
+</noscript>
+
+<script>
+  import { gsap, ScrollTrigger } from '../../lib/gsap';
+  import { createHeroParallax } from '../../lib/hero-parallax';
+
+  type Cleanup = () => void;
+
+  const splitChars = (host: HTMLElement, innerSel: string): HTMLElement[] => {
+    const inner = host.querySelector<HTMLElement>(innerSel);
+    if (!inner) return [];
+    const text = host.getAttribute('aria-label') ?? inner.textContent ?? '';
+    const frag = document.createDocumentFragment();
+    const inners: HTMLElement[] = [];
+    text.split(' ').forEach((word, wi, arr) => {
+      const wordEl = document.createElement('span');
+      wordEl.className = 'word';
+      wordEl.setAttribute('aria-hidden', 'true');
+      for (const ch of Array.from(word)) {
+        const wrap = document.createElement('span');
+        wrap.className = 'char';
+        const inn = document.createElement('span');
+        inn.className = 'char__inner';
+        inn.textContent = ch;
+        wrap.appendChild(inn);
+        wordEl.appendChild(wrap);
+        inners.push(inn);
+      }
+      frag.appendChild(wordEl);
+      if (wi < arr.length - 1) frag.appendChild(document.createTextNode(' '));
+    });
+    inner.replaceChildren(frag);
+    inner.style.opacity = '1';
+    return inners;
+  };
+
+  /* ── Hero + reveals ──────────────────────────────────────────── */
+  const initTomo = (root: HTMLElement): Cleanup => {
+    const mm = gsap.matchMedia();
+    const title = root.querySelector<HTMLElement>('[data-tomo-title]');
+    const heroBits = gsap.utils.toArray<HTMLElement>(root.querySelectorAll('[data-anim="tomo-hero"]'));
+    const reveals = gsap.utils.toArray<HTMLElement>(root.querySelectorAll('[data-reveal]'));
+    const art = gsap.utils.toArray<HTMLElement>(root.querySelectorAll('.tomo-hero__art > *'));
+
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+      const chars = title ? splitChars(title, '[data-tomo-title-inner]') : [];
+      gsap.set(chars, { opacity: 0, yPercent: 40, scaleY: 0.86 });
+      gsap.set(heroBits, { opacity: 0, y: 18 });
+      gsap.set(art, { opacity: 0, scale: 0.9 });
+
+      const tl = gsap.timeline({ defaults: { ease: 'expo.out' } });
+      tl.to(chars, { opacity: 1, yPercent: 0, scaleY: 1, duration: 0.9, stagger: 0.05 }, 0.05)
+        .to(heroBits, { opacity: 1, y: 0, duration: 0.7, stagger: 0.12 }, 0.3)
+        .to(art, { opacity: 1, scale: 1, duration: 1, stagger: 0.08 }, 0.35);
+
+      const revealTriggers = reveals.map((el) =>
+        ScrollTrigger.create({
+          trigger: el, start: 'top 84%', once: true,
+          onEnter: () => gsap.to(el, { opacity: 1, y: 0, duration: 0.8, ease: 'expo.out' }),
+        }),
+      );
+
+      const parallax = createHeroParallax(root.querySelector<HTMLElement>('.tomo-hero') ?? root);
+
+      return () => { tl.kill(); for (const t of revealTriggers) t.kill(); parallax.destroy(); };
+    });
+
+    mm.add('(prefers-reduced-motion: reduce)', () => {
+      if (title) {
+        const inner = title.querySelector<HTMLElement>('[data-tomo-title-inner]');
+        if (inner) inner.style.opacity = '1';
+      }
+      gsap.set([...heroBits, ...reveals], { opacity: 1, y: 0 });
+      gsap.set(art, { opacity: 1, scale: 1 });
+    });
+
+    return () => mm.kill();
+  };
+
+  /* ── Review loop ─────────────────────────────────────────────── */
+  const initReview = (root: HTMLElement): Cleanup => {
+    const wrap = root.querySelector<HTMLElement>('[data-tomo-review]');
+    if (!wrap) return () => {};
+    const card = wrap.querySelector<HTMLButtonElement>('[data-review-card]');
+    const faces = Array.from(wrap.querySelectorAll<HTMLElement>('[data-review-face]'));
+    const rate = wrap.querySelector<HTMLElement>('[data-review-rate]');
+    const prompt = wrap.querySelector<HTMLElement>('[data-review-prompt]');
+    const progress = wrap.querySelector<HTMLElement>('[data-review-progress]');
+    const greeting = wrap.querySelector<HTMLElement>('[data-review-greeting]');
+    const done = wrap.querySelector<HTMLElement>('[data-review-done]');
+    const doneLine = wrap.querySelector<HTMLElement>('[data-review-doneline]');
+    const restart = wrap.querySelector<HTMLButtonElement>('[data-review-restart]');
+    const status = wrap.querySelector<HTMLElement>('[data-review-status]');
+    const ratingBtns = Array.from(wrap.querySelectorAll<HTMLButtonElement>('[data-review-rating]'));
+    if (!card || !faces.length || !rate || !prompt || !done) return () => {};
+
+    // Per-card FSRS interval strings, in card order, keyed by rating id.
+    const intervals = [
+      { again: 'today', hard: '3 days', good: '6 days', easy: '11 days' },
+      { again: 'today', hard: '2 days', good: '5 days', easy: '9 days' },
+      { again: 'today', hard: '4 days', good: '8 days', easy: '15 days' },
+    ];
+    const words = faces.map((f) => f.querySelector('.tomo-card__word')?.textContent ?? '');
+    const total = faces.length;
+    let idx = 0;
+    let revealed = false;
+
+    const setIntervals = () => {
+      const iv = intervals[idx] ?? intervals[0];
+      for (const btn of ratingBtns) {
+        const id = btn.dataset.reviewRating ?? '';
+        const slot = btn.querySelector<HTMLElement>(`[data-review-iv="${id}"]`);
+        if (slot) slot.textContent = (iv as Record<string, string>)[id] ?? '';
+      }
+    };
+
+    const showFace = (n: number) => {
+      faces.forEach((f, k) => { if (k === n) f.removeAttribute('hidden'); else f.setAttribute('hidden', ''); });
+    };
+
+    const setRevealed = (on: boolean) => {
+      revealed = on;
+      const face = faces[idx];
+      const front = face.querySelector<HTMLElement>('.tomo-card__front');
+      const back = face.querySelector<HTMLElement>('[data-review-back]');
+      // Flip, don't stack: the prompt face hides so the answer stands alone.
+      if (front) front.hidden = on;
+      if (back) { if (on) back.removeAttribute('hidden'); else back.setAttribute('hidden', ''); }
+      if (on) { rate.removeAttribute('hidden'); prompt.setAttribute('hidden', ''); }
+      else { rate.setAttribute('hidden', ''); prompt.removeAttribute('hidden'); }
+      card.setAttribute('aria-expanded', String(on));
+    };
+
+    const renderCard = () => {
+      showFace(idx);
+      setIntervals();
+      setRevealed(false);
+      if (progress) progress.textContent = `${idx + 1} / ${total}`;
+    };
+
+    const finish = () => {
+      card.setAttribute('hidden', '');
+      rate.setAttribute('hidden', '');
+      prompt.setAttribute('hidden', '');
+      if (greeting) greeting.textContent = 'Session complete.';
+      if (progress) progress.textContent = `${total} / ${total}`;
+      if (doneLine) doneLine.textContent = `${total} reviewed. Tomo will line up the next batch when they are due.`;
+      done.removeAttribute('hidden');
+      if (status) status.textContent = 'Review session complete.';
+      restart?.focus();
+    };
+
+    const rateCard = (id: string) => {
+      if (!revealed) return;
+      const iv = (intervals[idx] as Record<string, string>)[id] ?? '';
+      const word = words[idx];
+      const lines: Record<string, string> = {
+        again: `No worries. ${word} comes back today.`,
+        hard: `Got it. ${word} again in ${iv}.`,
+        good: `Nice work on ${word}. See it in ${iv}.`,
+        easy: `Easy. ${word} rests ${iv}.`,
+      };
+      if (status) status.textContent = lines[id] ?? '';
+      if (greeting) greeting.textContent = lines[id] ?? '';
+      idx += 1;
+      if (idx >= total) { finish(); return; }
+      renderCard();
+      card.focus();
+    };
+
+    const onCardClick = () => { if (!revealed) setRevealed(true); };
+    const onKey = (e: KeyboardEvent) => {
+      const key = e.key;
+      if (revealed && ['1', '2', '3', '4'].includes(key)) {
+        e.preventDefault();
+        rateCard(['again', 'hard', 'good', 'easy'][Number(key) - 1]);
+      }
+    };
+    const onRestart = () => {
+      idx = 0;
+      card.removeAttribute('hidden');
+      done.setAttribute('hidden', '');
+      if (greeting) greeting.textContent = "3 cards waiting, let's begin.";
+      if (status) status.textContent = 'Review restarted.';
+      renderCard();
+      card.focus();
+    };
+
+    card.addEventListener('click', onCardClick);
+    wrap.addEventListener('keydown', onKey);
+    for (const btn of ratingBtns) {
+      const id = btn.dataset.reviewRating ?? '';
+      btn.addEventListener('click', () => rateCard(id));
+    }
+    restart?.addEventListener('click', onRestart);
+
+    renderCard();
+
+    return () => {
+      card.removeEventListener('click', onCardClick);
+      wrap.removeEventListener('keydown', onKey);
+      restart?.removeEventListener('click', onRestart);
+    };
+  };
+
+  /* ── FSRS curve ──────────────────────────────────────────────── */
+  const initCurve = (root: HTMLElement): Cleanup => {
+    const wrap = root.querySelector<HTMLElement>('[data-tomo-curve]');
+    if (!wrap) return () => {};
+    const range = wrap.querySelector<HTMLInputElement>('[data-curve-range]');
+    const path = wrap.querySelector<SVGPathElement>('[data-curve-path]');
+    const target = wrap.querySelector<SVGLineElement>('[data-curve-target]');
+    const drop = wrap.querySelector<SVGLineElement>('[data-curve-drop]');
+    const marker = wrap.querySelector<SVGCircleElement>('[data-curve-marker]');
+    const interval = wrap.querySelector<HTMLElement>('[data-curve-interval]');
+    const pcts = Array.from(wrap.querySelectorAll<HTMLElement>('[data-curve-pct], [data-curve-pct2]'));
+    if (!range) return () => {};
+
+    const W = 320, H = 168, PAD = 12, TMAX = 60, RMIN = 0.6, RMAX = 1, S = 14;
+    const fR = (t: number, s: number) => Math.pow(1 + (19 / 81) * (t / s), -0.5);
+    const fI = (r: number, s: number) => (s * 81 / 19) * (Math.pow(r, -2) - 1);
+    const X = (t: number) => PAD + (t / TMAX) * (W - 2 * PAD);
+    const Y = (r: number) => { const top = PAD, bot = H - PAD; const f = Math.min(1, Math.max(0, (r - RMIN) / (RMAX - RMIN))); return bot - f * (bot - top); };
+    const mult: Record<string, number> = { hard: 0.7, good: 1, easy: 1.6 };
+
+    const fmt = (d: number) => {
+      const v = Math.round(d);
+      if (v <= 0) return 'today';
+      if (v === 1) return '1 day';
+      if (v < 30) return `${v} days`;
+      const m = Math.round(v / 30);
+      return m <= 1 ? '1 month' : `${m} months`;
+    };
+
+    const paint = () => {
+      const r = Number(range.value) / 100;
+      let d = '';
+      for (let i = 0; i <= 60; i++) { const t = (TMAX * i) / 60; d += (i === 0 ? 'M' : 'L') + X(t).toFixed(1) + ',' + Y(fR(t, S)).toFixed(1) + ' '; }
+      path?.setAttribute('d', d.trim());
+      const ty = Y(r).toFixed(1);
+      target?.setAttribute('y1', ty); target?.setAttribute('y2', ty);
+      const I = fI(r, S);
+      const mx = X(Math.min(TMAX, I)).toFixed(1);
+      marker?.setAttribute('cx', mx); marker?.setAttribute('cy', ty);
+      drop?.setAttribute('x1', mx); drop?.setAttribute('x2', mx); drop?.setAttribute('y1', ty); drop?.setAttribute('y2', String(H - PAD));
+      if (interval) interval.textContent = String(Math.round(I));
+      for (const el of pcts) el.textContent = `${range.value}%`;
+      for (const id of Object.keys(mult)) {
+        const slot = wrap.querySelector<HTMLElement>(`[data-curve-branch="${id}"]`);
+        if (slot) slot.textContent = fmt(fI(r, S * mult[id]));
+      }
+    };
+
+    range.addEventListener('input', paint);
+    paint();
+    return () => range.removeEventListener('input', paint);
+  };
+
+  /* ── Invisible-AI card builder ───────────────────────────────── */
+  type Ex = { ja: string; en: string };
+  type BWord = { ja: string; reading: string; romaji: string; meaning: string; jlpt: string; mnemonic: string; examples: Record<string, Ex> };
+  const BUILDER: BWord[] = [
+    { ja: '約束', reading: 'やくそく', romaji: 'yakusoku', meaning: 'a promise; an arrangement', jlpt: 'N4', mnemonic: '約 (an agreement) tied up in a 束 (bundle): a promise you are bound to.', examples: { coffee: { ja: '友だちとコーヒーの約束をした。', en: 'I made a coffee date with a friend.' }, travel: { ja: '夏に旅行する約束をした。', en: 'We promised to travel in summer.' }, music: { ja: 'ライブに行く約束をした。', en: 'We promised to go to a live show.' } } },
+    { ja: '静か', reading: 'しずか', romaji: 'shizuka', meaning: 'quiet; calm', jlpt: 'N5', mnemonic: 'Strife (争) hushed under blue-green (青) calm: quiet.', examples: { coffee: { ja: '静かなカフェで勉強する。', en: 'I study in a quiet cafe.' }, travel: { ja: '静かな町を歩く。', en: 'I walk through a quiet town.' }, music: { ja: '静かな音楽を聞く。', en: 'I listen to quiet music.' } } },
+    { ja: '海', reading: 'うみ', romaji: 'umi', meaning: 'sea; ocean', jlpt: 'N5', mnemonic: 'Water (氵) where every (毎) drop gathers: the sea.', examples: { coffee: { ja: '海の見えるカフェに行く。', en: 'I go to a cafe with a sea view.' }, travel: { ja: '夏に海へ行く。', en: 'I go to the sea in summer.' }, music: { ja: '海で音楽を聞く。', en: 'I listen to music by the sea.' } } },
+  ];
+  const INTEREST_LABEL: Record<string, string> = { coffee: 'Coffee', travel: 'Travel', music: 'Music' };
+
+  const initBuilder = (root: HTMLElement): Cleanup => {
+    const wrap = root.querySelector<HTMLElement>('[data-tomo-builder]');
+    if (!wrap) return () => {};
+    const wordBtns = Array.from(wrap.querySelectorAll<HTMLButtonElement>('[data-builder-word]'));
+    const interestBtns = Array.from(wrap.querySelectorAll<HTMLButtonElement>('[data-builder-interest]'));
+    const go = wrap.querySelector<HTMLButtonElement>('[data-builder-go]');
+    const cardEl = wrap.querySelector<HTMLElement>('[data-builder-card]');
+    const out = wrap.querySelector<HTMLElement>('[data-builder-out]');
+    if (!go || !cardEl || !out) return () => {};
+
+    const sel = {
+      ja: wrap.querySelector<HTMLElement>('[data-builder-ja]'),
+      jlpt: wrap.querySelector<HTMLElement>('[data-builder-jlpt]'),
+      reading: wrap.querySelector<HTMLElement>('[data-builder-reading]'),
+      meaning: wrap.querySelector<HTMLElement>('[data-builder-meaning]'),
+      exja: wrap.querySelector<HTMLElement>('[data-builder-exja]'),
+      exen: wrap.querySelector<HTMLElement>('[data-builder-exen]'),
+      tuned: wrap.querySelector<HTMLElement>('[data-builder-tuned]'),
+      mnemonic: wrap.querySelector<HTMLElement>('[data-builder-mnemonic]'),
+      how: wrap.querySelector<HTMLElement>('[data-builder-how]'),
+    };
+
+    let wordIdx = 0;
+    let interest = 'coffee';
+    let built = false;
+
+    const setPressed = (btns: HTMLButtonElement[], on: HTMLButtonElement) => {
+      for (const b of btns) b.setAttribute('aria-pressed', String(b === on));
+    };
+
+    const render = () => {
+      const w = BUILDER[wordIdx];
+      const ex = w.examples[interest];
+      if (sel.ja) sel.ja.textContent = w.ja;
+      if (sel.jlpt) sel.jlpt.textContent = w.jlpt;
+      if (sel.reading) sel.reading.textContent = w.reading;
+      if (sel.meaning) sel.meaning.textContent = w.meaning;
+      if (sel.exja) sel.exja.textContent = ex.ja;
+      if (sel.exen) sel.exen.textContent = ex.en;
+      if (sel.tuned) sel.tuned.textContent = `tuned to ${INTEREST_LABEL[interest]}`;
+      if (sel.mnemonic) sel.mnemonic.textContent = w.mnemonic;
+      if (sel.how) sel.how.textContent = `Tomo drafted this from your interest in ${INTEREST_LABEL[interest].toLowerCase()}, then checked the reading and meaning against the deck before saving. Nothing here is hand-written.`;
+    };
+
+    const build = () => {
+      built = true;
+      render();
+      out.removeAttribute('hidden');
+      cardEl.setAttribute('data-state', 'built');
+    };
+
+    for (const b of wordBtns) {
+      b.addEventListener('click', () => { wordIdx = Number(b.dataset.builderWord ?? '0'); setPressed(wordBtns, b); if (built) render(); });
+    }
+    for (const b of interestBtns) {
+      b.addEventListener('click', () => { interest = b.dataset.builderInterest ?? 'coffee'; setPressed(interestBtns, b); if (built) render(); });
+    }
+    go.addEventListener('click', build);
+
+    return () => {};
+  };
+
+  /* ── Colour-blind-safe rating ────────────────────────────────── */
+  const initCB = (root: HTMLElement): Cleanup => {
+    const wrap = root.querySelector<HTMLElement>('[data-tomo-cb]');
+    if (!wrap) return () => {};
+    const modes = Array.from(wrap.querySelectorAll<HTMLButtonElement>('[data-cb-mode]'));
+    const stage = wrap.querySelector<HTMLElement>('[data-cb-stage]');
+    const caption = wrap.querySelector<HTMLElement>('[data-cb-caption]');
+    if (!stage) return () => {};
+    const captions: Record<string, string> = {
+      normal: 'Normal vision. Both rows read clearly.',
+      deut: "Deuteranopia. The colour-only row blurs toward one tone; Tomo's scale still reads on label, icon, and position.",
+      prot: "Protanopia. Again and reds darken and merge; Tomo's scale is unaffected, because colour was never the only signal.",
+    };
+    const handlers: { b: HTMLButtonElement; fn: () => void }[] = [];
+    for (const b of modes) {
+      const fn = () => {
+        const id = b.dataset.cbMode ?? 'normal';
+        stage.setAttribute('data-sim', id);
+        for (const m of modes) m.setAttribute('aria-checked', String(m === b));
+        if (caption) caption.textContent = captions[id] ?? '';
+      };
+      b.addEventListener('click', fn);
+      handlers.push({ b, fn });
+    }
+    return () => { for (const { b, fn } of handlers) b.removeEventListener('click', fn); };
+  };
+
+  /* ── Architecture diagram: select a layer to trace its role ──── */
+  const initArch = (root: HTMLElement): Cleanup => {
+    const wrap = root.querySelector<HTMLElement>('[data-tomo-arch]');
+    if (!wrap) return () => {};
+    const nodes = Array.from(wrap.querySelectorAll<HTMLButtonElement>('[data-arch-node]'));
+    const readout = wrap.querySelector<HTMLElement>('[data-arch-readout]');
+    const defaultText = readout?.textContent ?? '';
+    if (!nodes.length) return () => {};
+
+    const select = (id: string | null) => {
+      const active = wrap.getAttribute('data-active');
+      // Re-selecting the active node, or a null, clears back to the default.
+      if (id === null || id === active) {
+        wrap.removeAttribute('data-active');
+        for (const n of nodes) n.setAttribute('aria-pressed', 'false');
+        if (readout) readout.textContent = defaultText;
+        return;
+      }
+      wrap.setAttribute('data-active', id);
+      let desc = defaultText;
+      for (const n of nodes) {
+        const on = n.dataset.archNode === id;
+        n.setAttribute('aria-pressed', String(on));
+        if (on) desc = n.dataset.archDesc ?? defaultText;
+      }
+      if (readout) readout.textContent = desc;
+    };
+
+    const handlers: { el: HTMLButtonElement; fn: () => void }[] = [];
+    for (const n of nodes) {
+      const fn = () => select(n.dataset.archNode ?? null);
+      n.addEventListener('click', fn);
+      handlers.push({ el: n, fn });
+    }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') select(null); };
+    wrap.addEventListener('keydown', onKey);
+
+    return () => {
+      for (const { el, fn } of handlers) el.removeEventListener('click', fn);
+      wrap.removeEventListener('keydown', onKey);
+    };
+  };
+
+  /* ── AI pipeline: run a request through the gauntlet, or step it ─ */
+  const initFlow = (root: HTMLElement): Cleanup => {
+    const wrap = root.querySelector<HTMLElement>('[data-tomo-flow]');
+    if (!wrap) return () => {};
+    const steps = Array.from(wrap.querySelectorAll<HTMLButtonElement>('[data-flow-step]'));
+    const runBtn = wrap.querySelector<HTMLButtonElement>('[data-flow-run]');
+    const status = wrap.querySelector<HTMLElement>('[data-flow-status]');
+    const n = steps.length;
+    if (!n || !runBtn) return () => {};
+
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let active = -1;
+    let timers: ReturnType<typeof setTimeout>[] = [];
+    const clearTimers = () => { for (const t of timers) clearTimeout(t); timers = []; };
+
+    const paint = (announce: boolean) => {
+      steps.forEach((s, i) => {
+        s.toggleAttribute('data-done', i < active);
+        if (i === active) s.setAttribute('data-current', ''); else s.removeAttribute('data-current');
+        s.setAttribute('aria-pressed', String(i === active));
+      });
+      if (announce && status && active >= 0) {
+        const h = steps[active].querySelector('.tomo-flow__h')?.textContent ?? '';
+        status.textContent = `Stage ${active + 1} of ${n}: ${h}`;
+      }
+    };
+    const setActive = (i: number) => { active = i; paint(true); };
+
+    const run = () => {
+      clearTimers();
+      if (reduce) { setActive(n - 1); runBtn.textContent = 'Replay'; return; }
+      setActive(0);
+      for (let i = 1; i < n; i++) timers.push(setTimeout(() => setActive(i), i * 820));
+      timers.push(setTimeout(() => { runBtn.textContent = 'Replay'; }, (n - 1) * 820));
+    };
+
+    runBtn.addEventListener('click', run);
+    const stepHandlers: { el: HTMLButtonElement; fn: () => void }[] = [];
+    steps.forEach((s, i) => {
+      const fn = () => { clearTimers(); setActive(i); runBtn.textContent = 'Replay'; };
+      s.addEventListener('click', fn);
+      stepHandlers.push({ el: s, fn });
+    });
+
+    return () => {
+      clearTimers();
+      runBtn.removeEventListener('click', run);
+      for (const { el, fn } of stepHandlers) el.removeEventListener('click', fn);
+    };
+  };
+
+  /* ── ERD: select a table to light its relationships ───────────── */
+  const initErd = (root: HTMLElement): Cleanup => {
+    const wrap = root.querySelector<HTMLElement>('[data-tomo-erd]');
+    if (!wrap) return () => {};
+    const entities = Array.from(wrap.querySelectorAll<HTMLButtonElement>('[data-erd-entity]'));
+    const rels = Array.from(wrap.querySelectorAll<HTMLElement>('[data-erd-rel]'));
+    const status = wrap.querySelector<HTMLElement>('[data-erd-status]');
+    if (!entities.length) return () => {};
+    let committed: string | null = null;
+
+    const apply = (id: string | null) => {
+      if (id === null) {
+        wrap.removeAttribute('data-active');
+        for (const e of entities) { e.setAttribute('aria-pressed', 'false'); e.removeAttribute('data-linked'); e.removeAttribute('data-dim'); }
+        for (const r of rels) r.removeAttribute('data-dim');
+        return;
+      }
+      wrap.setAttribute('data-active', id);
+      const node = entities.find((e) => e.dataset.erdEntity === id);
+      const links = (node?.dataset.erdLinks ?? '').split(' ').filter(Boolean);
+      for (const e of entities) {
+        const eid = e.dataset.erdEntity ?? '';
+        const on = eid === id;
+        const linked = links.includes(eid);
+        e.setAttribute('aria-pressed', String(on));
+        e.toggleAttribute('data-linked', linked && !on);
+        e.toggleAttribute('data-dim', !on && !linked);
+      }
+      for (const r of rels) r.toggleAttribute('data-dim', !(r.dataset.erdRel ?? '').split(' ').includes(id));
+    };
+
+    const commit = (id: string) => {
+      committed = committed === id ? null : id;
+      apply(committed);
+      if (status) {
+        const node = entities.find((e) => e.dataset.erdEntity === committed);
+        const links = (node?.dataset.erdLinks ?? '').split(' ').filter(Boolean);
+        status.textContent = committed ? `${committed} relates to ${links.join(', ')}.` : 'Selection cleared.';
+      }
+    };
+
+    const handlers: { el: HTMLButtonElement; ev: string; fn: EventListener }[] = [];
+    const on = (el: HTMLButtonElement, ev: string, fn: EventListener) => { el.addEventListener(ev, fn); handlers.push({ el, ev, fn }); };
+    for (const e of entities) {
+      const id = e.dataset.erdEntity ?? '';
+      on(e, 'click', () => commit(id));
+      // Hover / keyboard focus preview without committing; restore on leave.
+      on(e, 'mouseenter', () => apply(id));
+      on(e, 'mouseleave', () => apply(committed));
+      on(e, 'focus', () => apply(id));
+      on(e, 'blur', () => apply(committed));
+    }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { committed = null; apply(null); } };
+    wrap.addEventListener('keydown', onKey);
+
+    return () => {
+      for (const { el, ev, fn } of handlers) el.removeEventListener(ev, fn);
+      wrap.removeEventListener('keydown', onKey);
+    };
+  };
+
+  /* ── Boot ────────────────────────────────────────────────────── */
+  const roots = gsap.utils.toArray<HTMLElement>('[data-tomo]');
+  const teardowns: Cleanup[] = [];
+  for (const root of roots) {
+    teardowns.push(
+      initTomo(root), initReview(root), initCurve(root), initBuilder(root), initCB(root),
+      initArch(root), initFlow(root), initErd(root),
+    );
+  }
+  window.addEventListener('beforeunload', () => { for (const t of teardowns) t(); });
+</script>

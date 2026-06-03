@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900" role="img" aria-label="Spatial Data Explorer: stacked isometric map planes carrying data points.">
+  <defs>
+    <radialGradient id="vrHl" cx="0.36" cy="0.3" r="0.9">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.12"/>
+      <stop offset="0.62" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <style>
+      .vr-bg    { fill: oklch(54% 0.17 250); }
+      .vr-base  { fill: oklch(97% 0.012 250); fill-opacity: 0.12; }
+      .vr-plane { fill: none; stroke: oklch(97% 0.012 250); stroke-opacity: 0.85; stroke-width: 7;
+                  stroke-linejoin: round; }
+      .vr-wall  { fill: none; stroke: oklch(97% 0.012 250); stroke-opacity: 0.3; stroke-width: 6; }
+      .vr-dot   { fill: oklch(97% 0.012 250); }
+    </style>
+  </defs>
+
+  <rect class="vr-bg" width="1200" height="900"/>
+  <rect width="1200" height="900" fill="url(#vrHl)"/>
+
+  <!-- side walls: hairlines linking the three planes into one stacked solid -->
+  <g class="vr-wall">
+    <path d="M400 320 V560"/>
+    <path d="M800 320 V560"/>
+    <path d="M600 390 V630"/>
+  </g>
+
+  <!-- base plane (front-most), faintly filled to ground the stack -->
+  <polygon class="vr-base"  points="600,490 800,560 600,630 400,560"/>
+  <polygon class="vr-plane" points="600,490 800,560 600,630 400,560"/>
+
+  <!-- middle plane -->
+  <polygon class="vr-plane" points="600,370 800,440 600,510 400,440"/>
+
+  <!-- top plane: the live map surface, carrying data points -->
+  <polygon class="vr-plane" points="600,250 800,320 600,390 400,320"/>
+  <circle class="vr-dot" cx="600" cy="320" r="16"/>
+  <circle class="vr-dot" cx="548" cy="332" r="9"/>
+  <circle class="vr-dot" cx="652" cy="310" r="9"/>
+</svg>

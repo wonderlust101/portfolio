@@ -1,0 +1,3173 @@
+---
+import CaseStudyLayout from '../../layouts/CaseStudyLayout.astro';
+import CaseStudyIntro from '../../components/CaseStudyIntro.astro';
+import ProjectOverview from '../../components/ProjectOverview.astro';
+import SectionNav from '../../components/SectionNav.astro';
+import UserStatement from '../../components/UserStatement.astro';
+import SolutionMoves from '../../components/SolutionMoves.astro';
+
+const sections = [
+  { id: 'overview',      label: 'Overview'      },
+  { id: 'problem',       label: 'Problem'       },
+  { id: 'research',      label: 'Research'      },
+  { id: 'design',        label: 'Design'        },
+  { id: 'model',         label: 'Content model' },
+  { id: 'cms',           label: 'Staff CMS'     },
+  { id: 'filtering',     label: 'Filtering'     },
+  { id: 'accessibility', label: 'Accessibility' },
+  { id: 'outcome',       label: 'Outcome'       },
+];
+
+const IMG = '/images/excel-society';
+
+const palette = {
+  '--accent': 'oklch(42% 0.11 255)',
+  '--accent-ink': 'oklch(96% 0.012 255)',
+  // Darker cut of the same navy for accent-coloured TEXT (folio + subsection
+  // labels, links, group names). Every case study defines one so the rule is
+  // uniform: --accent carries fills, borders, and large decorative marks;
+  // --accent-strong carries readable text. This navy already clears AA at
+  // --accent (6.9:1 on paper); --accent-strong is a touch deeper for headroom.
+  '--accent-strong': 'oklch(40% 0.115 255)',
+};
+
+const meta = [
+  { term: 'Role', detail: 'Front-end development & UX' },
+  { term: 'Stack', detail: 'Figma, Webflow, Finsweet' },
+  { term: 'Year', detail: '2025' },
+  { term: 'Client', detail: 'Excel Society, via Ripen' },
+  { term: 'Team', detail: 'With Andre, Amaka & Anika · MacEwan' },
+  { term: 'Scope', detail: 'CMS content model, faceted filtering, responsive build, WCAG' },
+];
+
+const links = [
+  { label: 'Live site', href: 'https://excel-society---group-3-e036a5.webflow.io/' },
+  {
+    label: 'Figma file',
+    href: 'https://www.figma.com/design/VnkMl4vEX0JCDKLtJ0PXXt/Excel-Society-Redesign?node-id=0-1&t=ZdsOeMzAgRTyyOih-1',
+  },
+];
+
+const result = 'Shipped: a Webflow build the staff run themselves, a CMS content model behind the events and careers pages, with WCAG held through the build, not bolted on after.';
+
+// Overview prose (description + first-person role), shown under the intro ledger.
+const overview = "Excel Society is an Edmonton nonprofit that has supported people with disabilities and complex mental health needs since 1923. Through Ripen, MacEwan's work-integrated learning platform, four of us took it on as a real client: a Webflow rebuild that staff can run themselves, organized so a visitor can find a service, an event, or a way to give without hunting for it.";
+const roleNarrative = 'I worked across the project, from UX research and wireframing with the team to the front end that carried the design. On the build I took the heavier lifts: the CMS content model, the responsive layouts, and the custom and third-party JavaScript behind the filterable events and careers pages. This case study follows that build, from the content model to the filtering on top of it.';
+const collaborators = ['Andre', 'Amaka', 'Anika'];
+
+// Build toolset, grouped as a technical ledger. CaseStudyIntro renders grouped
+// stacks with accent category labels (DESIGN.md One-Accent-Per-Project), so the
+// spec sheet reads by layer. Real tools only, drawn from the build write-up below.
+const stack = [
+  { category: 'Design',    items: ['Figma'] },
+  { category: 'Build',     items: ['Webflow', 'MAST framework'] },
+  { category: 'Content',   items: ['Webflow CMS collections'] },
+  { category: 'Filtering', items: ['Finsweet Attributes', 'Custom JS'] },
+  { category: 'Assurance', items: ['Manual WCAG', 'Webflow audit'] },
+];
+
+// ── Hero: X-weave field ───────────────────────────────────────────────────────
+// The hero ground is the brand abstracted. Excel Society's mark is an X; here two
+// families of fine diagonal threads cross into a woven lattice, brighter where
+// they meet, so the field reads as the X and as community woven together, not a
+// literal drawing. Diagonal, irregular, and gently sagging, so it never reads as
+// a grid. Deterministic (seeded), so it is stable across builds.
+const WEAVE = { w: 1320, h: 820 };
+function weaveSeed(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const weaveRnd = weaveSeed(0x5a7c1);
+
+// Two thread families at opposite diagonal slopes, so every crossing is an X.
+// Each thread is a quadratic with a small downward sag, reading as strung yarn,
+// not a ruled line. Intercept spacing and per-thread opacity are jittered so the
+// weave looks hand-strung rather than mechanical.
+const SLOPE = 0.52;
+type Thread = { x0: number; y0: number; x1: number; y1: number; cx: number; cy: number; o: number };
+function family(slope: number): Thread[] {
+  const out: Thread[] = [];
+  const span = Math.abs(slope) * WEAVE.w;
+  for (let c = -span - 40; c < WEAVE.h + span + 40; c += 92 + weaveRnd() * 30) {
+    const y0 = c + (weaveRnd() * 2 - 1) * 20;
+    const y1 = y0 + slope * WEAVE.w;
+    const sag = 8 + weaveRnd() * 18;
+    out.push({
+      x0: 0, y0: +y0.toFixed(1), x1: WEAVE.w, y1: +y1.toFixed(1),
+      cx: +(WEAVE.w / 2).toFixed(1), cy: +(((y0 + y1) / 2) + sag).toFixed(1),
+      o: +(0.45 + weaveRnd() * 0.5).toFixed(2),
+    });
+  }
+  return out;
+}
+const threadsA = family(SLOPE);
+const threadsB = family(-SLOPE);
+const threads = [...threadsA, ...threadsB];
+
+// Luminous knots where the two families cross (straight-line intersection; the
+// sag is small enough that the glint still sits on the weave). Thinned and
+// brightened toward the upper / right field, so the light rides the hero's own
+// top-right glow and the lead copy lower-left stays clear.
+type Knot = { x: number; y: number; r: number; o: number; bright: boolean };
+const knots: Knot[] = [];
+for (const a of threadsA) {
+  for (const b of threadsB) {
+    const x = (b.y0 - a.y0) / (2 * SLOPE);
+    if (x < 36 || x > WEAVE.w - 36) continue;
+    const y = SLOPE * x + a.y0;
+    if (y < 28 || y > WEAVE.h - 28) continue;
+    const up = 1 - y / WEAVE.h;   // 1 at the top
+    const right = x / WEAVE.w;    // 1 at the right
+    if (weaveRnd() > 0.14 + 0.3 * up + 0.16 * right) continue; // keep, biased up/right
+    const bright = weaveRnd() < 0.16 + 0.34 * up;
+    knots.push({
+      x: +x.toFixed(1), y: +y.toFixed(1),
+      r: +(bright ? 2.3 + weaveRnd() * 1.9 : 1 + weaveRnd() * 1.1).toFixed(2),
+      o: +Math.min(0.95, (bright ? 0.55 : 0.28) + up * 0.28 + weaveRnd() * 0.1).toFixed(2),
+      bright,
+    });
+  }
+}
+
+// ── Problem ────────────────────────────────────────────────────────────────
+const challenges = [
+  {
+    h: 'Walls of text, no way in',
+    p: 'Long unbroken blocks buried the things people came for. With no clear path to donate, volunteer, or join a program, interest had nowhere to land.',
+  },
+  {
+    h: 'A mission left unsaid',
+    p: 'The site never quite explained who Excel Society is or what it does, so visitors left without the one thing a nonprofit homepage owes them: a reason to care.',
+  },
+  {
+    h: 'Locked behind a developer',
+    p: 'Every change ran through a developer. Staff could not post an event or fix a detail themselves, so the site fell out of date faster than anyone could keep up.',
+  },
+];
+
+// Each move carries the Problem challenge heading(s) it resolves, so selecting
+// it draws the thread back to the problem stated just above (see `challenges`).
+const fourMoves = [
+  {
+    k: 'Information architecture', h: 'Restructure the nav',
+    p: 'User-centred categories, each page filed where people expect it.',
+    detail: 'An open card sort settled the six top-level groups, then every page moved into the section visitors actually reached for.',
+    answer: 'Visitors used to hit walls of text with no clear way in. A nav filed by how people actually think gives them a way through.',
+  },
+  {
+    k: 'User interface', h: 'Clarify the surface',
+    p: 'Stronger hierarchy, lighter pages, calls to action you can find.',
+    detail: 'Dense blocks broke into skimmable, sectioned layouts, with accessibility and high-visibility calls to action carried through the design.',
+    answer: 'The old site never made clear who Excel Society is or why to care. A cleaner surface puts the mission, and the next step, in plain sight.',
+  },
+  {
+    k: 'Content management', h: 'Hand staff the keys',
+    p: 'A Webflow content management system so events and news update without a developer.',
+    detail: 'Staff update events, news, and program details from a Webflow dashboard, so the site stays current without anyone touching code.',
+    answer: 'Updates used to depend on a developer, so the site drifted out of date. Now the people who run it keep it current themselves.',
+  },
+  {
+    k: 'Conversion paths', h: 'Open the front doors',
+    p: 'A filterable events page and visible volunteer and contact routes.',
+    detail: 'Finsweet-powered filtering on a dedicated events page, plus volunteer and contact links placed where people look for them.',
+    answer: 'Interest had nowhere to land. A filterable events page and visible volunteer and contact routes turn that interest into action.',
+  },
+];
+
+const problemShots = [
+  { src: 'problem-1_a5et9r', cap: 'Before · Services', alt: "Excel Society's original Services page: a hero, an introduction about community care, and a two-column list of services in Edmonton and Calgary." },
+  { src: 'problem-2_yonszj', cap: 'Before · About',    alt: "Excel Society's original About page: a faded photo of a red-brick church behind the heading 'Enriching Lives Since 1923', then several paragraphs of history." },
+];
+
+// ── Research ───────────────────────────────────────────────────────────────
+const clientQuotes = [
+  "The current website is pretty outdated, so we're totally open to new ideas and changes.",
+  'We want to grow our events page and make it super easy to update.',
+  "We're hoping more people get involved, by working with us, volunteering, or donating.",
+  "We're open to changing the wording to make it feel more inclusive and welcoming to everyone.",
+];
+
+const cardSort = {
+  note: 'Six top-level groups emerged, the ones the live site still uses.',
+  categories: [
+    { name: 'About',      cards: ['About'] },
+    { name: 'Services',   cards: ['Designated Supportive Living', 'Community Living', 'Day Services'] },
+    { name: 'Engagement', cards: ['Our Events', 'A Night of Wonder'] },
+    { name: 'Our People', cards: ['Board & Leadership', 'Partners & Donors'] },
+    { name: 'Support Us', cards: ['Donate', 'Volunteer Program', 'Lyon Browning Ladder'] },
+    { name: 'Careers',    cards: ['Careers'] },
+  ],
+  artifact: { src: 'card-sort-1_cahbud', alt: 'The actual card-sort board: content grouped under About, Services, Engagement, Our People, Support Us, and Careers.' },
+};
+
+const userStatement = {
+  role: 'As a volunteer,',
+  want: 'I want to quickly find relevant information about services and events',
+  outcome: 'so that I can stay engaged and support the organization.',
+};
+
+// ── Design ─────────────────────────────────────────────────────────────────
+const designContributions = [
+  { h: 'Regroup the content',   p: 'We rebuilt the sitemap to cut redundancy and file related pages together, so people reach what they need in fewer steps.' },
+  { h: 'A system, not a skin',  p: 'From prototyping and feedback we shaped a clean, approachable design system that fits Excel Society and the people it serves.' },
+  { h: 'Built to maintain',     p: 'Responsive, accessible, and editable by staff, so the site stays usable long after handoff without anyone touching code.' },
+];
+
+// Real navigation, read off the old-site screenshot (problem-2) and the live
+// redesign. Drop = a dropdown menu, shown with a caret in the mock.
+const oldNav = [
+  { label: 'Learn', drop: true },
+  { label: 'Care', drop: true },
+  { label: 'Engage', drop: true },
+  { label: 'Careers' },
+  { label: 'Donate' },
+  { label: 'Contact' },
+];
+const newNav = [
+  { label: 'About' },
+  { label: 'Services', drop: true },
+  { label: 'Engagement', drop: true },
+  { label: 'Our People', drop: true },
+  { label: 'Support Us', drop: true },
+  { label: 'Careers' },
+];
+
+const sitemap = { src: 'sitemap_j3act8', alt: 'Final sitemap: the six top-level categories with their child pages in colour-coded blocks, and Contact and Donate marked as call-to-action buttons.' };
+
+const brandingImages = [
+  { src: 'branding-1_n13jll', cap: 'Type scale',    alt: "Excel Society's typography system: heading levels and body styles set in Montserrat, with labelled sizes." },
+  { src: 'branding-2_v0y9mc', cap: 'Colour system', alt: "Excel Society's colour system: primary and secondary blues plus orange and red accents, with hex codes and usage notes." },
+];
+
+const feedbackQuotes = [
+  'On the information-dense pages, it is still overwhelming to read.',
+  'Some pages could benefit from more visual breaks or icons to guide the eye.',
+  'The visual design is a vast improvement: much more modern and easier to navigate than the original site.',
+];
+
+const denseText = {
+  attempt: {
+    h: 'First pass: a show / hide toggle',
+    p: 'Dense sections felt heavy, so we let people expand or collapse the detail. It cut the wall of text, but pages now read as empty, and some visitors never noticed the toggle at all.',
+    img: { src: 'change-1_vwm9t6', alt: 'A design variation with a toggle button that expands or collapses a dense content section.' },
+  },
+  resolution: {
+    h: 'Second pass: break it into boxes',
+    p: 'So we stopped hiding content and started structuring it: boxed sections, icons, and real whitespace that split a long page into parts you can scan without unfolding anything.',
+    img: { src: 'change-2_w0dssk', alt: 'The updated layout using boxed sections with icons and whitespace to make content scannable.' },
+  },
+};
+
+// ── Technical back half (content model · staff CMS · filtering) ──────────────
+// Real job-posting facets from the live careers page; these feed the staff-CMS
+// job-composer demo (the chips a staff member tags a posting with).
+const jobCategories = ['Direct Care', 'Health Care Aide', 'Food Services'];
+const jobTypes = ['Full Time', 'Part Time', 'Relief', 'Casual'];
+
+// Content-model section: the decisions that turned the IA into a CMS schema.
+const modelNotes = [
+  { h: 'Model the content, not the pages', p: 'Services, events, and job postings each became a Webflow CMS collection: one typed schema per content type, so every entry stays consistent and the templates render from data instead of hand-built pages.' },
+  { h: 'One template, many entries', p: 'Each collection drives a single templated layout, so a new event or role is a CMS entry, not a new page, and a design change is one edit instead of twenty.' },
+  { h: 'Fields chosen for how the page is used', p: 'Careers carries Category, Job type, and Location as structured fields because the page has to filter on them; Events carries a searchable Name because that is all visitors reach for. The model follows the page, not the org chart.' },
+];
+
+// The three real Webflow CMS collections behind the dynamic pages, each with the
+// fields the templates and filters read from. `facet: true` marks a field that
+// drives a filter or search. Sourced from the live site (services / events /
+// careers), so the model shown is the one that shipped.
+type ModelField = { name: string; type: string; facet?: boolean };
+type Collection = { id: string; name: string; tag: string; hot?: boolean; fields: ModelField[] };
+const collections: Collection[] = [
+  {
+    id: 'services', name: 'Services', tag: 'static listing',
+    fields: [
+      { name: 'Name', type: 'Plain text' },
+      { name: 'Summary', type: 'Rich text' },
+      { name: 'Slug', type: 'Link' },
+    ],
+  },
+  {
+    id: 'events', name: 'Events', tag: 'name search',
+    fields: [
+      { name: 'Name', type: 'Plain text', facet: true },
+      { name: 'Date', type: 'Date' },
+      { name: 'Location', type: 'Plain text' },
+      { name: 'Summary', type: 'Rich text' },
+      { name: 'Image', type: 'Image · alt required' },
+    ],
+  },
+  {
+    id: 'careers', name: 'Careers', tag: 'three-facet filter', hot: true,
+    fields: [
+      { name: 'Title', type: 'Plain text', facet: true },
+      { name: 'Category', type: 'Option', facet: true },
+      { name: 'Job type', type: 'Option', facet: true },
+      { name: 'Location', type: 'Option', facet: true },
+      { name: 'Summary', type: 'Rich text' },
+    ],
+  },
+];
+const modelDefaultReadout = 'Three Webflow CMS collections carry the dynamic pages, each a set of typed fields the templates and filters read from. Select a collection to see how it is filtered, and why.';
+const modelReadouts: Record<string, string> = {
+  services: 'Services is a short, stable set (Designated Supportive Living, Community Living, Day Services). No filtering: the page lists the collection, so the model stays plain.',
+  events: 'Events is browsed by name, so the only filter is a search over the Name field. Date and Location are shown on the card, not filtered on.',
+  careers: 'Careers is the page that needed real filtering. Three Option fields (Category, Job type, Location) became filter facets, with Title searchable on top. A Webflow list cannot filter itself, so this is where Finsweet Attributes and the custom tag script came in.',
+};
+
+// Filtering section: the two engineering problems the careers page posed, and
+// how each was solved. The custom-JS fix is described at the altitude the
+// screenshot caption supports (dynamic tag display from the CMS fields), not as
+// invented code.
+const filterChallenges = [
+  {
+    h: 'A Webflow list cannot filter itself',
+    p: 'A Collection List renders entries, but Webflow has no native UI to facet them, and the careers page needed Category, Job type, and Location filters at once.',
+    fix: 'I gave each facet its own field on the collection, then wired in Finsweet Attributes to drive the filtering, sorting, and live result count over that field set.',
+  },
+  {
+    h: 'Cards and filters had to read one source',
+    p: 'Each job card shows its own category and type as tags, and those tags have to match the values the filters run on, or display and filtering drift apart.',
+    fix: 'A small custom script drives the dynamic tag display from the same CMS fields the filters read, so what a card shows and what it filters on can never disagree.',
+  },
+];
+
+// The live careers postings (real, read off the live site) and the facet option
+// lists derived from them, so the interactive filter below runs on real data and
+// never offers a dead option. Titles kept verbatim.
+type Job = { title: string; category: string; type: string; location: string };
+const filterJobs: Job[] = [
+  { title: 'Community Support Workers',             category: 'Supportive Independent Living', type: 'Part Time', location: 'Calgary, AB' },
+  { title: 'Casual Cook',                           category: 'Food Services',                 type: 'Relief',    location: 'Balwin Villa, Edmonton, AB' },
+  { title: 'BV.25.16 - Licensed Practical Nurse',   category: 'Licensed Practical Nurse',      type: 'Part Time', location: 'Balwin Villa, Edmonton, AB' },
+  { title: 'Community Health Care Aide - Weekends', category: 'Health Care Aide',              type: 'Part Time', location: 'Edmonton, AB' },
+  { title: 'BV.25.10 - Health Care Aide',           category: 'Health Care Aide',              type: 'Part Time', location: 'Balwin Villa, Edmonton, AB' },
+  { title: 'BV.25.13 - Licensed Practical Nurse',   category: 'Licensed Practical Nurse',      type: 'Part Time', location: 'Balwin Villa, Edmonton, AB' },
+  { title: 'Community Support Worker - Weekends',   category: 'Direct Care',                   type: 'Part Time', location: 'Edmonton, AB' },
+  { title: 'BV.24 - Licensed Practical Nurse',      category: 'Licensed Practical Nurse',      type: 'Full Time', location: 'Balwin Villa, Edmonton, AB' },
+];
+const uniqSorted = (xs: string[]) => Array.from(new Set(xs)).sort((a, b) => a.localeCompare(b));
+const facetCategory = uniqSorted(filterJobs.map((j) => j.category));
+const facetType = ['Full Time', 'Part Time', 'Relief'].filter((t) => filterJobs.some((j) => j.type === t));
+const facetLocation = uniqSorted(filterJobs.map((j) => j.location));
+
+const cmsShot = { src: 'implementation-1_lywbfs', alt: 'The Webflow CMS editor: a job-post entry with labelled fields and a description, built for staff to update without code.' };
+
+const jsImages = [
+  { src: 'implementation-3_lyilpd', cap: 'Custom JS',          alt: 'A custom JavaScript snippet used in the Webflow project to drive dynamic tag display.' },
+  { src: 'implementation-4_w9mgpe', cap: 'Finsweet Attributes', alt: 'Finsweet Attributes documentation showing how to set up CMS list filtering in Webflow.' },
+];
+
+// ── Accessibility ──────────────────────────────────────────────────────────
+const a11yPractices = [
+  { h: 'Semantic structure',         p: 'Real landmarks, headings, and lists, so the page is navigable by structure, not just by eye. The builder does not produce that on its own; we marked up every section by hand.' },
+  { h: 'Alt text that outlives us',  p: 'Every image carries a description, and the CMS image field is required, so staff-added photos stay accessible long after handoff.' },
+  { h: 'Manual audits while building', p: 'We checked accessibility by hand as we built, not as a final sweep, catching issues while they were still cheap to fix.' },
+  { h: "The audit panel, as backstop", p: "We ran Webflow's own accessibility audit across the pages to back up the manual passes and hold the line on WCAG." },
+];
+
+// ── Outcome ────────────────────────────────────────────────────────────────
+const reflection = [
+  { h: 'The model is the maintainability', p: 'Modelling the content as typed collections, not pages, is what lets staff keep the site current and what made the careers filtering possible. The data model was the load-bearing decision, not the visual design.' },
+  { h: 'Low-code still needs engineering', p: 'Webflow carried most of the way, but the faceted filtering, the dynamic tags, and the semantic, accessible output all needed real structuring and custom code on top. The interesting work lived in the gaps the builder left.' },
+  { h: 'Accessibility holds when it is built in', p: 'A required alt-text field, semantic structure, and audits run during the build (not after) are what keep WCAG intact once the team is running the site without us.' },
+];
+
+const figmaEmbed = 'https://embed.figma.com/design/VnkMl4vEX0JCDKLtJ0PXXt/Excel-Society-Redesign?node-id=0-1&embed-host=share';
+
+const contentAuditImages = [
+  { src: 'content-audit-1_nzjb3a', alt: "Sergei's content-audit board for the Excel Society site, annotated with arrows and sticky notes." },
+  { src: 'content-audit-2_moofan', alt: "Anika's content-audit board for the Excel Society site, annotated with arrows and sticky notes." },
+  { src: 'content-audit-3_fpzpl5', alt: "Andre's content-audit board for the Excel Society site, annotated with arrows and sticky notes." },
+  { src: 'content-audit-4_eqdlkb', alt: "Amaka's content-audit board for the Excel Society site, annotated with arrows and sticky notes." },
+];
+
+const wireframeImages = [
+  { src: 'wireframe-5_uenv9o', cap: 'Homepage', alt: 'Mid-fidelity wireframe for the Excel Society homepage with navigation, hero, and key content sections.' },
+  { src: 'wireframe-6_jvdpzm', cap: 'Supportive Living', alt: 'Wireframe for the Designated Supportive Living page with structured content blocks for Balwin Villa and Grand Manor.' },
+  { src: 'wireframe-7_ojggr9', cap: 'Careers', alt: 'Wireframe of the Careers page with an employment philosophy section and a job listings module with filters.' },
+  { src: 'wireframe-8_xzbvw3', cap: 'Excel Advantage', alt: "Wireframe of the Excel Advantage page with sections on the organization's history, mission, vision, and values." },
+];
+
+const contentAuditByline = ['Sergei', 'Anika', 'Andre', 'Amaka'];
+
+// (Hero X-weave texture is built at the top of the frontmatter; the markup below
+// renders the threads and the luminous knots where they cross.)
+---
+
+<CaseStudyLayout
+  title="Excel Society · Case Study · Sergei Borja"
+  description="Rebuilding a community nonprofit's site as a staff-run Webflow CMS with accessibility worked in, not bolted on. A case study by Sergei Borja."
+  number="IV"
+  navTitle="Excel Society"
+  palette={palette}
+>
+  <article class="es" data-es>
+
+    <!-- ── HERO: navy grid panel, responsive build right-anchored ── -->
+    <header class="es-hero" id="overview" data-cs-section>
+      <div class="es-hero__texture" data-es-texture data-parallax="22" aria-hidden="true">
+        <svg class="es-texture__svg" role="presentation" viewBox={`0 0 ${WEAVE.w} ${WEAVE.h}`} preserveAspectRatio="xMidYMid slice">
+          <g class="es-weave__threads">
+            {threads.map((t) => (
+              <path style={`--o:${t.o}`} d={`M${t.x0} ${t.y0} Q${t.cx} ${t.cy} ${t.x1} ${t.y1}`} />
+            ))}
+          </g>
+          <g class="es-weave__knots">
+            {knots.map((k) => (
+              <g style={`--o:${k.o}`}>
+                {k.bright && <circle class="es-weave__halo" cx={k.x} cy={k.y} r={+(k.r * 2.6).toFixed(1)} />}
+                <circle class="es-weave__knot" cx={k.x} cy={k.y} r={k.r} />
+              </g>
+            ))}
+          </g>
+        </svg>
+      </div>
+      <div class="es-hero__bar">
+        <p class="es-hero__eyebrow" data-anim="es-hero">Real client · Community nonprofit · 4-person team</p>
+        <p class="es-hero__folio" aria-hidden="true">Case 04 / 04</p>
+      </div>
+
+      <div class="es-hero__main">
+        <h1 class="es-hero__title" data-es-title aria-label="Excel Society">
+          <span class="es-hero__title-inner" data-es-title-inner>Excel Society</span>
+        </h1>
+        <p class="es-hero__lead" data-anim="es-hero">
+          A nonprofit supporting people with disabilities and complex mental
+          health needs needed a site its own staff could run, and an
+          accessibility baseline that would hold after handoff. We rebuilt
+          both, from research through to launch.
+        </p>
+      </div>
+
+      <div class="es-hero__art" data-parallax="-26" aria-hidden="true">
+        <div class="es-rwd" data-anim="es-plate">
+          <div class="es-rwd__desk">
+            <div class="es-rwd__chrome"><i></i><i></i><i></i></div>
+            <div class="es-rwd__view">
+              <div class="es-rwd__nav">
+                <b class="es-rwd__brand"></b><i></i><i></i><i></i>
+              </div>
+              <div class="es-rwd__banner"></div>
+              <div class="es-rwd__cols">
+                <span></span><span></span><span></span>
+              </div>
+              <div class="es-rwd__cols es-rwd__cols--two">
+                <span></span><span></span>
+              </div>
+            </div>
+          </div>
+          <div class="es-rwd__phone">
+            <div class="es-rwd__view es-rwd__view--sm">
+              <div class="es-rwd__nav">
+                <b class="es-rwd__brand"></b><b class="es-rwd__burger"></b>
+              </div>
+              <div class="es-rwd__banner"></div>
+              <div class="es-rwd__cols es-rwd__cols--stack">
+                <span></span><span></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="es-hero__foot">
+        <span class="es-hero__scroll" data-anim="es-hero" aria-hidden="true">
+          Scroll<span class="es-hero__scroll-line"></span>
+        </span>
+        <p class="es-hero__tag" aria-hidden="true">Figma · Webflow · WCAG</p>
+      </div>
+    </header>
+
+    <div class="cs-details">
+      <CaseStudyIntro entries={meta} result={result} links={links} stack={stack} />
+      <ProjectOverview
+        description={overview}
+        role={roleNarrative}
+        collaborators={collaborators}
+      />
+    </div>
+
+    <div class="cs-reading">
+      <SectionNav sections={sections} />
+      <div class="cs-reading__main">
+
+        <!-- ── PROBLEM ───────────────────────────────────────────── -->
+        <section id="problem" data-cs-section class="es-problem">
+          <div class="cs-opener">
+            <p class="es-kicker" data-reveal>The problem</p>
+            <h2 class="es-block__h" data-reveal>A site people bounced off, and staff could not fix</h2>
+          </div>
+          <div class="es-prose">
+            <p data-reveal>For a nonprofit, the website is the front desk. It is where someone decides to volunteer, looks up a service, or gives. Excel Society's old site made all three harder than they should be, and made routine upkeep harder still.</p>
+          </div>
+
+          <ol class="es-challenges">
+            {challenges.map((c, i) => (
+              <li class="es-challenges__item" data-reveal>
+                <span class="es-challenges__num">{String(i + 1).padStart(2, '0')}</span>
+                <div class="es-challenges__body">
+                  <h3 class="es-challenges__h">{c.h}</h3>
+                  <p>{c.p}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+
+          <div class="es-gallery es-gallery--2col" data-reveal>
+            {problemShots.map((im) => (
+              <figure class="es-gallery__fig">
+                <button class="zoomable" type="button" data-zoom data-zoom-cap={im.cap} aria-label={`Enlarge image: ${im.cap}`}>
+                  <img class="es-gallery__img" src={`${IMG}/${im.src}.webp`} alt={im.alt} loading="lazy" decoding="async" />
+                </button>
+                <figcaption class="es-gallery__cap">{im.cap}</figcaption>
+              </figure>
+            ))}
+          </div>
+
+          <SolutionMoves lead="Four moves answered it" moves={fourMoves} />
+        </section>
+
+        <!-- ── RESEARCH ──────────────────────────────────────────── -->
+        <section id="research" data-cs-section class="es-research">
+          <div class="cs-opener">
+            <p class="es-kicker" data-reveal>Research</p>
+            <h2 class="es-block__h" data-reveal>We listened before we redrew anything</h2>
+          </div>
+          <div class="es-prose">
+            <p data-reveal>A client interview, a content audit, and an open card sort told us where the old site lost people, and how the people who use it actually think about its content.</p>
+          </div>
+
+          <p class="es-subhead" data-reveal>Client interview</p>
+          <div class="es-quotes" data-es-quotes>
+            {clientQuotes.map((q) => (
+              <figure class="es-quote">
+                <p class="es-quote__text">{q}</p>
+                <figcaption class="es-quote__attr">Excel Society</figcaption>
+              </figure>
+            ))}
+          </div>
+
+          <p class="es-subhead" data-reveal>Content audit</p>
+          <div class="es-prose"><p data-reveal>Each of us audited the live site page by page, flagging what was unclear, redundant, or buried. Four boards, one shared map of the damage.</p></div>
+          <div class="es-gallery es-gallery--4col" data-reveal>
+            {contentAuditImages.map((im, i) => (
+              <figure class="es-gallery__fig">
+                <button class="zoomable" type="button" data-zoom data-zoom-cap={contentAuditByline[i]} aria-label={`Enlarge image: content audit by ${contentAuditByline[i]}`}>
+                  <img class="es-gallery__img" src={`${IMG}/${im.src}.webp`} alt={im.alt} loading="lazy" decoding="async" />
+                </button>
+                <figcaption class="es-gallery__cap">{contentAuditByline[i]}</figcaption>
+              </figure>
+            ))}
+          </div>
+
+          <div class="es-sort" data-es-sort data-reveal>
+            <div class="es-sort__intro">
+              <span class="es-try es-try--ink">Interactive</span>
+              <p class="es-sort__kicker">Information architecture</p>
+              <h3 class="es-sort__title">Card sort</h3>
+              <p class="es-sort__lede">Then we sorted the site's content into groups that made sense to its audience, not to its old org chart. {cardSort.note} Sort the pile to see where things landed.</p>
+            </div>
+            <div class="es-sort__widget">
+              <div class="es-sort__head">
+                <p class="es-sort__status" data-es-sort-status aria-live="polite">Raw content, ungrouped</p>
+                <button class="es-sort__toggle" type="button" data-es-sort-toggle aria-pressed="false">
+                  <span data-es-sort-label>Sort into groups</span>
+                </button>
+              </div>
+              <div class="es-sort__stage">
+                <ul class="es-sort__pile" data-es-sort-pile>
+                  {cardSort.categories.flatMap((c) => c.cards).map((card) => (
+                    <li class="es-sort__card">{card}</li>
+                  ))}
+                </ul>
+                <div class="es-sort__grouped" data-es-sort-grouped>
+                  {cardSort.categories.map((c) => (
+                    <div class="es-sort__group">
+                      <p class="es-sort__group-name">{c.name}</p>
+                      <ul class="es-sort__group-cards">
+                        {c.cards.map((card) => (
+                          <li class="es-sort__card es-sort__card--placed">{card}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <p class="es-subhead" data-reveal>User statement</p>
+          <UserStatement role={userStatement.role} want={userStatement.want} outcome={userStatement.outcome} data-es-statement />
+        </section>
+
+        <!-- ── DESIGN ────────────────────────────────────────────── -->
+        <section id="design" data-cs-section class="es-design">
+          <div class="cs-opener">
+            <p class="es-kicker" data-reveal>Design</p>
+            <h2 class="es-block__h" data-reveal>Structure first, then surface</h2>
+          </div>
+          <div class="es-prose">
+            <p data-reveal>With the research in hand, we rebuilt the backbone: a sitemap people could predict, wireframes to test the shape, and a visual system to match. I owned the information architecture and the front end that would carry it.</p>
+          </div>
+
+          <ol class="es-list">
+            {designContributions.map((c, i) => (
+              <li class="es-list__item" data-reveal>
+                <span class="es-list__num">{String(i + 1).padStart(2, '0')}</span>
+                <div class="es-list__body">
+                  <h3 class="es-list__h">{c.h}</h3>
+                  <p>{c.p}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+
+          <div class="es-navblock" data-reveal>
+            <span class="es-try es-try--ink">Interactive</span>
+            <p class="es-navblock__kicker">Navigation design</p>
+            <h3 class="es-navblock__title">Navigation, before and after</h3>
+            <p class="es-navblock__lede">The old menu leaned on vague verbs, Learn, Care, Engage, that hid where things actually lived. The card sort replaced them with six plain-language categories, and promoted Donate from a buried text link to a button.</p>
+            <div class="es-navdemo" data-es-navdemo>
+              <div class="es-navdemo__tabs" role="tablist" aria-label="Navigation, before and after">
+                <button class="es-navdemo__tab" type="button" role="tab" id="navtab-before" aria-controls="navpanel-before" aria-selected="true" data-navtab="before">Before</button>
+                <button class="es-navdemo__tab" type="button" role="tab" id="navtab-after" aria-controls="navpanel-after" aria-selected="false" data-navtab="after">After</button>
+              </div>
+
+              <div class="es-navdemo__panel" id="navpanel-before" role="tabpanel" aria-labelledby="navtab-before" data-navpanel="before">
+                <div class="es-mock">
+                  <div class="es-mock__chrome"><i></i><i></i><i></i></div>
+                  <div class="es-mock__bar">
+                    <span class="es-mock__brand"></span>
+                    <nav class="es-mock__nav es-mock__nav--flat" aria-label="Old navigation">
+                      {oldNav.map((n) => (
+                        <span class="es-mock__item">
+                          {n.label}
+                          {n.drop && <svg class="es-mock__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>}
+                        </span>
+                      ))}
+                    </nav>
+                  </div>
+                  <div class="es-mock__body">
+                    <div class="es-mock__hero"></div>
+                    <div class="es-mock__text"><span></span><span></span><span></span><span></span><span></span></div>
+                  </div>
+                </div>
+                <p class="es-navdemo__caption">Three vague verbs (<strong>Learn, Care, Engage</strong>) hid the real pages, with Donate and Contact as easy-to-miss text links.</p>
+              </div>
+
+              <div class="es-navdemo__panel" id="navpanel-after" role="tabpanel" aria-labelledby="navtab-after" data-navpanel="after" hidden>
+                <div class="es-mock">
+                  <div class="es-mock__chrome"><i></i><i></i><i></i></div>
+                  <div class="es-mock__bar">
+                    <span class="es-mock__brand"></span>
+                    <nav class="es-mock__nav" aria-label="New navigation">
+                      {newNav.map((n) => (
+                        <span class="es-mock__item es-mock__item--cat">
+                          {n.label}
+                          {n.drop && <svg class="es-mock__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>}
+                        </span>
+                      ))}
+                    </nav>
+                    <div class="es-mock__ctas">
+                      <span class="es-mock__cta es-mock__cta--primary">Donate</span>
+                    </div>
+                  </div>
+                  <div class="es-mock__body">
+                    <div class="es-mock__hero"></div>
+                    <div class="es-mock__text"><span></span><span></span><span></span><span></span><span></span></div>
+                  </div>
+                </div>
+                <p class="es-navdemo__caption">Six <strong>plain-language categories</strong>, and Donate promoted to a button you cannot miss.</p>
+              </div>
+            </div>
+          </div>
+
+          <p class="es-subhead" data-reveal>Sitemap</p>
+          <figure class="es-sitemap" data-reveal>
+            <button class="zoomable" type="button" data-zoom data-zoom-cap="Sitemap" aria-label="Enlarge image: sitemap">
+              <img src={`${IMG}/${sitemap.src}.webp`} alt={sitemap.alt} loading="lazy" decoding="async" />
+            </button>
+            <figcaption class="es-sitemap__cap">The six categories, their child pages, and Contact and Donate as the two standout actions.</figcaption>
+          </figure>
+
+          <p class="es-subhead" data-reveal>Wireframes</p>
+          <div class="es-gallery es-gallery--4col" data-reveal>
+            {wireframeImages.map((im) => (
+              <figure class="es-gallery__fig">
+                <button class="zoomable" type="button" data-zoom data-zoom-cap={im.cap} aria-label={`Enlarge image: ${im.cap}`}>
+                  <img class="es-gallery__img" src={`${IMG}/${im.src}.webp`} alt={im.alt} loading="lazy" decoding="async" />
+                </button>
+                <figcaption class="es-gallery__cap">{im.cap}</figcaption>
+              </figure>
+            ))}
+          </div>
+
+          <p class="es-subhead" data-reveal>Branding</p>
+          <div class="es-gallery es-gallery--2col" data-reveal>
+            {brandingImages.map((im) => (
+              <figure class="es-gallery__fig">
+                <button class="zoomable" type="button" data-zoom data-zoom-cap={im.cap} aria-label={`Enlarge image: ${im.cap}`}>
+                  <img class="es-gallery__img" src={`${IMG}/${im.src}.webp`} alt={im.alt} loading="lazy" decoding="async" />
+                </button>
+                <figcaption class="es-gallery__cap">{im.cap}</figcaption>
+              </figure>
+            ))}
+          </div>
+
+          <p class="es-subhead" data-reveal>Feedback, and one problem we kept chasing</p>
+          <div class="es-prose"><p data-reveal>We showed the design to the client and to peers. The verdict: a clear step up, but the densest pages were still a lot to take in.</p></div>
+          <div class="es-quotes" data-es-quotes>
+            {feedbackQuotes.map((q) => (
+              <figure class="es-quote">
+                <p class="es-quote__text">{q}</p>
+                <figcaption class="es-quote__attr">Client &amp; peer review</figcaption>
+              </figure>
+            ))}
+          </div>
+
+          <p class="es-subhead" data-reveal>Two passes at the fix</p>
+          <div class="es-change-list">
+            <div class="es-change" data-reveal>
+              <div>
+                <p class="es-change__num">01</p>
+                <h3 class="es-change__h">{denseText.attempt.h}</h3>
+                <p class="es-change__p">{denseText.attempt.p}</p>
+                <div class="es-toggle" data-es-toggle>
+                  <span class="es-try es-try--ink">Interactive</span>
+                  <p class="es-toggle__lead">Excel Society has supported the community since 1923.</p>
+                  <div class="es-toggle__reveal" id="es-toggle-reveal" data-es-toggle-reveal>
+                    <div class="es-toggle__reveal-inner">
+                      <p class="es-toggle__more" data-es-toggle-more>
+                        <span class="es-toggle__clause">Across supportive living, programs, and day services, </span>
+                        <span class="es-toggle__clause">the organization works alongside guardians and families </span>
+                        <span class="es-toggle__clause">so people can live fuller, more independent lives, </span>
+                        <span class="es-toggle__clause">exactly the kind of history that used to sit in an unbroken wall of text.</span>
+                      </p>
+                    </div>
+                  </div>
+                  <button class="es-toggle__btn" type="button" data-es-toggle-btn aria-controls="es-toggle-reveal" aria-expanded="false">
+                    <span class="es-toggle__btn-label" data-es-toggle-label>Show more</span>
+                    <svg class="es-toggle__caret" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M3.5 6 L8 10.5 L12.5 6" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                  </button>
+                </div>
+              </div>
+              <figure class="es-change__media">
+                <button class="zoomable" type="button" data-zoom data-zoom-cap="First pass: the toggle" aria-label="Enlarge image: the toggle, in the working design">
+                  <img class="es-change__img" src={`${IMG}/${denseText.attempt.img.src}.webp`} alt={denseText.attempt.img.alt} loading="lazy" decoding="async" />
+                </button>
+                <span class="es-change__cap">The toggle, in the working design.</span>
+              </figure>
+            </div>
+            <div class="es-change" data-reveal>
+              <div>
+                <p class="es-change__num">02</p>
+                <h3 class="es-change__h">{denseText.resolution.h}</h3>
+                <p class="es-change__p">{denseText.resolution.p}</p>
+              </div>
+              <figure class="es-change__media">
+                <button class="zoomable" type="button" data-zoom data-zoom-cap="Second pass: boxed" aria-label="Enlarge image: boxed, iconified, scannable layout">
+                  <img class="es-change__img" src={`${IMG}/${denseText.resolution.img.src}.webp`} alt={denseText.resolution.img.alt} loading="lazy" decoding="async" />
+                </button>
+                <span class="es-change__cap">Boxed, iconified, scannable.</span>
+              </figure>
+            </div>
+          </div>
+        </section>
+
+        <!-- ── CONTENT MODEL ─────────────────────────────────────── -->
+        <section id="model" data-cs-section class="es-model-sec">
+          <div class="cs-opener">
+            <p class="es-kicker" data-reveal>Content model</p>
+            <h2 class="es-block__h" data-reveal>From a sitemap to a data model</h2>
+          </div>
+          <div class="es-prose">
+            <p data-reveal>The research settled what the site should hold; the build had to encode it. We built in Webflow on the MAST framework, and I modelled the content that changes most, services, events, and careers, as CMS collections, so those pages render from structured data instead of hand-maintained markup.</p>
+          </div>
+
+          <ol class="es-list">
+            {modelNotes.map((c, i) => (
+              <li class="es-list__item" data-reveal>
+                <span class="es-list__num">{String(i + 1).padStart(2, '0')}</span>
+                <div class="es-list__body">
+                  <h3 class="es-list__h">{c.h}</h3>
+                  <p>{c.p}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+
+          <!-- Data-model diagram: select a collection to trace how it is filtered. -->
+          <figure class="es-artifact es-model" data-es-model data-reveal aria-label="The three Webflow CMS collections behind the dynamic pages: Services, Events, and Careers, each with the fields it carries and the fields (marked) that drive its filters. Select a collection to read how it is filtered, and why.">
+            <div class="es-art-intro">
+              <span class="es-try es-try--ink">Interactive</span>
+              <p class="es-art-kicker">Webflow CMS · content model</p>
+              <h3 class="es-art-title">Three collections, filtered three ways</h3>
+              <p class="es-art-lede">Each dynamic page reads from a collection: a fixed set of typed fields. A marked field drives a filter or a search. Select a collection to trace why each is modelled the way it is.</p>
+            </div>
+            <div class="es-model__grid">
+              {collections.map((c) => (
+                <button type="button" class:list={['es-model__entity', c.hot && 'es-model__entity--hot']} data-es-model-node={c.id} data-es-model-desc={modelReadouts[c.id]} aria-pressed="false">
+                  <span class="es-model__head">
+                    <span class="es-model__name">{c.name}</span>
+                    <span class="es-model__tag">{c.tag}</span>
+                  </span>
+                  <span class="es-model__cols">
+                    {c.fields.map((f) => (
+                      <span class:list={['es-model__col', f.facet && 'es-model__col--facet']}>
+                        <span class="es-model__field">{f.name}</span>
+                        <span class="es-model__type">{f.type}</span>
+                      </span>
+                    ))}
+                  </span>
+                </button>
+              ))}
+            </div>
+            <figcaption class="es-art-readout" data-es-model-readout aria-live="polite">{modelDefaultReadout}</figcaption>
+          </figure>
+        </section>
+
+        <!-- ── STAFF CMS ─────────────────────────────────────────── -->
+        <section id="cms" data-cs-section class="es-cms-sec">
+          <div class="cs-opener">
+            <p class="es-kicker" data-reveal>Staff CMS</p>
+            <h2 class="es-block__h" data-reveal>The people who run it keep it current</h2>
+          </div>
+          <div class="es-prose">
+            <p data-reveal>Modelling the content as collections is what hands the site back to its staff. Every entry is a form, not a page edit, so adding an event or a job posting takes no developer and no code. That was the brief: a site the team can run after we leave.</p>
+          </div>
+
+          <div class="es-demo" data-reveal>
+            <span class="es-try es-try--ink">Interactive</span>
+            <p class="es-demo__kicker">Webflow CMS</p>
+            <h3 class="es-demo__h">Posting a job, no developer in the loop</h3>
+            <p class="es-demo__lede">This is the shape of adding a job posting in Webflow. Fill the fields and tag it; the card on the careers page, and the filters that sort it, update as you go.</p>
+            <div class="es-cms">
+              <form class="es-cms__editor" data-es-cms aria-label="Job posting editor demo">
+                <p class="es-cms__panel-label">Editor</p>
+                <div class="es-cms__field">
+                  <label class="es-cms__flabel" for="es-cms-title">Job title</label>
+                  <input class="es-cms__input" id="es-cms-title" name="title" type="text" value="Community Support Worker" data-es-bind="title" autocomplete="off" />
+                </div>
+                <div class="es-cms__field">
+                  <label class="es-cms__flabel" for="es-cms-loc">Location</label>
+                  <input class="es-cms__input" id="es-cms-loc" name="loc" type="text" value="Edmonton, AB" data-es-bind="loc" autocomplete="off" />
+                </div>
+                <div class="es-cms__field">
+                  <span class="es-cms__flabel" id="es-cms-cat-label">Category</span>
+                  <div class="es-cms__chips" role="group" aria-labelledby="es-cms-cat-label" data-es-chipgroup="category">
+                    {jobCategories.map((t, i) => (
+                      <button class="es-cms__chip" type="button" data-es-chip aria-pressed={i === 0 ? 'true' : 'false'}>{t}</button>
+                    ))}
+                  </div>
+                </div>
+                <div class="es-cms__field">
+                  <span class="es-cms__flabel" id="es-cms-type-label">Job type</span>
+                  <div class="es-cms__chips" role="group" aria-labelledby="es-cms-type-label" data-es-chipgroup="type">
+                    {jobTypes.map((t, i) => (
+                      <button class="es-cms__chip" type="button" data-es-chip aria-pressed={i === 0 ? 'true' : 'false'}>{t}</button>
+                    ))}
+                  </div>
+                </div>
+              </form>
+              <div class="es-cms__preview">
+                <p class="es-cms__panel-label">Published <span class="es-cms__url">/careers</span></p>
+                <article class="es-cms__card">
+                  <p class="es-cms__tag" data-es-out="category">Direct Care</p>
+                  <h4 class="es-cms__title" data-es-out="title">Community Support Worker</h4>
+                  <p class="es-cms__cardmeta"><span data-es-out="loc">Edmonton, AB</span><span class="es-cms__dot">·</span><span data-es-out="type">Full Time</span></p>
+                  <span class="es-cms__cardcta" aria-hidden="true">Apply Now</span>
+                </article>
+              </div>
+            </div>
+            <p class="es-demo__foot">The category and type tagged here are fields on the Careers collection, the same values the careers page filters on, next.</p>
+          </div>
+
+          <p class="es-subhead" data-reveal>In the editor</p>
+          <figure class="es-sitemap" data-reveal>
+            <button class="zoomable" type="button" data-zoom data-zoom-cap="In the editor" aria-label="Enlarge image: the Webflow CMS editor">
+              <img src={`${IMG}/${cmsShot.src}.webp`} alt={cmsShot.alt} loading="lazy" decoding="async" />
+            </button>
+            <figcaption class="es-sitemap__cap">A real CMS entry: labelled fields a staff member fills in, no code in sight.</figcaption>
+          </figure>
+
+          <div class="es-prose">
+            <p data-reveal>One field does double duty. The image field on every collection is set to require alt text, so a staff-added photo cannot publish without a description. Accessibility is enforced by the model, not left to whoever posts next.</p>
+          </div>
+        </section>
+
+        <!-- ── FILTERING ─────────────────────────────────────────── -->
+        <section id="filtering" data-cs-section class="es-filter-sec">
+          <div class="cs-opener">
+            <p class="es-kicker" data-reveal>Filtering</p>
+            <h2 class="es-block__h" data-reveal>The careers page had to filter itself</h2>
+          </div>
+          <div class="es-prose">
+            <p data-reveal>Services lists; events search by name; careers was the page that needed real filtering, across category, job type, and location at once. Webflow has no native way to facet a Collection List, so this is where the build needed engineering on top of the builder.</p>
+          </div>
+
+          <!-- Live filter playground: filter the real careers postings. -->
+          <figure class="es-artifact es-filter" data-es-filter data-reveal aria-label="A working filter over the eight live careers postings. Choose a category, job type, or location to narrow the list; the result count updates as you filter.">
+            <div class="es-art-intro">
+              <span class="es-try es-try--ink">Interactive</span>
+              <p class="es-art-kicker">Careers · faceted filter</p>
+              <h3 class="es-art-title">Filter the real postings</h3>
+              <p class="es-art-lede">These eight roles are live on the careers page. Narrow them by the same three facets Finsweet drives over the CMS collection.</p>
+            </div>
+            <div class="es-filter__controls" role="group" aria-label="Filter the roles">
+              <div class="es-filter__fields">
+              <div class="es-filter__field">
+                <label class="es-filter__flabel" for="es-filter-cat">Category</label>
+                <select class="es-filter__select" id="es-filter-cat" data-es-filter-facet="category">
+                  <option value="">All categories</option>
+                  {facetCategory.map((v) => <option value={v}>{v}</option>)}
+                </select>
+              </div>
+              <div class="es-filter__field">
+                <label class="es-filter__flabel" for="es-filter-type">Job type</label>
+                <select class="es-filter__select" id="es-filter-type" data-es-filter-facet="type">
+                  <option value="">All types</option>
+                  {facetType.map((v) => <option value={v}>{v}</option>)}
+                </select>
+              </div>
+              <div class="es-filter__field">
+                <label class="es-filter__flabel" for="es-filter-loc">Location</label>
+                <select class="es-filter__select" id="es-filter-loc" data-es-filter-facet="location">
+                  <option value="">All locations</option>
+                  {facetLocation.map((v) => <option value={v}>{v}</option>)}
+                </select>
+              </div>
+              </div>
+              <button type="button" class="es-filter__reset" data-es-filter-reset hidden>Reset</button>
+            </div>
+            <p class="es-filter__count" data-es-filter-count aria-live="polite">Showing all {filterJobs.length} roles</p>
+            <ul class="es-filter__list" data-es-filter-list>
+              {filterJobs.map((j) => (
+                <li class="es-filter__item" data-es-filter-job data-category={j.category} data-type={j.type} data-location={j.location}>
+                  <p class="es-filter__tag">{j.category}</p>
+                  <h4 class="es-filter__jtitle">{j.title}</h4>
+                  <p class="es-filter__meta"><span>{j.location}</span><span class="es-filter__dot" aria-hidden="true">·</span><span>{j.type}</span></p>
+                  <span class="es-filter__cta" aria-hidden="true">Apply Now</span>
+                </li>
+              ))}
+            </ul>
+            <p class="es-filter__empty" data-es-filter-empty hidden>No roles match these filters. <button type="button" class="es-filter__clear" data-es-filter-reset>Clear filters</button></p>
+            <p class="es-filter__foot">Finsweet Attributes drives these same three facets over the Careers collection on the live site; this is that behaviour, rebuilt on the real postings.</p>
+          </figure>
+
+          <p class="es-subhead" data-reveal>Where Webflow pushed back</p>
+          <ol class="es-list">
+            {filterChallenges.map((c, i) => (
+              <li class="es-list__item" data-reveal>
+                <span class="es-list__num">{String(i + 1).padStart(2, '0')}</span>
+                <div class="es-list__body">
+                  <h3 class="es-list__h">{c.h}</h3>
+                  <p>{c.p}</p>
+                  <p class="es-fix"><span class="es-fix__label">Fix:</span>{c.fix}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+
+          <p class="es-subhead" data-reveal>Custom and third-party JavaScript</p>
+          <div class="es-gallery es-gallery--2col" data-reveal>
+            {jsImages.map((im) => (
+              <figure class="es-gallery__fig">
+                <button class="zoomable" type="button" data-zoom data-zoom-cap={im.cap} aria-label={`Enlarge image: ${im.cap}`}>
+                  <img class="es-gallery__img" src={`${IMG}/${im.src}.webp`} alt={im.alt} loading="lazy" decoding="async" />
+                </button>
+                <figcaption class="es-gallery__cap">{im.cap}</figcaption>
+              </figure>
+            ))}
+          </div>
+        </section>
+
+        <!-- ── ACCESSIBILITY ─────────────────────────────────────── -->
+        <section id="accessibility" data-cs-section class="es-access">
+          <div class="cs-opener">
+            <p class="es-kicker" data-reveal>Accessibility</p>
+            <h2 class="es-block__h" data-reveal>Holding WCAG inside a visual builder</h2>
+          </div>
+          <div class="es-prose">
+            <p data-reveal>Webflow makes it easy to ship a pile of unlabelled divs. Keeping this site accessible, and keeping it that way after we left, came down to four habits, not a checklist run at the end.</p>
+          </div>
+
+          <ol class="es-list">
+            {a11yPractices.map((c, i) => (
+              <li class="es-list__item" data-reveal>
+                <span class="es-list__num">{String(i + 1).padStart(2, '0')}</span>
+                <div class="es-list__body">
+                  <h3 class="es-list__h">{c.h}</h3>
+                  <p>{c.p}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+
+          <p class="es-access__note" data-reveal>No automated checker substitutes for a person tabbing through the page. The audit panel backed up the manual passes; it did not replace them.</p>
+        </section>
+
+        <!-- ── OUTCOME ───────────────────────────────────────────── -->
+        <section id="outcome" data-cs-section class="es-outcome">
+          <div class="cs-opener">
+            <p class="es-kicker" data-reveal>Outcome</p>
+            <h2 class="es-block__h" data-reveal>A shipped redesign, and what I learned</h2>
+          </div>
+          <div class="es-prose">
+            <p data-reveal>The redesign shipped on Webflow: staff post their own events, the pages hold up across devices, and the structure mirrors how people actually look for help. The final design is below.</p>
+          </div>
+
+          <figure class="es-figma" data-reveal>
+            <div class="es-figma__frame">
+              <iframe class="es-figma__embed" title="Excel Society redesign, final Figma prototype" src={figmaEmbed} loading="lazy" allowfullscreen></iframe>
+            </div>
+            <figcaption class="es-figma__cap">Final Figma file. <a href={links[1].href} target="_blank" rel="noopener noreferrer">Open in Figma</a> if the embed does not load.</figcaption>
+          </figure>
+
+          <p class="es-subhead" data-reveal>Reflection</p>
+          <ol class="es-list">
+            {reflection.map((c, i) => (
+              <li class="es-list__item" data-reveal>
+                <span class="es-list__num">{String(i + 1).padStart(2, '0')}</span>
+                <div class="es-list__body">
+                  <h3 class="es-list__h">{c.h}</h3>
+                  <p>{c.p}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+      </div>
+    </div>
+
+  </article>
+</CaseStudyLayout>
+
+<style>
+  /* ── Core variables ─────────────────────────────────────────── */
+  .es {
+    --es-navy: var(--accent);
+    --es-paper: var(--accent-ink);
+    --es-accent: var(--accent-ink);
+  }
+
+  /* ── Hero: a lit navy field, textured with the org's own vocabulary ── */
+  .es-hero {
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
+    background:
+      radial-gradient(120% 100% at 84% 14%, color-mix(in oklab, var(--es-navy) 80%, white), transparent 54%),
+      var(--es-navy);
+    color: var(--es-paper);
+    padding: var(--gutter);
+    min-height: var(--cs-hero-min);
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: clamp(1.5rem, 4vh, 2.75rem);
+  }
+  .es-hero::before {
+    content: '';
+    position: absolute;
+    inset: calc(var(--gutter) - var(--cs-frame-gap));
+    z-index: 0;
+    pointer-events: none;
+    border: 1.5px solid color-mix(in oklab, var(--es-paper) 28%, transparent);
+    border-radius: 2px;
+    animation: cs-frame-in 760ms var(--ease-out-quart) 120ms both;
+  }
+
+  /* X-weave field: two families of fine diagonal threads cross into a woven
+     lattice, brighter where they meet, so the hero reads as the brand's X and as
+     community woven together. Diagonal + sagging + irregular, so it never reads
+     as a grid. Tonal (paper on navy), edge-masked so it dissolves at the frame. */
+  .es-hero__texture {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+    opacity: 0.5;
+    -webkit-mask-image: radial-gradient(135% 130% at 50% 42%, #000 0%, #000 70%, transparent 100%);
+    mask-image: radial-gradient(135% 130% at 50% 42%, #000 0%, #000 70%, transparent 100%);
+  }
+  .es-texture__svg { width: 100%; height: 100%; display: block; }
+  .es-weave__threads path { fill: none; stroke: color-mix(in oklab, var(--es-paper) 20%, transparent); stroke-width: 1.1; stroke-linecap: round; opacity: var(--o, 0.6); }
+  .es-weave__knot { fill: color-mix(in oklab, var(--es-paper) 72%, transparent); opacity: var(--o, 0.4); }
+  .es-weave__halo { fill: color-mix(in oklab, var(--es-paper) 30%, transparent); opacity: calc(var(--o, 0.4) * 0.45); }
+
+  .es-hero__bar,
+  .es-hero__foot {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-md);
+    font-family: var(--font-body);
+    font-size: var(--text-label);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-label);
+    font-weight: var(--weight-label);
+    color: color-mix(in oklab, var(--es-paper) 66%, transparent);
+  }
+  .es-hero__bar { align-items: baseline; }
+  .es-hero__foot { align-items: flex-end; }
+  .es-hero__folio,
+  .es-hero__tag { margin: 0; flex: none; font-variant-numeric: tabular-nums; }
+  .es-hero__eyebrow { margin: 0; color: color-mix(in oklab, var(--es-paper) 80%, transparent); }
+
+  .es-hero__scroll {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6em;
+  }
+  .es-hero__scroll-line {
+    width: clamp(1.5rem, 5vw, 3.5rem);
+    height: 1px;
+    background: color-mix(in oklab, var(--es-paper) 38%, transparent);
+  }
+
+  .es-hero__main {
+    position: relative;
+    z-index: 2;
+    align-self: end;
+    width: min(100%, 46rem);
+  }
+  .es-hero__title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(3.25rem, 11vw, 9rem);
+    line-height: 0.88;
+    letter-spacing: -0.028em;
+    font-variation-settings: 'wght' 520;
+    color: var(--es-paper);
+    text-wrap: balance;
+  }
+  .es-hero__title-inner { display: inline; }
+  .es-hero__title :global(.char) { display: inline-block; }
+  .es-hero__title :global(.char__inner) {
+    display: inline-block;
+    will-change: transform, opacity;
+    transform-origin: 50% 100%;
+  }
+  .es-hero__title :global(.word) { display: inline-block; white-space: nowrap; }
+  .es-hero__lead {
+    margin: clamp(1.25rem, 3vh, 2.25rem) 0 0;
+    max-width: 34ch;
+    font-family: var(--font-body);
+    font-size: var(--text-lead);
+    line-height: var(--leading-lead);
+    font-weight: 300;
+    font-variation-settings: var(--axis-lead);
+    letter-spacing: var(--tracking-lead);
+    color: color-mix(in oklab, var(--es-paper) 90%, transparent);
+  }
+
+  .es-hero__art {
+    position: absolute;
+    z-index: 1;
+    top: 50%;
+    right: clamp(1rem, 3vw, 2.5rem);
+    transform: translateY(-50%);
+    width: clamp(22rem, 44vw, 44rem);
+    pointer-events: none;
+  }
+  .es-rwd {
+    position: relative;
+    padding-bottom: clamp(1.5rem, 4vw, 3rem);
+    padding-left: clamp(1.5rem, 4vw, 3rem);
+  }
+  .es-rwd__desk {
+    background: var(--es-paper);
+    border-radius: 12px;
+    padding: clamp(0.5rem, 1vw, 0.85rem);
+    box-shadow: 0 clamp(1.5rem, 4vw, 3.5rem) clamp(3rem, 8vw, 6rem) oklch(20% 0.05 256 / 0.45);
+  }
+  .es-rwd__chrome {
+    display: flex;
+    gap: 0.45rem;
+    padding: 0.2rem 0.35rem 0.7rem;
+  }
+  .es-rwd__chrome i {
+    width: clamp(0.5rem, 1.1vw, 0.8rem);
+    height: clamp(0.5rem, 1.1vw, 0.8rem);
+    border-radius: 50%;
+    background: color-mix(in oklab, var(--es-navy) 24%, transparent);
+  }
+  .es-rwd__view {
+    display: grid;
+    gap: clamp(0.5rem, 1.2vw, 0.9rem);
+    padding: clamp(0.6rem, 1.4vw, 1.1rem);
+    border-radius: 8px;
+    background: color-mix(in oklab, var(--es-navy) 5%, var(--es-paper));
+  }
+  .es-rwd__view--sm { gap: 0.4rem; padding: 0.5rem; }
+  .es-rwd__nav { display: flex; align-items: center; gap: 0.5rem; }
+  .es-rwd__brand {
+    width: clamp(1.7rem, 3.5vw, 2.6rem);
+    height: clamp(0.55rem, 1.1vw, 0.85rem);
+    margin-right: auto;
+    border-radius: 3px;
+    background: var(--es-navy);
+  }
+  .es-rwd__nav i {
+    width: clamp(1rem, 2vw, 1.5rem);
+    height: clamp(0.4rem, 0.8vw, 0.6rem);
+    border-radius: 3px;
+    background: color-mix(in oklab, var(--es-navy) 32%, transparent);
+  }
+  .es-rwd__burger {
+    width: 0.9rem;
+    height: 0.6rem;
+    border-radius: 2px;
+    background: var(--es-navy);
+  }
+  .es-rwd__banner {
+    height: clamp(2.5rem, 7vw, 5rem);
+    border-radius: 6px;
+    background: color-mix(in oklab, var(--es-navy) 16%, transparent);
+  }
+  .es-rwd__cols {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: clamp(0.4rem, 1vw, 0.75rem);
+  }
+  .es-rwd__cols--two { grid-template-columns: repeat(2, 1fr); }
+  .es-rwd__cols--stack { grid-template-columns: 1fr; }
+  .es-rwd__cols span {
+    height: clamp(2rem, 5vw, 3.5rem);
+    border-radius: 4px;
+    background: color-mix(in oklab, var(--es-navy) 9%, transparent);
+    border: 1px solid color-mix(in oklab, var(--es-navy) 14%, transparent);
+  }
+  .es-rwd__phone {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 26%;
+    background: var(--es-paper);
+    border-radius: 14px;
+    padding: 0.4rem;
+    border: 1px solid color-mix(in oklab, var(--es-navy) 14%, transparent);
+    box-shadow: 0 clamp(1rem, 3vw, 2.5rem) clamp(2rem, 5vw, 4rem) oklch(20% 0.05 256 / 0.4);
+  }
+
+  @media (max-width: 860px) {
+    .es-hero { grid-template-rows: auto auto minmax(0, 1fr) auto; }
+    .es-hero__main { width: 100%; }
+    .es-hero__art {
+      position: relative;
+      top: auto; right: auto; transform: none;
+      width: min(100%, 30rem);
+      margin: 0 auto;
+      align-self: center;
+    }
+  }
+
+
+  /* ── Shared section spacing ─────────────────────────────────── */
+  .es-block,
+  .es-research,
+  .es-design,
+  .es-feedback,
+  .es-build,
+  .es-model-sec,
+  .es-cms-sec,
+  .es-filter-sec,
+  .es-access,
+  .es-outcome {
+    margin-top: var(--cs-gap-section);
+  }
+  /* First body section sits close under the section nav, not a full gap. */
+  .es-problem {
+    margin-top: var(--cs-gap-intro);
+  }
+
+  /* ── Shared kicker ──────────────────────────────────────────── */
+  .es-kicker {
+    margin: 0 0 var(--cs-gap-label);
+    font-family: var(--font-body);
+    font-size: var(--text-label);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-label);
+    font-weight: var(--weight-label);
+    color: var(--color-muted);
+  }
+
+  /* ── Shared headline ────────────────────────────────────────── */
+  .es-block__h {
+    margin: 0 0 var(--cs-gap-heading);
+    max-width: 24ch;
+    font-family: var(--font-display);
+    font-size: var(--text-headline);
+    line-height: var(--leading-headline);
+    letter-spacing: var(--tracking-headline);
+    font-variation-settings: 'wght' 440;
+    color: var(--color-fg);
+  }
+
+  /* ── Prose block ────────────────────────────────────────────── */
+  .es-prose {
+    display: grid;
+    gap: 1.25em;
+    max-width: 80ch;
+  }
+  .es-prose p {
+    margin: 0;
+    font-size: var(--text-read);
+    line-height: var(--leading-body);
+    letter-spacing: -0.01em;
+    color: var(--color-fg-lifted);
+  }
+
+  /* ── Subsection marker ──────────────────────────────────────── */
+  /* Label plus a trailing hairline that runs to the right margin, the same
+     hairline the numbered lists use, so each sub-topic reads as a delimited
+     block. Full ink at weight 500; the rule carries most of the presence so the
+     type stays calm. No accent (that stays on lists, quotes, figures). flex-wrap
+     lets the rule drop below a long wrapped label instead of floating at its
+     vertical centre. */
+  .es-subhead {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.9em;
+    margin: var(--cs-gap-subhead) 0 var(--cs-gap-label);
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    line-height: 1.3;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    font-weight: 500;
+    color: var(--color-fg);
+  }
+  .es-subhead::after {
+    content: '';
+    flex: 1 1 3rem;
+    min-width: 2.5rem;
+    height: 1px;
+    background: var(--color-hairline);
+  }
+
+  /* ── Problem: challenge list ────────────────────────────────── */
+  .es-challenges {
+    list-style: none;
+    margin: var(--cs-gap-block) 0 0;
+    padding: 0;
+    display: grid;
+    gap: 0;
+  }
+  .es-challenges__item {
+    display: grid;
+    grid-template-columns: clamp(3rem, 8vw, 6rem) 1fr;
+    gap: clamp(1rem, 3vw, 2.5rem);
+    align-items: start;
+    border-top: 1px solid var(--color-hairline);
+    padding-top: var(--cs-pad-block);
+    padding-bottom: var(--cs-pad-block);
+  }
+  .es-challenges__item:first-child { border-top: 0; padding-top: 0; }
+  .es-challenges__item:last-child { padding-bottom: 0; }
+  .es-challenges__num {
+    font-family: var(--font-body);
+    font-size: clamp(1.5rem, 3.5vw, 2.5rem);
+    font-weight: 500;
+    color: color-mix(in oklab, var(--accent) 55%, var(--color-muted));
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+  .es-challenges__h {
+    margin: 0 0 0.5em;
+    font-size: var(--text-lg);
+    line-height: 1.15;
+    font-variation-settings: 'wght' 500;
+    color: var(--color-fg);
+    text-wrap: balance;
+  }
+  .es-challenges__body p {
+    margin: 0;
+    max-width: 80ch;
+    font-size: var(--text-md);
+    line-height: var(--leading-body);
+    color: var(--color-fg-lifted);
+  }
+
+  /* ── Image galleries ────────────────────────────────────────── */
+  .es-gallery { margin-top: var(--cs-gap-block); }
+
+  .es-gallery--2col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: clamp(0.75rem, 2vw, 1.25rem);
+    align-items: start;
+  }
+  .es-gallery--3col {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: clamp(0.75rem, 2vw, 1.25rem);
+    align-items: start;
+  }
+  .es-gallery--4col {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: clamp(0.5rem, 1.5vw, 0.875rem);
+    align-items: start;
+  }
+
+  @media (max-width: 920px) {
+    .es-gallery--4col { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 780px) {
+    .es-gallery--3col { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 560px) {
+    .es-gallery--2col,
+    .es-gallery--3col,
+    .es-gallery--4col { grid-template-columns: 1fr; }
+  }
+
+  .es-gallery__fig { margin: 0; }
+  .es-gallery__img {
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: 8px;
+    border: 1px solid var(--color-hairline);
+    background: var(--color-bg-sunken);
+  }
+  .es-gallery__cap {
+    margin: 0.55rem 0 0;
+    font-family: var(--font-body);
+    font-size: var(--text-xs);
+    letter-spacing: 0.04em;
+    color: var(--color-muted);
+    line-height: 1.4;
+  }
+
+  /* ── Sitemap: full-width figure ─────────────────────────────── */
+  .es-sitemap {
+    margin: 0;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--color-hairline);
+    background: var(--color-bg-sunken);
+  }
+  .es-sitemap img {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+  .es-sitemap__cap {
+    padding: 0.75rem 1rem;
+    font-family: var(--font-body);
+    font-size: var(--text-xs);
+    letter-spacing: 0.04em;
+    color: var(--color-muted);
+    border-top: 1px solid var(--color-hairline);
+    line-height: 1.4;
+  }
+
+  /* ── Research: quote grid ───────────────────────────────────── */
+  .es-quotes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+    gap: clamp(0.75rem, 2vw, 1.25rem);
+    margin-top: var(--cs-gap-block);
+  }
+  .es-quote {
+    margin: 0;
+    padding: clamp(1.25rem, 3vw, 1.75rem);
+    border: 1px solid var(--color-hairline);
+    border-top: 2.5px solid var(--accent);
+    border-radius: 8px;
+    background: var(--color-bg);
+    display: grid;
+    gap: 0.75rem;
+    align-content: start;
+  }
+  .es-quote__text {
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: var(--text-md);
+    line-height: var(--leading-body);
+    font-variation-settings: 'wght' 400;
+    color: var(--color-fg);
+  }
+  .es-quote__text::before { content: '\201C'; }
+  .es-quote__text::after  { content: '\201D'; }
+  .es-quote__attr {
+    font-family: var(--font-body);
+    font-size: var(--text-label);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-label);
+    color: var(--color-muted);
+    font-style: normal;
+  }
+
+  /* ── Numbered list (decisions / build process / reflection) ─── */
+  .es-list {
+    list-style: none;
+    margin: var(--cs-gap-block) 0 0;
+    padding: 0;
+    display: grid;
+    gap: clamp(2rem, 5vw, 3.5rem);
+  }
+  .es-list__item {
+    display: grid;
+    grid-template-columns: clamp(3rem, 8vw, 6rem) 1fr;
+    gap: clamp(1rem, 3vw, 2.5rem);
+    align-items: start;
+    border-top: 1px solid var(--color-hairline);
+    padding-top: var(--cs-pad-block);
+  }
+  .es-list__item:first-child { border-top: 0; padding-top: 0; }
+  .es-list__num {
+    font-family: var(--font-body);
+    font-size: clamp(1.5rem, 3.5vw, 2.5rem);
+    font-weight: 500;
+    color: var(--accent-strong);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+  .es-list__h {
+    margin: 0 0 0.6em;
+    font-size: var(--text-lg);
+    line-height: 1.15;
+    font-variation-settings: 'wght' 500;
+    color: var(--color-fg);
+    text-wrap: balance;
+  }
+  .es-list__body p {
+    margin: 0;
+    max-width: 80ch;
+    font-size: var(--text-md);
+    line-height: var(--leading-body);
+    color: var(--color-fg-lifted);
+  }
+
+  /* ── Navigation demo ────────────────────────────────────────── */
+  /* The whole block is the navy "interactive" panel (colour set with the
+     other demos near the end of this stylesheet); the chip, heading, and
+     lede ride on the navy above the light browser mock. */
+  .es-navblock {
+    margin-top: var(--cs-gap-sub);
+    padding: var(--cs-pad-panel);
+  }
+  .es-navblock__lede {
+    margin: 0 0 clamp(1.5rem, 3.5vw, 2.5rem);
+    max-width: 72ch;
+    font-size: var(--text-md);
+    line-height: var(--leading-body);
+    color: color-mix(in oklab, var(--accent-ink) 86%, transparent);
+  }
+  .es-navdemo__tabs {
+    display: flex;
+    gap: 0;
+    border-bottom: 1px solid var(--color-hairline);
+    margin-bottom: clamp(1.25rem, 3vw, 2rem);
+  }
+  .es-navdemo__tab {
+    padding: 0.55em 1.1em;
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--color-muted);
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    transition:
+      color 200ms var(--ease-out-quart),
+      border-color 200ms var(--ease-out-quart),
+      background-color 200ms var(--ease-out-quart),
+      transform 280ms var(--ease-out-expo);
+  }
+  .es-navdemo__tab[aria-selected='true'] {
+    color: var(--accent-strong);
+    border-bottom-color: var(--accent);
+  }
+  .es-navdemo__tab:hover { color: var(--color-fg); }
+  .es-navdemo__tab:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+  .es-navdemo__panel[hidden] { display: none; }
+  .es-navdemo__caption {
+    margin: clamp(0.75rem, 2vw, 1rem) 0 0;
+    font-size: var(--text-sm);
+    line-height: var(--leading-body);
+    color: var(--color-fg-lifted);
+  }
+  .es-navdemo__caption strong { color: var(--color-fg); }
+
+  /* Browser chrome mockup */
+  .es-mock {
+    border: 1.5px solid color-mix(in oklab, var(--accent) 26%, var(--color-hairline));
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--color-bg);
+  }
+  .es-mock__chrome {
+    display: flex;
+    gap: 0.4rem;
+    padding: 0.55rem 0.7rem;
+    background: var(--color-bg-sunken);
+    border-bottom: 1px solid var(--color-hairline);
+  }
+  .es-mock__chrome i {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--color-hairline);
+  }
+  .es-mock__bar {
+    display: flex;
+    align-items: center;
+    gap: clamp(0.75rem, 2vw, 1.25rem);
+    padding: clamp(0.65rem, 1.5vw, 0.9rem) clamp(1rem, 2.5vw, 1.5rem);
+    border-bottom: 1px solid var(--color-hairline);
+    flex-wrap: wrap;
+  }
+  .es-mock__brand {
+    width: clamp(3.5rem, 7vw, 5rem);
+    height: 0.8rem;
+    border-radius: 3px;
+    background: var(--accent);
+    flex: none;
+    opacity: 0.85;
+  }
+  .es-mock__nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.15rem;
+    flex: 1;
+    min-width: 0;
+  }
+  .es-mock__item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25em;
+    padding: 0.3em 0.6em;
+    font-size: var(--text-sm);
+    border-radius: 4px;
+    white-space: nowrap;
+    color: var(--color-fg-lifted);
+  }
+  .es-mock__nav--flat .es-mock__item {
+    color: var(--color-muted);
+    font-size: 0.8rem;
+  }
+  .es-mock__item--cat {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25em;
+    color: var(--color-fg);
+    font-variation-settings: 'wght' 560;
+    font-size: 0.825rem;
+  }
+  .es-mock__chev {
+    width: 0.55em;
+    height: 0.55em;
+    color: var(--color-muted);
+    flex: none;
+  }
+  .es-mock__ctas {
+    display: flex;
+    gap: 0.4rem;
+    flex: none;
+    margin-left: auto;
+  }
+  .es-mock__cta {
+    padding: 0.3em 0.7em;
+    font-size: 0.8rem;
+    font-variation-settings: 'wght' 540;
+    border-radius: 4px;
+    color: var(--color-fg);
+    border: 1px solid var(--color-hairline);
+  }
+  .es-mock__cta--primary {
+    color: var(--es-paper);
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .es-mock__body {
+    padding: clamp(0.75rem, 2vw, 1.25rem) clamp(1rem, 2.5vw, 1.5rem);
+    display: grid;
+    gap: clamp(0.5rem, 1.5vw, 0.85rem);
+  }
+  .es-mock__hero {
+    height: clamp(2.5rem, 7vw, 4rem);
+    border-radius: 6px;
+    background: color-mix(in oklab, var(--accent) 10%, var(--color-bg-sunken));
+  }
+  .es-mock__text { display: grid; gap: 0.4rem; }
+  .es-mock__text span {
+    height: 0.6rem;
+    border-radius: 3px;
+    background: var(--color-hairline);
+  }
+  .es-mock__text span:nth-child(1) { width: 78%; }
+  .es-mock__text span:nth-child(2) { width: 92%; }
+  .es-mock__text span:nth-child(3) { width: 64%; }
+  .es-mock__text span:nth-child(4) { width: 85%; }
+  .es-mock__text span:nth-child(5) { width: 50%; }
+
+  /* ── Feedback: design change iterations ─────────────────────── */
+  .es-change-list {
+    margin-top: var(--cs-gap-sub);
+    display: grid;
+    gap: clamp(3rem, 7vw, 5rem);
+  }
+  .es-change {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: clamp(1.5rem, 4vw, 3rem);
+    align-items: start;
+    padding-top: var(--cs-pad-rule);
+    border-top: 1px solid var(--color-hairline);
+  }
+  .es-change:first-child { border-top: 0; padding-top: 0; }
+  @media (max-width: 720px) {
+    .es-change { grid-template-columns: 1fr; }
+  }
+  .es-change__num {
+    margin: 0 0 0.75rem;
+    font-family: var(--font-body);
+    font-size: clamp(1.25rem, 3vw, 2rem);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: color-mix(in oklab, var(--accent) 55%, var(--color-muted));
+    line-height: 1;
+  }
+  .es-change__h {
+    margin: 0 0 1rem;
+    font-size: var(--text-lg);
+    line-height: 1.15;
+    font-variation-settings: 'wght' 500;
+    color: var(--color-fg);
+    text-wrap: balance;
+  }
+  .es-change__p {
+    margin: 0;
+    font-size: var(--text-md);
+    line-height: var(--leading-body);
+    color: var(--color-fg-lifted);
+    max-width: 52ch;
+  }
+  .es-change__p + .es-change__p { margin-top: 1em; }
+  .es-change__media {
+    margin: 0;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--color-hairline);
+    background: var(--color-bg-sunken);
+  }
+  .es-change__img {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+  .es-change__cap {
+    display: block;
+    padding: 0.65rem 0.875rem;
+    font-family: var(--font-body);
+    font-size: var(--text-xs);
+    letter-spacing: 0.04em;
+    color: var(--color-muted);
+    border-top: 1px solid var(--color-hairline);
+    line-height: 1.4;
+  }
+
+  /* ── CMS demo: inset navy panel (shares the demo-panel standard) ─ */
+  .es-demo {
+    background: var(--es-navy);
+    color: var(--es-paper);
+    margin-top: var(--cs-gap-sub);
+    padding: var(--cs-pad-panel);
+    border-radius: var(--radius-section, 1rem);
+  }
+  .es-demo__kicker {
+    margin: 0 0 0.75rem;
+    font-family: var(--font-body);
+    font-size: var(--text-label);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-label);
+    font-weight: var(--weight-label);
+    color: color-mix(in oklab, var(--es-paper) 60%, transparent);
+  }
+  .es-demo__h {
+    margin: 0 0 1rem;
+    font-family: var(--font-display);
+    font-size: clamp(1.5rem, 3.5vw, 2.25rem);
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    font-variation-settings: 'wght' 480;
+    color: var(--es-paper);
+  }
+  .es-demo__lede {
+    margin: 0 0 clamp(1.5rem, 3vw, 2.25rem);
+    max-width: 56ch;
+    font-size: var(--text-md);
+    line-height: var(--leading-body);
+    color: color-mix(in oklab, var(--es-paper) 86%, transparent);
+  }
+  .es-cms {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: clamp(1.25rem, 3vw, 2.5rem);
+    align-items: start;
+    margin-top: var(--cs-gap-block);
+  }
+  @media (max-width: 720px) {
+    .es-cms { grid-template-columns: 1fr; }
+  }
+  .es-cms__editor {
+    display: grid;
+    gap: clamp(1rem, 2.5vw, 1.5rem);
+    padding: clamp(1.25rem, 3vw, 2rem);
+    background: var(--color-bg);
+    border: 1px solid var(--color-hairline);
+    border-radius: 10px;
+  }
+  /* Editor panel reads on the brand paper ground (matching the card-sort board):
+     interior labels drop to the warm brand grey, not a navy-tinted grey. */
+  .es-cms__editor .es-cms__panel-label {
+    color: var(--color-muted);
+  }
+  .es-cms__editor .es-cms__flabel {
+    color: var(--color-muted);
+  }
+  .es-cms__panel-label {
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: var(--text-label);
+    letter-spacing: var(--tracking-label);
+    font-weight: var(--weight-label);
+    text-transform: uppercase;
+    color: color-mix(in oklab, var(--es-paper) 60%, transparent);
+  }
+  .es-cms__field { display: grid; gap: 0.45rem; }
+  .es-cms__row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: clamp(0.75rem, 2vw, 1.25rem);
+  }
+  @media (max-width: 420px) {
+    .es-cms__row { grid-template-columns: 1fr; }
+  }
+  .es-cms__flabel {
+    font-family: var(--font-body);
+    font-size: var(--text-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: color-mix(in oklab, var(--es-paper) 72%, transparent);
+  }
+  .es-cms__input {
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    min-height: 44px;
+    width: 100%;
+    padding: 0.55em 0.8em;
+    color: var(--color-fg);
+    background: color-mix(in oklab, var(--es-navy) 4%, transparent);
+    border: 1px solid color-mix(in oklab, var(--es-navy) 28%, transparent);
+    border-radius: 6px;
+  }
+  .es-cms__chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .es-cms__chip {
+    min-height: 44px;
+    padding: 0.55em 1.1em;
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--color-fg);
+    background: transparent;
+    border: 1px solid color-mix(in oklab, var(--es-navy) 28%, transparent);
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+    transition:
+      background-color 200ms var(--ease-out-quart),
+      color 200ms var(--ease-out-quart),
+      transform 280ms var(--ease-out-expo),
+      border-color 200ms var(--ease-out-quart);
+  }
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .es-cms__chip:hover { transform: translateY(-2px); }
+    .es-cms__chip:active { transform: translateY(0); transition-duration: 90ms; }
+  }
+  .es-cms__chip[aria-pressed='true'] {
+    color: var(--es-paper);
+    background: var(--es-navy);
+    border-color: var(--es-navy);
+  }
+  .es-cms__input:focus-visible,
+  .es-cms__chip:focus-visible {
+    outline: 2px solid var(--es-navy);
+    outline-offset: 3px;
+  }
+  .es-cms__preview { display: grid; gap: 0.85rem; align-content: start; }
+  .es-cms__preview .es-cms__panel-label {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5em;
+    align-items: baseline;
+    color: color-mix(in oklab, var(--es-paper) 70%, transparent);
+  }
+  .es-cms__url {
+    font-size: 0.95em;
+    text-transform: none;
+    letter-spacing: 0.02em;
+    color: color-mix(in oklab, var(--es-paper) 50%, transparent);
+  }
+  .es-cms__card {
+    display: grid;
+    gap: 0.6rem;
+    padding: clamp(1.25rem, 3vw, 1.75rem);
+    background: var(--color-bg);
+    border-radius: 10px;
+    box-shadow: 0 1rem 3rem oklch(20% 0.006 80 / 0.22);
+  }
+  .es-cms__tag {
+    margin: 0;
+    justify-self: start;
+    padding: 0.4em 0.85em;
+    font-family: var(--font-body);
+    font-size: var(--text-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--es-paper);
+    background: var(--es-navy);
+    border-radius: var(--radius-pill);
+  }
+  .es-cms__title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(1.5rem, 3vw, 2rem);
+    line-height: 1.1;
+    font-variation-settings: 'wght' 560;
+    color: var(--color-fg);
+    overflow-wrap: anywhere;
+  }
+  .es-cms__cardmeta {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--color-fg);
+  }
+  .es-cms__dot { margin: 0 0.15em; }
+  .es-cms__cardcta {
+    justify-self: start;
+    margin-top: 0.25rem;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--es-navy);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: 1.5px;
+  }
+  .es-demo__foot {
+    margin: var(--cs-gap-stack) 0 0;
+    max-width: 80ch;
+    font-size: var(--text-sm);
+    line-height: var(--leading-body);
+    color: color-mix(in oklab, var(--es-paper) 72%, transparent);
+  }
+
+  /* Subhead inside the dark demo panel resets to paper tone */
+  .es-demo ~ .es-subhead,
+  .es-artifact ~ .es-subhead {
+    color: var(--color-muted);
+    border-top-color: var(--color-hairline);
+  }
+
+  /* ── Technical artifacts: data-model diagram + live filter ──────
+     The two new interactives share the navy-panel register the .es-demo
+     panels use: a navy ground (--es-navy) carrying paper cards (--color-bg)
+     and navy-bordered controls, with cream (--es-paper) chrome. They sit in
+     the technical back half (content model · filtering) and read as the
+     "engine room" against the warm paper sections. */
+  .es-artifact {
+    /* These panels are <figure>s; zero the UA default margin-inline: 40px so
+       they span the full content width like the .es-demo panels, not inset. */
+    margin: var(--cs-gap-sub) 0 0;
+    padding: var(--cs-pad-panel);
+    background: var(--es-navy);
+    color: var(--es-paper);
+    border-radius: var(--radius-section, 1rem);
+  }
+  .es-art-intro { margin: 0 0 clamp(1.5rem, 3.5vw, 2.25rem); }
+  .es-art-kicker {
+    margin: 0 0 0.75rem;
+    font-family: var(--font-body);
+    font-size: var(--text-label);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-label);
+    font-weight: var(--weight-label);
+    color: color-mix(in oklab, var(--es-paper) 60%, transparent);
+  }
+  .es-art-title {
+    margin: 0 0 1rem;
+    font-family: var(--font-display);
+    font-size: clamp(1.5rem, 3.5vw, 2.25rem);
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    font-variation-settings: 'wght' 480;
+    color: var(--es-paper);
+  }
+  .es-art-lede {
+    margin: 0;
+    max-width: 56ch;
+    font-size: var(--text-md);
+    line-height: var(--leading-body);
+    color: color-mix(in oklab, var(--es-paper) 86%, transparent);
+  }
+  /* The aria-live readout: a mono caption that updates as a collection is
+     selected. Matches the dashed-rule readout idiom from the Tomo diagrams. */
+  .es-art-readout {
+    margin: var(--cs-gap-tight) 0 0;
+    padding-top: clamp(0.85rem, 2vw, 1.1rem);
+    border-top: 1px dashed color-mix(in oklab, var(--es-paper) 22%, transparent);
+    font-family: var(--font-body);
+    font-size: var(--text-xs);
+    line-height: 1.6;
+    letter-spacing: 0.01em;
+    color: color-mix(in oklab, var(--es-paper) 90%, transparent);
+    min-height: 3.2em;
+  }
+
+  /* ── Data-model diagram (Content model) ─────────────────────── */
+  .es-model__grid {
+    display: grid;
+    gap: clamp(0.85rem, 2.2vw, 1.25rem);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    align-items: start;
+  }
+  /* Each collection is a selectable paper card lifted off the navy. */
+  .es-model__entity {
+    display: grid;
+    gap: 0.85rem;
+    align-content: start;
+    text-align: left;
+    padding: clamp(1.1rem, 2.5vw, 1.4rem);
+    font: inherit;
+    color: var(--color-fg);
+    background: var(--color-bg);
+    border: 1px solid var(--color-hairline);
+    border-radius: 10px;
+    -webkit-appearance: none;
+    appearance: none;
+    cursor: pointer;
+    transition:
+      border-color 220ms var(--ease-out-quart),
+      box-shadow 220ms var(--ease-out-quart),
+      opacity 220ms var(--ease-out-quart),
+      transform 280ms var(--ease-out-expo);
+  }
+  /* Careers is the hot collection (the one that needed real filtering). */
+  .es-model__entity--hot {
+    border-color: color-mix(in oklab, var(--es-navy) 55%, var(--color-hairline));
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--es-navy) 28%, transparent);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .es-model__entity:hover { border-color: color-mix(in oklab, var(--es-navy) 55%, var(--color-hairline)); }
+  }
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .es-model__entity:hover { transform: translateY(-2px); }
+  }
+  .es-model__entity:focus-visible { outline: 2px solid var(--es-paper); outline-offset: 3px; }
+  .es-model__entity[aria-pressed='true'] {
+    border-color: var(--es-navy);
+    box-shadow: 0 0 0 2px var(--es-navy), 0 14px 38px oklch(20% 0.02 255 / 0.35);
+  }
+  .es-model[data-active] .es-model__entity:not([aria-pressed='true']) { opacity: 0.55; }
+  .es-model__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.4em 0.6em;
+    padding-bottom: 0.7rem;
+    border-bottom: 1px solid var(--color-hairline);
+  }
+  .es-model__name {
+    font-family: var(--font-display);
+    font-size: var(--text-md);
+    font-variation-settings: 'wght' 580;
+    color: var(--color-fg);
+  }
+  .es-model__tag {
+    font-family: var(--font-body);
+    font-size: var(--text-xs);
+    letter-spacing: 0.02em;
+    color: var(--accent-strong);
+  }
+  .es-model__cols { display: grid; gap: 0.4rem; }
+  .es-model__col {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5em;
+    font-family: var(--font-body);
+    font-size: var(--text-xs);
+    line-height: 1.5;
+  }
+  .es-model__field { color: var(--color-fg-lifted, var(--color-fg)); }
+  .es-model__type { color: var(--color-muted); }
+  /* A facet field drives a filter or search: marked with a leading navy dot. */
+  .es-model__col--facet .es-model__field {
+    position: relative;
+    padding-left: 1.1em;
+    color: var(--accent-strong);
+    font-weight: 600;
+  }
+  .es-model__col--facet .es-model__field::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.5em;
+    width: 0.45em;
+    height: 0.45em;
+    border-radius: 50%;
+    background: var(--es-navy);
+  }
+
+  /* ── Live filter playground (Filtering) ─────────────────────── */
+  /* Controls stack: the three dropdowns own their grid, the reset sits on its
+     own row below. Toggling the reset never changes the dropdown columns. */
+  .es-filter__controls {
+    display: grid;
+    gap: clamp(0.85rem, 2vw, 1.25rem);
+    margin-bottom: clamp(1.1rem, 2.5vw, 1.5rem);
+  }
+  .es-filter__fields {
+    display: grid;
+    gap: clamp(0.85rem, 2vw, 1.25rem);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    align-items: end;
+  }
+  .es-filter__field { display: grid; gap: 0.4rem; min-width: 0; }
+  .es-filter__flabel {
+    font-family: var(--font-body);
+    font-size: var(--text-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: color-mix(in oklab, var(--es-paper) 72%, transparent);
+  }
+  .es-filter__select {
+    min-height: 44px;
+    width: 100%;
+    padding: 0.55em 0.8em;
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    color: var(--color-fg);
+    background: var(--color-bg);
+    border: 1px solid color-mix(in oklab, var(--es-paper) 28%, transparent);
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .es-filter__select:focus-visible { outline: 2px solid var(--es-paper); outline-offset: 3px; }
+  .es-filter__reset {
+    min-height: 44px;
+    padding: 0.5em 1.15em;
+    justify-self: start;
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--es-paper);
+    background: transparent;
+    border: 1px solid color-mix(in oklab, var(--es-paper) 45%, transparent);
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+    transition:
+      background-color 200ms var(--ease-out-quart),
+      border-color 200ms var(--ease-out-quart);
+  }
+  .es-filter__reset[hidden] { display: none; }
+  @media (hover: hover) and (pointer: fine) {
+    .es-filter__reset:hover {
+      background: color-mix(in oklab, var(--es-paper) 14%, transparent);
+      border-color: var(--es-paper);
+    }
+  }
+  .es-filter__reset:focus-visible { outline: 2px solid var(--es-paper); outline-offset: 3px; }
+  .es-filter__count {
+    margin: 0 0 clamp(1rem, 2.5vw, 1.4rem);
+    font-family: var(--font-body);
+    font-size: var(--text-xs);
+    letter-spacing: 0.02em;
+    color: color-mix(in oklab, var(--es-paper) 72%, transparent);
+    font-variant-numeric: tabular-nums;
+  }
+  /* Results are cards, two-up: the same published-card shape as the Staff CMS
+     composer (tag, title, location · type, Apply Now), collapsing to one column
+     on narrow screens. */
+  .es-filter__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(0.85rem, 2vw, 1.25rem);
+  }
+  .es-filter__item {
+    display: grid;
+    gap: 0.45rem;
+    align-content: start;
+    padding: clamp(1rem, 2.2vw, 1.3rem);
+    background: var(--color-bg);
+    border-radius: 10px;
+    box-shadow: 0 1rem 3rem oklch(20% 0.006 80 / 0.18);
+  }
+  .es-filter__item[hidden] { display: none; }
+  .es-filter__tag {
+    margin: 0;
+    justify-self: start;
+    padding: 0.28em 0.65em;
+    font-family: var(--font-body);
+    font-size: var(--text-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--es-paper);
+    background: var(--es-navy);
+    border-radius: var(--radius-pill);
+  }
+  .es-filter__jtitle {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(1.1rem, 1.9vw, 1.4rem);
+    line-height: 1.18;
+    font-variation-settings: 'wght' 560;
+    color: var(--color-fg);
+    overflow-wrap: anywhere;
+  }
+  .es-filter__meta {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--color-fg);
+  }
+  .es-filter__cta {
+    justify-self: start;
+    margin-top: 0.25rem;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--es-navy);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: 1.5px;
+  }
+  /* One column on narrow viewports, where two cards would be too tight. */
+  @media (max-width: 40rem) {
+    .es-filter__list { grid-template-columns: 1fr; }
+  }
+  .es-filter__dot { margin: 0 0.3em; }
+  .es-filter__empty {
+    margin: 0;
+    padding: clamp(1.25rem, 3vw, 1.75rem);
+    background: color-mix(in oklab, var(--es-paper) 8%, transparent);
+    border: 1px dashed color-mix(in oklab, var(--es-paper) 30%, transparent);
+    border-radius: 10px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-body);
+    color: color-mix(in oklab, var(--es-paper) 90%, transparent);
+  }
+  .es-filter__empty[hidden] { display: none; }
+  .es-filter__clear {
+    font: inherit;
+    font-weight: 600;
+    color: var(--es-paper);
+    background: none;
+    border: 0;
+    padding: 0;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: 1.5px;
+    cursor: pointer;
+  }
+  .es-filter__clear:focus-visible { outline: 2px solid var(--es-paper); outline-offset: 3px; }
+  .es-filter__foot {
+    margin: clamp(1.1rem, 2.5vw, 1.5rem) 0 0;
+    max-width: 80ch;
+    font-size: var(--text-sm);
+    line-height: var(--leading-body);
+    color: color-mix(in oklab, var(--es-paper) 72%, transparent);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .es-model__entity,
+    .es-filter__reset { transition: none; }
+  }
+
+  /* ── Problem: four-moves bridge ─────────────────────────────── */
+
+  /* ── Research: card sort (pile ↔ grouped) ───────────────────── */
+  /* The navy ground + radius come from the shared interactive-demo rule near
+     the end of this stylesheet; here it's a padded panel whose intro (chip,
+     heading, lede) sits above a nested working surface (.es-sort__widget). */
+  .es-sort {
+    margin-top: var(--cs-gap-sub);
+    padding: var(--cs-pad-panel);
+  }
+  .es-sort__intro {
+    margin-bottom: var(--cs-gap-tight);
+  }
+  .es-sort__kicker,
+  .es-navblock__kicker {
+    margin: 0 0 0.75rem;
+    font-family: var(--font-body);
+    font-size: var(--text-label);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-label);
+    font-weight: var(--weight-label);
+    color: color-mix(in oklab, var(--accent-ink) 62%, transparent);
+  }
+  .es-sort__title,
+  .es-navblock__title {
+    margin: 0 0 0.6rem;
+    font-family: var(--font-display);
+    font-size: clamp(1.5rem, 2.4vw, 2rem);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    font-variation-settings: 'wght' 560;
+    color: var(--accent-ink);
+  }
+  .es-sort__lede {
+    margin: 0;
+    max-width: 64ch;
+    font-size: var(--text-md);
+    line-height: var(--leading-body);
+    color: color-mix(in oklab, var(--accent-ink) 86%, transparent);
+  }
+  .es-sort__widget {
+    border: 1px solid color-mix(in oklab, var(--accent-ink) 18%, transparent);
+    border-radius: 12px;
+    overflow: clip;
+  }
+  .es-sort__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: clamp(0.85rem, 2vw, 1.15rem) clamp(1rem, 2.5vw, 1.5rem);
+    border-bottom: 1.5px solid color-mix(in oklab, var(--accent) 22%, var(--color-hairline));
+    background: color-mix(in oklab, var(--accent) 9%, var(--color-bg-sunken));
+  }
+  .es-sort__status {
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: var(--text-label);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-label);
+    color: var(--color-muted);
+  }
+  .es-sort__toggle {
+    min-height: 44px;
+    padding: 0.55em 1.1em;
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--es-paper);
+    background: var(--accent);
+    border: 1px solid var(--accent);
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+    transition:
+      background-color 200ms var(--ease-out-quart),
+      transform 280ms var(--ease-out-expo);
+  }
+  .es-sort__toggle:hover { background: color-mix(in oklab, var(--accent) 86%, black); }
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .es-sort__toggle:hover { transform: translateY(-2px); }
+    .es-sort__toggle:active { transform: translateY(0); transition-duration: 90ms; }
+  }
+  .es-sort__toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .es-sort__stage { display: grid; padding: clamp(1rem, 3vw, 1.75rem); }
+  .es-sort__pile,
+  .es-sort__grouped {
+    grid-area: 1 / 1;
+    margin: 0;
+    transition: opacity 320ms var(--ease-out-quart);
+  }
+  .es-sort__pile {
+    list-style: none;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+    align-content: start;
+    opacity: 0;
+    visibility: hidden;
+  }
+  .es-sort__grouped {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: clamp(0.85rem, 2vw, 1.4rem);
+    opacity: 1;
+    visibility: visible;
+  }
+  @media (max-width: 720px) { .es-sort__grouped { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 440px) { .es-sort__grouped { grid-template-columns: 1fr; } }
+  .es-sort[data-sorted='false'] .es-sort__pile { opacity: 1; visibility: visible; }
+  .es-sort[data-sorted='false'] .es-sort__grouped { opacity: 0; visibility: hidden; }
+  .es-sort[data-sorted='true'] .es-sort__pile { opacity: 0; visibility: hidden; }
+  .es-sort[data-sorted='true'] .es-sort__grouped { opacity: 1; visibility: visible; }
+  .es-sort__group { display: grid; gap: 0.5rem; align-content: start; }
+  .es-sort__group-name {
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: var(--text-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--accent-strong);
+    padding-bottom: 0.35rem;
+    border-bottom: 1px solid var(--color-hairline);
+  }
+  .es-sort__group-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+  .es-sort__card {
+    font-size: var(--text-sm);
+    line-height: 1.3;
+    padding: 0.4em 0.7em;
+    border-radius: 6px;
+    border: 1px solid var(--color-hairline);
+    background: var(--color-bg-sunken);
+    color: var(--color-fg-lifted);
+  }
+  .es-sort__card--placed {
+    background: var(--color-bg);
+    color: var(--color-fg);
+    border-color: color-mix(in oklab, var(--accent) 32%, var(--color-hairline));
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .es-sort__pile,
+    .es-sort__grouped { transition: none; }
+  }
+
+  /* ── Build: challenge fix line ──────────────────────────────── */
+  .es-fix {
+    margin: 0.85em 0 0 !important;
+    max-width: 80ch;
+    font-size: var(--text-md);
+    line-height: var(--leading-body);
+    color: var(--color-fg);
+  }
+  .es-fix__label {
+    display: block;
+    width: fit-content;
+    margin: 0 0 0.55em;
+    padding-top: 1.25em;
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    line-height: 1;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 600;
+    color: var(--accent-strong);
+  }
+
+  /* ── Feedback: dense-text disclosure (attempt one) ──────────── */
+  /* Embedded inside an .es-change item, so its top margin stays contextual;
+     padding and radius match the standalone demo panels. */
+  .es-toggle {
+    margin-top: clamp(1rem, 2.5vw, 1.5rem);
+    padding: var(--cs-pad-panel);
+    border: 1.5px solid color-mix(in oklab, var(--accent) 26%, var(--color-hairline));
+    border-radius: var(--radius-section, 1rem);
+    background: color-mix(in oklab, var(--accent) 4%, var(--color-bg-sunken));
+  }
+  .es-toggle__lead {
+    margin: 0;
+    max-width: 52ch;
+    font-size: var(--text-md);
+    line-height: var(--leading-body);
+    color: var(--color-fg-lifted);
+  }
+  /* Disclosure region. Open by default so no-JS visitors keep the full text;
+     JS adds [data-enhanced] to take control and collapse it. The fold animates
+     via grid-template-rows (not height), so no layout property is tweened. */
+  .es-toggle__reveal { display: grid; grid-template-rows: 1fr; }
+  .es-toggle[data-enhanced] .es-toggle__reveal { grid-template-rows: 0fr; }
+  .es-toggle[data-enhanced][data-open] .es-toggle__reveal { grid-template-rows: 1fr; }
+  @media (prefers-reduced-motion: no-preference) {
+    .es-toggle[data-enhanced] .es-toggle__reveal {
+      transition: grid-template-rows 520ms var(--ease-out-quart);
+    }
+  }
+  .es-toggle__reveal-inner { overflow: hidden; min-height: 0; }
+  .es-toggle__more {
+    margin: 0.7rem 0 0;
+    max-width: 52ch;
+    font-size: var(--text-md);
+    line-height: var(--leading-body);
+    color: var(--color-fg-lifted);
+  }
+  /* Each clause is reset by GSAP and streamed in on open, so the calm one-liner
+     visibly rebuilds itself into the wall of text it was hiding. */
+  .es-toggle__clause { display: inline; will-change: transform, opacity, filter; }
+  .es-toggle__btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55em;
+    margin-top: 0.95rem;
+    min-height: 44px;
+    padding: 0.55em 1.1em;
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--accent-strong);
+    background: transparent;
+    border: 1px solid color-mix(in oklab, var(--accent) 40%, var(--color-hairline));
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+    transition:
+      background-color 200ms var(--ease-out-quart),
+      transform 280ms var(--ease-out-expo),
+      color 200ms var(--ease-out-quart);
+  }
+  .es-toggle__btn:hover { background: color-mix(in oklab, var(--accent) 8%, transparent); }
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .es-toggle__btn:hover { transform: translateY(-2px); }
+    .es-toggle__btn:active { transform: translateY(0); transition-duration: 90ms; }
+  }
+  .es-toggle__btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .es-toggle__caret { flex: none; transform: rotate(0deg); }
+  .es-toggle[data-open] .es-toggle__caret { transform: rotate(180deg); }
+  @media (prefers-reduced-motion: no-preference) {
+    .es-toggle__caret { transition: transform 360ms var(--ease-out-quart); }
+  }
+
+  /* ── Interactive-demo affordance chip ───────────────────────── */
+  .es-try {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55em;
+    margin: 0 0 1rem;
+    padding: 0.42em 0.9em 0.42em 0.72em;
+    font-family: var(--font-body);
+    font-size: var(--text-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-weight: 500;
+    color: var(--accent-strong);
+    background: color-mix(in oklab, var(--accent) 12%, transparent);
+    border-radius: var(--radius-pill);
+  }
+  .es-try::before {
+    content: '';
+    width: 0.5em;
+    height: 0.5em;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+  .es-try--ink {
+    color: var(--accent-ink);
+    background: color-mix(in oklab, var(--accent-ink) 16%, transparent);
+  }
+  .es-try--ink::before { background: var(--accent-ink); }
+  @media (prefers-reduced-motion: no-preference) {
+    .es-try::before { animation: es-try-pulse 2.4s var(--ease-out-quart) infinite; }
+  }
+  @keyframes es-try-pulse {
+    0%, 100% { opacity: 0.4; transform: scale(0.8); }
+    50% { opacity: 1; transform: scale(1); }
+  }
+
+  /* ── Research: inset artifact figure ────────────────────────── */
+  .es-sitemap--inset { max-width: 46rem; margin-top: var(--cs-gap-tight); }
+
+  /* ── Accessibility: closing note ────────────────────────────── */
+  .es-access__note {
+    margin: var(--cs-gap-stack) 0 0;
+    max-width: 80ch;
+    font-size: var(--text-sm);
+    line-height: var(--leading-body);
+    color: var(--color-muted);
+  }
+
+  /* ── Outcome: Figma embed ───────────────────────────────────── */
+  .es-figma { margin: var(--cs-gap-stack) 0 0; }
+  .es-figma__frame {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    border: 1px solid var(--color-hairline);
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--color-bg-sunken);
+  }
+  @media (min-width: 720px) { .es-figma__frame { aspect-ratio: 16 / 10; } }
+  .es-figma__embed {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+  }
+  .es-figma__cap {
+    margin: 0.75rem 0 0;
+    font-family: var(--font-body);
+    font-size: var(--text-xs);
+    letter-spacing: 0.04em;
+    color: var(--color-muted);
+  }
+  .es-figma__cap a {
+    color: var(--accent-strong);
+    text-underline-offset: 2px;
+  }
+
+  /* ── Reveal pre-states ──────────────────────────────────────── */
+  :global(.es[data-es] [data-reveal]) { opacity: 0; transform: translateY(1.5rem); }
+  :global(.es[data-es]) .es-hero__title-inner,
+  :global(.es[data-es]) [data-anim='es-hero'] { opacity: 0; }
+  :global(.es[data-es]) [data-anim='es-plate'] { opacity: 0; transform: scale(0.94) translateY(1rem); }
+  :global(.es[data-es]) [data-es-quotes] .es-quote { opacity: 0; transform: translateY(1rem); }
+  :global(.es[data-es]) [data-es-statement] { opacity: 0; transform: translateX(-0.75rem); }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(.es[data-es] [data-reveal]) { opacity: 1; transform: none; }
+    :global(.es[data-es]) .es-hero__title-inner,
+    :global(.es[data-es]) [data-anim='es-hero'] { opacity: 1; }
+    :global(.es[data-es]) [data-anim='es-plate'] { opacity: 1; transform: none; }
+    :global(.es[data-es]) [data-es-quotes] .es-quote { opacity: 1; transform: none; }
+    :global(.es[data-es]) [data-es-statement] { opacity: 1; transform: none; }
+  }
+
+  @media (max-width: 560px) {
+    .es-challenges__item { grid-template-columns: 1fr; gap: 0.5rem; }
+    .es-list__item { grid-template-columns: 1fr; gap: 0.5rem; }
+  }
+
+  /* ── Interactive demos: drenched in the brand navy, like the CMS demo ──
+     The three light demos (card sort, nav comparison, dense-text toggle)
+     take the same navy ground as .es-demo, so navy reads as one consistent
+     "this is interactive" language across the page. Placed last so these
+     colour overrides win over the component defaults above. */
+  .es-sort,
+  .es-toggle,
+  .es-navblock {
+    background: var(--accent);
+    color: var(--accent-ink);
+    border: 1px solid color-mix(in oklab, var(--accent-ink) 18%, transparent);
+    border-radius: var(--radius-section, 1rem);
+  }
+
+  /* Shared: keep focus rings visible on the navy ground (WCAG).
+     The card-sort toggle now sits on the white widget, so it keeps the
+     base navy outline (defined on .es-sort__toggle:focus-visible above). */
+  .es-toggle__btn:focus-visible,
+  .es-navdemo__tab:focus-visible {
+    outline-color: var(--accent-ink);
+  }
+
+  /* Card sort: white working surface inside the navy frame.
+     The intro (chip, title, lede) stays on navy so the "interactive = navy"
+     language holds; the widget becomes a clean light board the cards sit on,
+     reading like a real card-sort table. Internals use the warm light-spread
+     tokens with the navy accent for labels, the button, and placed-card edges. */
+  .es-sort__widget {
+    background: var(--color-bg);
+    border-color: var(--color-hairline);
+  }
+  .es-sort__head {
+    background: color-mix(in oklab, var(--accent) 7%, var(--color-bg-sunken));
+    border-bottom-color: color-mix(in oklab, var(--accent) 22%, var(--color-hairline));
+  }
+  /* Raw label gets lifted ink for contrast on the white head bar; the sorted
+     result state pushes one notch further to full ink + weight. */
+  .es-sort__status { color: var(--color-fg-lifted); }
+  .es-sort[data-sorted='true'] .es-sort__status {
+    color: var(--color-fg);
+    font-variation-settings: 'wght' 540;
+  }
+  .es-sort__toggle {
+    background: var(--accent);
+    color: var(--es-paper);
+    border-color: var(--accent);
+  }
+  .es-sort__toggle:hover { background: color-mix(in oklab, var(--accent) 86%, black); }
+  .es-sort__group-name {
+    color: var(--accent-strong);
+    border-bottom-color: color-mix(in oklab, var(--accent) 22%, var(--color-hairline));
+  }
+  /* Raw chips: filled and taller too, a touch lighter than the placed state
+     so the toggle still reads as raw pile -> settled groups. */
+  .es-sort__card {
+    padding: 0.6em 0.85em;
+    background: color-mix(in oklab, var(--accent) 8%, var(--color-bg));
+    border-color: color-mix(in oklab, var(--accent) 28%, var(--color-hairline));
+    color: var(--color-fg-lifted);
+  }
+  /* Placed cards read as the settled result: a filled navy-tinted chip with a
+     stronger edge and more height, so the six groups stand off the white board. */
+  .es-sort__card--placed {
+    padding: 0.6em 0.85em;
+    background: color-mix(in oklab, var(--accent) 13%, var(--color-bg));
+    border-color: color-mix(in oklab, var(--accent) 42%, var(--color-hairline));
+    color: var(--color-fg);
+  }
+
+  /* Dense-text toggle on navy. Lead reads a touch brighter than the revealed
+     wall, so the detail feels like denser, secondary mass crowding back in.
+     Both sit well above WCAG AA on the navy ground. */
+  .es-toggle__lead { color: var(--accent-ink); }
+  .es-toggle__more { color: color-mix(in oklab, var(--accent-ink) 90%, transparent); }
+  .es-toggle__btn {
+    color: var(--accent-ink);
+    border-color: color-mix(in oklab, var(--accent-ink) 45%, transparent);
+  }
+  .es-toggle__btn:hover { background: color-mix(in oklab, var(--accent-ink) 12%, transparent); }
+
+  /* Nav comparison: .es-navblock is the navy panel; .es-navdemo just lays out
+     the tabs and the light browser mocks inside it. */
+  .es-navdemo { padding: 0; }
+  /* Segmented control on navy: both states are visible chips. The inactive tab
+     is a light-outlined ghost (its own container), the active one a solid
+     near-white fill, the inverse of the card-sort toggle. */
+  .es-navdemo__tabs {
+    gap: 0.5rem;
+    border-bottom: 0;
+  }
+  .es-navdemo__tab {
+    color: var(--accent-ink);
+    background: color-mix(in oklab, var(--accent-ink) 8%, transparent);
+    border: 1px solid color-mix(in oklab, var(--accent-ink) 42%, transparent);
+    border-radius: var(--radius-pill);
+    margin-bottom: 0;
+  }
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .es-navdemo__tab:hover { transform: translateY(-2px); }
+    .es-navdemo__tab:active { transform: translateY(0); transition-duration: 90ms; }
+  }
+  .es-navdemo__tab:hover {
+    color: var(--accent-ink);
+    background: color-mix(in oklab, var(--accent-ink) 16%, transparent);
+    border-color: color-mix(in oklab, var(--accent-ink) 62%, transparent);
+  }
+  .es-navdemo__tab[aria-selected='true'] {
+    color: var(--accent-strong);
+    background: var(--accent-ink);
+    border-color: var(--accent-ink);
+  }
+  /* Caption sits as plain text on the navy ground (no card frame): set in the
+     light accent-ink so it reads against the drenched panel, with the strong
+     run lifting to full accent-ink for emphasis. */
+  .es-navdemo__caption {
+    color: color-mix(in oklab, var(--accent-ink) 84%, transparent);
+  }
+  .es-navdemo__caption strong { color: var(--accent-ink); }
+</style>
+
+<noscript>
+  <style>
+    .es [data-reveal],
+    .es .es-hero__title-inner,
+    .es [data-anim='es-hero'] { opacity: 1 !important; transform: none !important; }
+    .es [data-anim='es-plate'] { opacity: 1 !important; transform: none !important; }
+    .es [data-es-quotes] .es-quote { opacity: 1 !important; transform: none !important; }
+    .es [data-es-statement] { opacity: 1 !important; transform: none !important; }
+    .es .es-navdemo__tabs { display: none; }
+    .es .es-navdemo__panel[hidden] { display: block; }
+    .es .es-navdemo__panel + .es-navdemo__panel { margin-top: 1.75rem; }
+    .es .es-sort__head { display: none; }
+    .es .es-sort__pile { display: none; }
+    .es .es-sort__grouped { opacity: 1 !important; visibility: visible !important; }
+    .es .es-toggle__btn { display: none; }
+  </style>
+</noscript>
+
+<script>
+  import { gsap, ScrollTrigger } from '../../lib/gsap';
+  import { createHeroParallax } from '../../lib/hero-parallax';
+
+  type Cleanup = () => void;
+
+  const splitChars = (host: HTMLElement, innerSel: string): HTMLElement[] => {
+    const inner = host.querySelector<HTMLElement>(innerSel);
+    if (!inner) return [];
+    const text = host.getAttribute('aria-label') ?? inner.textContent ?? '';
+    const frag = document.createDocumentFragment();
+    const inners: HTMLElement[] = [];
+    text.split(' ').forEach((word, wi, arr) => {
+      const wordEl = document.createElement('span');
+      wordEl.className = 'word';
+      wordEl.setAttribute('aria-hidden', 'true');
+      for (const ch of Array.from(word)) {
+        const wrap = document.createElement('span');
+        wrap.className = 'char';
+        const inn = document.createElement('span');
+        inn.className = 'char__inner';
+        inn.textContent = ch;
+        wrap.appendChild(inn);
+        wordEl.appendChild(wrap);
+        inners.push(inn);
+      }
+      frag.appendChild(wordEl);
+      if (wi < arr.length - 1) frag.appendChild(document.createTextNode(' '));
+    });
+    inner.replaceChildren(frag);
+    inner.style.opacity = '1';
+    return inners;
+  };
+
+  /* ── Main animations ─────────────────────────────────────────── */
+  const initEs = (root: HTMLElement): Cleanup => {
+    const mm = gsap.matchMedia();
+    const title = root.querySelector<HTMLElement>('[data-es-title]');
+    const heroBits = gsap.utils.toArray<HTMLElement>(root.querySelectorAll('[data-anim="es-hero"]'));
+    const plate = root.querySelector<HTMLElement>('[data-anim="es-plate"]');
+    const texture = root.querySelector<HTMLElement>('[data-es-texture]');
+    const reveals = gsap.utils.toArray<HTMLElement>(root.querySelectorAll('[data-reveal]'));
+    const quotes = gsap.utils.toArray<HTMLElement>(root.querySelectorAll('[data-es-quotes] .es-quote'));
+    const statement = root.querySelector<HTMLElement>('[data-es-statement]');
+
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+      const chars = title ? splitChars(title, '[data-es-title-inner]') : [];
+      gsap.set(chars, { opacity: 0, yPercent: 40, scaleY: 0.86 });
+      gsap.set(heroBits, { opacity: 0, y: 18 });
+      if (plate) gsap.set(plate, { opacity: 0, scale: 0.94, y: 16 });
+      if (texture) gsap.set(texture, { opacity: 0 });
+
+      const tl = gsap.timeline({ defaults: { ease: 'expo.out' } });
+      tl.to(chars, { opacity: 1, yPercent: 0, scaleY: 1, duration: 0.9, stagger: 0.03 }, 0.05)
+        .to(heroBits, { opacity: 1, y: 0, duration: 0.7, stagger: 0.12 }, 0.3);
+      if (texture) tl.to(texture, { opacity: 0.6, duration: 1.1, ease: 'power2.out' }, 0.15);
+      if (plate) tl.to(plate, { opacity: 1, scale: 1, y: 0, duration: 1, ease: 'power2.out' }, 0.35);
+
+      const revealTriggers = reveals.map((el) =>
+        ScrollTrigger.create({
+          trigger: el, start: 'top 82%', once: true,
+          onEnter: () => gsap.to(el, { opacity: 1, y: 0, duration: 0.8, ease: 'expo.out' }),
+        }),
+      );
+
+      const quoteGroups = gsap.utils.toArray<HTMLElement>(root.querySelectorAll('[data-es-quotes]'));
+      const quoteTriggers = quoteGroups.map((group) =>
+        ScrollTrigger.create({
+          trigger: group, start: 'top 82%', once: true,
+          onEnter: () =>
+            gsap.to(group.querySelectorAll('.es-quote'), {
+              opacity: 1, y: 0, duration: 0.6, stagger: 0.1, ease: 'expo.out',
+            }),
+        }),
+      );
+
+      let statementTrigger: ScrollTrigger | undefined;
+      if (statement) {
+        statementTrigger = ScrollTrigger.create({
+          trigger: statement, start: 'top 85%', once: true,
+          onEnter: () => gsap.to(statement, { opacity: 1, x: 0, duration: 0.7, ease: 'expo.out' }),
+        });
+      }
+
+      const parallax = createHeroParallax(root.querySelector<HTMLElement>('.es-hero') ?? root);
+
+      return () => {
+        tl.kill();
+        for (const t of revealTriggers) t.kill();
+        for (const t of quoteTriggers) t.kill();
+        statementTrigger?.kill();
+        parallax.destroy();
+      };
+    });
+
+    mm.add('(prefers-reduced-motion: reduce)', () => {
+      if (title) {
+        const inner = title.querySelector<HTMLElement>('[data-es-title-inner]');
+        if (inner) inner.style.opacity = '1';
+      }
+      gsap.set([...heroBits, ...reveals, ...quotes], { opacity: 1, y: 0 });
+      if (plate) gsap.set(plate, { opacity: 1, scale: 1, y: 0 });
+      if (statement) gsap.set(statement, { opacity: 1, x: 0 });
+    });
+
+    return () => mm.kill();
+  };
+
+  /* ── Nav demo (before/after tabs) ───────────────────────────── */
+  const initNavDemo = (root: HTMLElement): Cleanup => {
+    const tabs   = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-navtab]'));
+    const panels = Array.from(root.querySelectorAll<HTMLElement>('[data-navpanel]'));
+    if (!tabs.length) return () => {};
+
+    const select = (id: string) => {
+      tabs.forEach((t) => t.setAttribute('aria-selected', String(t.dataset.navtab === id)));
+      panels.forEach((p) => {
+        const on = p.dataset.navpanel === id;
+        if (on) p.removeAttribute('hidden');
+        else p.setAttribute('hidden', '');
+      });
+    };
+
+    for (const tab of tabs) {
+      tab.addEventListener('click', () => select(tab.dataset.navtab ?? ''));
+      tab.addEventListener('keydown', (e) => {
+        const ke = e as KeyboardEvent;
+        if (ke.key !== 'ArrowRight' && ke.key !== 'ArrowLeft') return;
+        const idx = tabs.indexOf(tab);
+        const next = (idx + (ke.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+        tabs[next].focus();
+        select(tabs[next].dataset.navtab ?? '');
+      });
+    }
+
+    return () => {};
+  };
+
+  /* ── CMS demo (job-posting form binding) ────────────────────── */
+  const initCmsDemo = (root: HTMLElement): Cleanup => {
+    const form = root.querySelector<HTMLFormElement>('[data-es-cms]');
+    if (!form) return () => {};
+
+    const updateOut = (key: string, val: string) => {
+      root.querySelectorAll<HTMLElement>(`[data-es-out="${key}"]`).forEach((el) => {
+        el.textContent = val;
+      });
+    };
+
+    const cleanups: Cleanup[] = [];
+
+    // Text inputs bind by their data-es-bind key.
+    for (const input of Array.from(form.querySelectorAll<HTMLInputElement>('[data-es-bind]'))) {
+      const key = input.dataset.esBind ?? '';
+      const fn = () => updateOut(key, input.value);
+      input.addEventListener('input', fn);
+      cleanups.push(() => input.removeEventListener('input', fn));
+    }
+
+    // Each [data-es-chipgroup="key"] is a single-select group of [data-es-chip].
+    for (const group of Array.from(form.querySelectorAll<HTMLElement>('[data-es-chipgroup]'))) {
+      const key = group.dataset.esChipgroup ?? '';
+      const chips = Array.from(group.querySelectorAll<HTMLButtonElement>('[data-es-chip]'));
+      for (const chip of chips) {
+        const fn = () => {
+          chips.forEach((c) => c.setAttribute('aria-pressed', 'false'));
+          chip.setAttribute('aria-pressed', 'true');
+          updateOut(key, chip.textContent ?? '');
+        };
+        chip.addEventListener('click', fn);
+        cleanups.push(() => chip.removeEventListener('click', fn));
+      }
+    }
+
+    return () => {
+      for (const c of cleanups) c();
+    };
+  };
+
+  /* ── Card sort (pile ↔ grouped) ─────────────────────────────── */
+  const initCardSort = (root: HTMLElement): Cleanup => {
+    const wrap = root.querySelector<HTMLElement>('[data-es-sort]');
+    if (!wrap) return () => {};
+    const toggle = wrap.querySelector<HTMLButtonElement>('[data-es-sort-toggle]');
+    const label = wrap.querySelector<HTMLElement>('[data-es-sort-label]');
+    const status = wrap.querySelector<HTMLElement>('[data-es-sort-status]');
+    const pile = wrap.querySelector<HTMLElement>('[data-es-sort-pile]');
+    const grouped = wrap.querySelector<HTMLElement>('[data-es-sort-grouped]');
+    if (!toggle || !pile || !grouped) return () => {};
+
+    let sorted = false;
+    const apply = () => {
+      wrap.setAttribute('data-sorted', String(sorted));
+      toggle.setAttribute('aria-pressed', String(sorted));
+      pile.setAttribute('aria-hidden', String(sorted));
+      grouped.setAttribute('aria-hidden', String(!sorted));
+      if (label) label.textContent = sorted ? 'Reset to raw content' : 'Sort into groups';
+      if (status) status.textContent = sorted ? 'Sorted into six categories' : 'Raw content, ungrouped';
+    };
+    const onClick = () => {
+      sorted = !sorted;
+      apply();
+    };
+    toggle.addEventListener('click', onClick);
+    apply();
+
+    return () => toggle.removeEventListener('click', onClick);
+  };
+
+  /* ── Dense-text disclosure (feedback attempt one) ───────────────
+     The toggle demonstrates its own flaw: expanding streams the detail back
+     in clause by clause, in reading order, so the calm one-liner visibly
+     rebuilds itself into the wall of text the case study is critiquing. */
+  const initDenseToggle = (root: HTMLElement): Cleanup => {
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const wraps = Array.from(root.querySelectorAll<HTMLElement>('[data-es-toggle]'));
+    const cleanups: Cleanup[] = [];
+    for (const wrap of wraps) {
+      const btn = wrap.querySelector<HTMLButtonElement>('[data-es-toggle-btn]');
+      const label = wrap.querySelector<HTMLElement>('[data-es-toggle-label]');
+      const inner = wrap.querySelector<HTMLElement>('.es-toggle__reveal-inner');
+      const clauses = gsap.utils.toArray<HTMLElement>(wrap.querySelectorAll('.es-toggle__clause'));
+      if (!btn || !label || !inner) continue;
+
+      // Progressive enhancement: only collapse once JS is driving, so no-JS
+      // visitors keep the full text (the reveal is open by default in CSS).
+      wrap.setAttribute('data-enhanced', '');
+      inner.setAttribute('inert', '');
+      if (!reduce) gsap.set(clauses, { opacity: 0, yPercent: 40, filter: 'blur(4px)' });
+
+      let open = false;
+      let anim: gsap.core.Tween | undefined;
+
+      const onClick = () => {
+        open = !open;
+        btn.setAttribute('aria-expanded', String(open));
+        label.textContent = open ? 'Show less' : 'Show more';
+        anim?.kill();
+        if (open) {
+          wrap.setAttribute('data-open', '');
+          inner.removeAttribute('inert');
+          if (!reduce) {
+            anim = gsap.to(clauses, {
+              opacity: 1, yPercent: 0, filter: 'blur(0px)',
+              duration: 0.5, ease: 'power3.out', stagger: 0.085, overwrite: true,
+            });
+          }
+        } else {
+          wrap.removeAttribute('data-open');
+          inner.setAttribute('inert', '');
+          if (!reduce) {
+            anim = gsap.to(clauses, {
+              opacity: 0, yPercent: 40, filter: 'blur(4px)',
+              duration: 0.26, ease: 'power2.in', overwrite: true,
+            });
+          }
+        }
+      };
+      btn.addEventListener('click', onClick);
+      cleanups.push(() => {
+        btn.removeEventListener('click', onClick);
+        anim?.kill();
+      });
+    }
+    return () => {
+      for (const c of cleanups) c();
+    };
+  };
+
+  /* ── Content-model diagram: select a collection to read how it filters ──
+     Select → aria-live readout; re-selecting or Escape clears back to the
+     default. Keyboard-complete (the entities are real buttons). Mirrors the
+     select-to-trace pattern the Tomo case study uses for its diagrams. */
+  const initModel = (root: HTMLElement): Cleanup => {
+    const wrap = root.querySelector<HTMLElement>('[data-es-model]');
+    if (!wrap) return () => {};
+    const nodes = Array.from(wrap.querySelectorAll<HTMLButtonElement>('[data-es-model-node]'));
+    const readout = wrap.querySelector<HTMLElement>('[data-es-model-readout]');
+    const defaultText = readout?.textContent ?? '';
+    if (!nodes.length) return () => {};
+
+    const select = (id: string | null) => {
+      const active = wrap.getAttribute('data-active');
+      if (id === null || id === active) {
+        wrap.removeAttribute('data-active');
+        for (const n of nodes) n.setAttribute('aria-pressed', 'false');
+        if (readout) readout.textContent = defaultText;
+        return;
+      }
+      wrap.setAttribute('data-active', id);
+      let desc = defaultText;
+      for (const n of nodes) {
+        const on = n.dataset.esModelNode === id;
+        n.setAttribute('aria-pressed', String(on));
+        if (on) desc = n.dataset.esModelDesc ?? defaultText;
+      }
+      if (readout) readout.textContent = desc;
+    };
+
+    const handlers: { el: HTMLButtonElement; fn: () => void }[] = [];
+    for (const n of nodes) {
+      const fn = () => select(n.dataset.esModelNode ?? null);
+      n.addEventListener('click', fn);
+      handlers.push({ el: n, fn });
+    }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') select(null); };
+    wrap.addEventListener('keydown', onKey);
+
+    return () => {
+      for (const { el, fn } of handlers) el.removeEventListener('click', fn);
+      wrap.removeEventListener('keydown', onKey);
+    };
+  };
+
+  /* ── Live filter: facet the real careers postings ───────────────
+     AND across facets, exact-match within. Count is announced via the
+     aria-live region; an empty state appears when nothing matches, and the
+     reset clears every facet. Native <select>s keep it keyboard-complete and
+     mean filtering needs no motion, so reduced-motion is satisfied for free. */
+  const initFilter = (root: HTMLElement): Cleanup => {
+    const wrap = root.querySelector<HTMLElement>('[data-es-filter]');
+    if (!wrap) return () => {};
+    const selects = Array.from(wrap.querySelectorAll<HTMLSelectElement>('[data-es-filter-facet]'));
+    const items = Array.from(wrap.querySelectorAll<HTMLElement>('[data-es-filter-job]'));
+    const count = wrap.querySelector<HTMLElement>('[data-es-filter-count]');
+    const empty = wrap.querySelector<HTMLElement>('[data-es-filter-empty]');
+    const resets = Array.from(wrap.querySelectorAll<HTMLButtonElement>('[data-es-filter-reset]'));
+    const total = items.length;
+    if (!selects.length || !total) return () => {};
+
+    const apply = () => {
+      const active = selects.filter((s) => s.value !== '');
+      let shown = 0;
+      for (const item of items) {
+        const match = active.every((s) => item.dataset[s.dataset.esFilterFacet ?? ''] === s.value);
+        item.toggleAttribute('hidden', !match);
+        if (match) shown += 1;
+      }
+      const filtered = active.length > 0;
+      if (empty) empty.toggleAttribute('hidden', shown !== 0);
+      for (const r of resets) {
+        if (r.classList.contains('es-filter__reset')) r.toggleAttribute('hidden', !filtered);
+      }
+      if (count) {
+        count.textContent =
+          shown === 0
+            ? 'No roles match these filters'
+            : !filtered
+              ? `Showing all ${total} roles`
+              : `Showing ${shown} of ${total} roles`;
+      }
+    };
+
+    const reset = () => {
+      for (const s of selects) s.value = '';
+      apply();
+    };
+
+    const cleanups: Cleanup[] = [];
+    for (const s of selects) {
+      const fn = () => apply();
+      s.addEventListener('change', fn);
+      cleanups.push(() => s.removeEventListener('change', fn));
+    }
+    for (const r of resets) {
+      const fn = () => reset();
+      r.addEventListener('click', fn);
+      cleanups.push(() => r.removeEventListener('click', fn));
+    }
+    apply();
+
+    return () => { for (const c of cleanups) c(); };
+  };
+
+  /* ── Boot ─────────────────────────────────────────────────────── */
+  const roots = gsap.utils.toArray<HTMLElement>('[data-es]');
+  const teardowns: Cleanup[] = [];
+  for (const root of roots) {
+    teardowns.push(
+      initEs(root),
+      initNavDemo(root),
+      initCmsDemo(root),
+      initCardSort(root),
+      initDenseToggle(root),
+      initModel(root),
+      initFilter(root),
+    );
+  }
+  window.addEventListener('beforeunload', () => {
+    for (const t of teardowns) t();
+  });
+</script>

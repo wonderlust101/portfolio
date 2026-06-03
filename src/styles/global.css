@@ -1,0 +1,618 @@
+/*
+ * Design tokens for Portfolio 2026 — "The Studio Monograph".
+ * Warm-monochrome system per DESIGN.md §2–4: greige paper + warm near-black
+ * ink on the light spread, a warm-dark spread remap for the anchored dark
+ * sections (About, the Contact bookend), Schibsted Grotesk for everything
+ * readable and Spline Sans Mono for every label/figure tier.
+ */
+
+:root {
+  /* ── Color: light spread (the index baseline) ───────────────────────────
+     Semantic names are stable so components don't re-derive colour; only the
+     values move. Warm greige, hue ~80–95, chroma ≤0.012, no #000/#fff. */
+  --color-bg: oklch(93% 0.005 95); /* Paper */
+  --color-bg-sunken: oklch(89% 0.007 95); /* Paper sunken */
+  --color-fg: oklch(16% 0.006 80); /* Ink */
+  --color-fg-lifted: oklch(24% 0.007 80); /* Ink lifted — primary-CTA hover */
+  --color-muted: oklch(46% 0.011 75); /* Muted — secondary text, mono labels */
+  --color-hairline: oklch(80% 0.012 90); /* Hairline — borders, dividers */
+
+  /* ── Color: warm-dark spread primitives ─────────────────────────────────
+     Same warm hue family as the light spread, so light and dark read as one
+     document. Applied via the .spread--ink remap below, never as OS dark. */
+  --ink-bg: oklch(16% 0.006 80);
+  --ink-surface: oklch(20% 0.006 80);
+  --on-ink-text: oklch(92% 0.004 95);
+  --on-ink-muted: oklch(64% 0.012 85);
+  --on-ink-hairline: color-mix(in oklch, var(--on-ink-text) 18%, transparent);
+
+  /* ── Per-project accent ─────────────────────────────────────────────────
+     The index carries no hue: --accent resolves to ink so any accent
+     reference stays monochrome here. Case-study pages override --accent (and
+     --accent-ink, the readable colour ON an accent ground) in scoped CSS. */
+  --accent: var(--color-fg);
+  --accent-ink: var(--color-bg);
+
+  /* ── Type families: three voices ────────────────────────────────────────
+     Fraunces (serif) sets headings + subheads; Schibsted Grotesk (sans) reads
+     body and every UI label (eyebrows, stats, folio numerals, figure captions,
+     nav); Spline Sans Mono is reserved for code only — inline <code> and the
+     Shiki <Code> blocks. All variable, all off the brand.md reflex-reject list. */
+  --font-serif: 'Fraunces Variable', Georgia, 'Times New Roman', serif;
+  --font-display: var(--font-serif); /* headings/subheads render in the serif */
+  --font-body: 'Schibsted Grotesk Variable', -apple-system, 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'Spline Sans Mono Variable', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* 4pt-based semantic spacing scale */
+  --space-3xs: 0.25rem;
+  --space-2xs: 0.5rem;
+  --space-xs: 0.75rem;
+  --space-sm: 1rem;
+  --space-md: 1.5rem;
+  --space-lg: 2rem;
+  --space-xl: 3rem;
+  --space-2xl: 4rem;
+  --space-3xl: 6rem;
+  --space-4xl: 8rem;
+
+  /* Type scale (fluid clamps bounded ≤ ~2.5× per typography.md). Display is
+     a sane bounded fallback; the hero name JS-fits the column over the top. */
+  --text-xs: 0.75rem;
+  --text-sm: 0.9375rem;
+  --text-base: 1rem;
+  --text-md: 1.0625rem;
+  --text-read: 1.125rem; /* long-form reading prose — a notch over --text-md UI text */
+  --text-lg: clamp(1.375rem, 2vw, 1.875rem);
+  --text-xl: clamp(1.75rem, 3vw, 2.75rem);
+  --text-2xl: clamp(2.75rem, 5vw, 4.75rem);
+  --text-display: clamp(3.5rem, 12vw, 9rem);
+
+  /* ── Type roles ─────────────────────────────────────────────────────────
+     Named hierarchy from DESIGN.md §3, encoded once. Schibsted Grotesk is a
+     weight-only variable font (no width/optical axis), so the axis presets
+     carry weight alone; size + tracking + the mono/sans switch do the rest. */
+  --axis-display: 'wght' 500;
+  --axis-headline: 'wght' 500;
+  --axis-lead: 'wght' 400;
+
+  /* Display — hero name, project titles, the contact bookend (rare cut) */
+  --leading-display: 0.9;
+  --tracking-display: -0.02em;
+
+  /* Headline — section openers: Work, About, Contact */
+  --text-headline: clamp(2.25rem, 4vw, 3.5rem);
+  --leading-headline: 1.05;
+  --tracking-headline: -0.02em;
+
+  /* Lead — hero positioning line, project intros */
+  --text-lead: var(--text-lg);
+  --leading-lead: 1.25;
+  --tracking-lead: -0.015em;
+
+  /* Body — long-form copy. Cap the measure at 80ch at the use site; leading is
+     opened up to keep the wider line scannable (eye-return stays easy). */
+  --leading-body: 1.75;
+
+  /* Label, eyebrow tier — set in Spline Sans Mono, uppercase, lightly tracked
+     (mono is already wide; less tracking than a sans label wants). */
+  --text-eyebrow: clamp(0.7rem, 1vw, 0.8125rem);
+  --tracking-eyebrow: 0.1em;
+
+  /* Label, meta tier — captions, year stamps, footer credits (mono) */
+  --text-label: clamp(0.6875rem, 0.9vw, 0.78rem);
+  --tracking-label: 0.08em;
+
+  /* Shared weight for both tracked mono label tiers */
+  --weight-label: 500;
+
+  /* Easing tokens. Enters use DESIGN.md's ease-out-expo; state toggles use its
+     in-out curve. Quart/quint kept for shorter micro-interactions. */
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.35, 1);
+  --ease-in-out: cubic-bezier(0.62, 0.01, 0.25, 1);
+
+  /* Radius. Restrained per DESIGN.md §4: pills for interactive elements, a
+     barely-there softening on framed media, sharp content blocks otherwise. */
+  --radius-pill: 100vw;
+  --radius-figure: 0.25rem;
+  /* Corner radius on the home's dark colour bands. */
+  --radius-section: 1rem;
+
+  /* Layout tokens */
+  --content-max: 80rem;
+  --gutter: clamp(1.25rem, 4vw, 3rem);
+  /* Header height. The home page's appears-on-scroll HomeNav and each case
+     study's ProjectNav share it; in-page jump targets clear it. The .cs wrapper
+     re-declares the same value locally for the SectionNav sticky offsets. */
+  --nav-h: 3.5rem;
+
+  /* Shared tinted grain texture (referenced by the global overlay and by the
+     dark-spread texture). Desaturated fractal noise. */
+  --grain-tex: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ── Warm-dark spread ──────────────────────────────────────────────────────
+   Re-maps the stable semantic tokens to the dark primitives within a marked
+   subtree, so components that reference --color-* invert automatically. Used
+   on the anchored dark sections only (DESIGN.md: section theming, not OS dark
+   mode). `color-scheme: dark` keeps form controls and scrollbars in register.
+   Light-on-dark perceived-weight compensation (leading/tracking/weight) is
+   applied at the component use sites per typography.md. */
+.spread--ink {
+  --color-bg: var(--ink-bg);
+  --color-bg-sunken: var(--ink-surface);
+  --color-fg: var(--on-ink-text);
+  --color-fg-lifted: oklch(82% 0.006 90);
+  --color-muted: var(--on-ink-muted);
+  --color-hairline: var(--on-ink-hairline);
+  color-scheme: dark;
+  background-color: var(--color-bg);
+  color: var(--color-fg);
+}
+
+/* Subtle screen-blended grain for dark spreads (the global multiply grain
+   below all but vanishes over near-black). Sits behind section content. */
+.spread--ink {
+  position: relative;
+  isolation: isolate;
+}
+.spread--ink::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  /* Follow the band's rounded corners so the grain never pokes past them. */
+  border-radius: inherit;
+  pointer-events: none;
+  background-image: var(--grain-tex);
+  background-size: 240px 240px;
+  mix-blend-mode: screen;
+  opacity: 0.04;
+}
+
+/* ── Home dark bands ───────────────────────────────────────────────────────
+   The home page alternates warm-light and warm-dark colour bands. The dark
+   bands carry a small corner radius so they read as rounded blocks on the
+   greige page; the light bands are the paper between them. Backgrounds clip to
+   the radius automatically; content keeps its own padding and is never clipped. */
+.home-band {
+  border-radius: var(--radius-section);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+/* Home-page in-page jump targets clear the fixed HomeNav once it has slid in,
+   so a jump from the bar (or the hero/skip links) never lands with the bar
+   covering the section heading. Scoped to the home section ids; case studies
+   manage their own offsets in CaseStudyLayout. */
+:where(#work, #about, #contact) {
+  scroll-margin-top: calc(var(--nav-h, 3.5rem) + 1rem);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-fg);
+  font-family: var(--font-body);
+  font-size: var(--text-md);
+  line-height: var(--leading-body);
+  font-kerning: normal;
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+img,
+svg,
+video {
+  display: block;
+  max-width: 100%;
+}
+
+a {
+  color: inherit;
+}
+
+::selection {
+  background: var(--color-fg);
+  color: var(--color-bg);
+}
+
+/* Designed focus ring (not browser default) per PRODUCT.md a11y bar. Uses
+   --color-fg so it tracks the spread it lands on (ink on light, light on
+   dark) and always clears 3:1 against either ground. */
+:focus-visible {
+  outline: 2px solid var(--color-fg);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+/* Skip-link. Hidden until keyboard focus lands on it. Lets keyboard users
+   jump past the hero's cover choreography straight to the work index — the
+   primary action chain (PRODUCT.md) is "scan, then contact." */
+.skip-link {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translate(-50%, -110%);
+  z-index: 1000;
+  padding: 0.75em 1.25em;
+  background: var(--color-fg);
+  color: var(--color-bg);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  border-radius: 0 0 2px 2px;
+  transition: transform 200ms var(--ease-out-quart);
+}
+
+.skip-link:focus-visible {
+  transform: translate(-50%, 0);
+  outline: 2px solid var(--color-bg);
+  outline-offset: 2px;
+}
+
+/* Visually hidden, still in the accessibility tree. For action text that the
+   icon alone cannot carry to a screen reader. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ── Zoomable figure trigger ────────────────────────────────────────────────
+   Wraps a case-study <img> so it opens in the shared ImageModal. A real button
+   (keyboard-operable, focusable, announced), laid out as a transparent block so
+   the figure grids and the image's own per-page styling are untouched: the img
+   keeps its page-scoped class, this only sits around it. The corner badge is a
+   ::after so no extra markup is repeated at each call site. Reduced motion is
+   handled by the global transition collapse above. */
+.zoomable {
+  display: block;
+  position: relative;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: zoom-in;
+  -webkit-tap-highlight-color: transparent;
+}
+.zoomable > img {
+  display: block;
+  width: 100%;
+}
+.zoomable::after {
+  content: '';
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-pill);
+  background-color: color-mix(in oklab, var(--ink-bg) 82%, transparent);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e9e8e3' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 4h6v6'/%3E%3Cpath d='M10 20H4v-6'/%3E%3Cpath d='M20 4l-7 7'/%3E%3Cpath d='M4 20l7-7'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 0.95rem;
+  opacity: 0;
+  transform: scale(0.9);
+  transition:
+    opacity 240ms var(--ease-out-quart),
+    transform 240ms var(--ease-out-quart);
+  pointer-events: none;
+}
+.zoomable:hover::after,
+.zoomable:focus-visible::after {
+  opacity: 1;
+  transform: none;
+}
+/* The image lifts almost imperceptibly toward the reader on intent. */
+@media (hover: hover) and (pointer: fine) {
+  .zoomable > img {
+    transition: transform 420ms var(--ease-out-quart);
+  }
+  .zoomable:hover > img {
+    transform: scale(1.012);
+  }
+}
+/* Inset ring: drawn over the image and within the trigger box, so it stays
+   visible even when the framed figure (es-sitemap, es-change__media, the single
+   .x-figure frames) clips its overflow. Project accent for presence. */
+.zoomable:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+  border-radius: var(--radius-figure);
+}
+
+/* Background scroll lock while the image modal owns the viewport. */
+html.imgmodal-open {
+  overflow: hidden;
+}
+
+/* Global tinted grain overlay. Static, multiply-blended so it picks up warmth
+   from the paper. Reduced-motion-safe by design (it doesn't move). */
+.grain {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 100;
+  opacity: 0.04;
+  mix-blend-mode: multiply;
+  background-image: var(--grain-tex);
+  background-size: 240px 240px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ── Windows High Contrast / forced-colors ──────────────────────────────────
+   The mode strips background colours, so the decorative texture is dropped
+   (text then sits on the system Canvas) and the two background-filled pills
+   gain a system-coloured border so they still read as controls. Outline pills,
+   the underlined links, and the currentColor icon strokes survive the mode as
+   drawn; the designed focus ring is pinned to the system Highlight. */
+@media (forced-colors: active) {
+  .grain,
+  .hero__field {
+    display: none;
+  }
+  .hero__cta,
+  .hnav__contact {
+    border: 1px solid currentColor;
+  }
+  :focus-visible {
+    outline-color: Highlight;
+  }
+}
+
+/* ── Page-transition wipe ───────────────────────────────────────────────────
+   One full-bleed panel that performs the cut between pages: it sweeps in from
+   the left to cover the outgoing page (the real navigation fires at the end of
+   the cover), then on the next page it continues out to the right to reveal the
+   incoming spread. It wears the DESTINATION's signature hue (--pt-accent),
+   passed in by the controller / arrival script, so arriving at a study reads as
+   colour igniting and returning to the index reads as colour draining to
+   baseline; the hue then hands off to the case study's own cs-ignite wash.
+
+   The element is created by JS (src/components/PageTransition.astro for the
+   cover half, an inline <head> script in BaseLayout for the first-paint reveal),
+   so its rules live here in global rather than in a component's scoped CSS.
+   Accent-ink blades sit on both vertical edges so whichever edge is the active
+   one (the leading edge on cover, the revealing edge on reveal) reads as a crisp
+   line; a faint shared grain keeps the panel in the same material as the page. */
+#pt-wipe {
+  position: fixed;
+  inset: 0;
+  /* Above the grain (100), the navs (50) and the skip-link (1000). */
+  z-index: 10000;
+  pointer-events: none;
+  transform: translateX(-101%);
+  background-color: var(--pt-accent, var(--color-bg));
+  /* Blades on both vertical edges (leading on cover, revealing on reveal). */
+  box-shadow:
+    inset 3px 0 var(--pt-ink, var(--color-fg)),
+    inset -3px 0 var(--pt-ink, var(--color-fg));
+  will-change: transform;
+}
+#pt-wipe::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: var(--grain-tex);
+  background-size: 240px 240px;
+  mix-blend-mode: overlay;
+  opacity: 0.06;
+  pointer-events: none;
+}
+/* Armed: covering, with no transition. Used for the first-paint mask on the
+   incoming page so it is already covered before anything renders. */
+#pt-wipe.pt--armed {
+  transform: translateX(0);
+}
+/* Cover: sweep in to cover (left edge → fully across). */
+#pt-wipe.pt--cover {
+  transform: translateX(0);
+  transition: transform 420ms var(--ease-out-expo);
+}
+/* Reveal: continue out to the right, uncovering the incoming page. */
+#pt-wipe.pt--reveal {
+  transform: translateX(101%);
+  transition: transform 560ms var(--ease-out-expo);
+}
+/* Reduced motion: no wipe at all. Navigation stays instant (the controller and
+   the arrival script both bail before creating the panel); this is the static
+   belt-and-braces in case the element exists. */
+@media (prefers-reduced-motion: reduce) {
+  #pt-wipe {
+    display: none !important;
+  }
+}
+
+/* Case-study hero frame: a subtle settle-in on load. Global so each study's
+   scoped ::before can reference it; the reduced-motion rule above collapses it
+   to a snap. */
+@keyframes cs-frame-in {
+  from {
+    opacity: 0;
+    transform: scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Heading rendering polish */
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  font-weight: 400;
+  text-wrap: balance;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+
+p {
+  text-wrap: pretty;
+  margin: 0;
+}
+
+/* Code is the one place mono survives: inline <code> and the Shiki <Code>
+   output (.astro-code). Everything else reads sans (body) or serif (display). */
+code,
+kbd,
+samp,
+pre,
+.astro-code {
+  font-family: var(--font-mono);
+}
+
+/* ── Case-study vertical rhythm scale ───────────────────────────────────────
+   One spine for every study. The bespoke per-page bodies (es-/tw-/vr-/tomo-)
+   used to each hard-code the same clamp() ladder by hand, which drifted out of
+   sync (2.25rem vs 2.5rem for the same step, three near-identical small gaps).
+   These tokens are the single source of truth: every study references them, so
+   the set reads as a series and a future study inherits the rhythm for free.
+   Declared on .cs (not :root) so they exist only on case-study pages and
+   inherit into the slotted, scoped page CSS the same way --gutter and --accent
+   already do. The ladder steps down: section > major > sub > block > stack >
+   tight, with a parallel pad-* set for space *inside* a ruled/framed block. */
+.cs {
+  --cs-gap-section: clamp(4rem, 11vw, 8rem); /* between top-level sections */
+  --cs-gap-intro: clamp(1.5rem, 4vw, 2.5rem); /* first section, tucked under the nav */
+  --cs-gap-major: clamp(3rem, 8vw, 5rem); /* a major subsection break (e.g. design artifacts) */
+  --cs-gap-sub: clamp(2.5rem, 6vw, 4rem); /* before a subsection or panel */
+  --cs-gap-block: clamp(2rem, 5vw, 3rem); /* before a media block, list, or grid */
+  --cs-gap-stack: clamp(1.5rem, 4vw, 2.25rem); /* between stacked prose / cards */
+  --cs-gap-tight: clamp(1.25rem, 3vw, 1.75rem); /* tight grouping */
+
+  /* Named spine gaps: the three per-section rhythm steps every study repeats
+     (the mono kicker, the section headline, the subsection marker). These were
+     hand-copied as identical clamp() literals in all four study files — the
+     exact drift the ladder above exists to prevent — so they live here too.
+     --cs-gap-subhead is the space ABOVE a subhead marker; --cs-gap-label the
+     space BELOW a mono label (kicker + subhead); --cs-gap-heading the space
+     below a section headline, down to its body. */
+  --cs-gap-subhead: clamp(2.75rem, 6.5vw, 4.5rem); /* above a subsection marker */
+  --cs-gap-heading: clamp(1.5rem, 3.5vw, 2.25rem); /* below a section headline */
+  --cs-gap-label: clamp(1rem, 2.5vw, 1.5rem); /* below a mono kicker/label */
+
+  --cs-pad-major: clamp(2rem, 5vw, 3.5rem); /* padding below a major-break rule */
+  --cs-pad-rule: clamp(1.5rem, 4vw, 2.25rem); /* padding below a subhead-tier rule */
+  --cs-pad-panel: clamp(1.5rem, 4vw, 2.5rem); /* inner padding of a standard panel / card */
+  --cs-pad-block: clamp(1.25rem, 3vw, 2rem); /* padding inside list rows / framed blocks */
+  --cs-pad-meta: clamp(1rem, 2.5vw, 1.25rem); /* padding on hairline meta rows */
+  --cs-pad-item: clamp(0.75rem, 2vw, 1rem); /* padding on pillar / feature items */
+}
+
+/* Case-study reading region. A full-width hero sits ABOVE this; the region
+   itself starts under the hero and ends before the Contact bookend. On wide
+   screens it splits into a sticky section-nav rail (SectionNav) and the content
+   column. Shared here so every study stays in sync. --rail and --gutter
+   are inherited from the .cs wrapper. The reading gutter lives on the content
+   column; full-bleed panels inside break out of exactly this much to meet the
+   column edges (the viewport on the right, the rail boundary on the left at
+   wide widths, the viewport left below the breakpoint). */
+.cs-reading__main {
+  min-width: 0;
+  padding-inline: var(--gutter);
+}
+
+/* The project intro (CaseStudyIntro) sits full-width between the hero and the
+   reading region, so the section nav starts below it. The block carries its own
+   internal rhythm; this just sets the gutter and the gap down from the hero. */
+.cs-details {
+  padding-inline: var(--gutter);
+  padding-block-start: clamp(2.5rem, 6vw, 4rem);
+}
+
+/* Separate the nav + content region from the details above it, and drop the
+   first content section's leading margin so its top aligns with the nav. The
+   `.cs` ancestor lifts this above Astro's scoped per-section margin rules,
+   which carry an attribute-selector specificity the plain class would lose to. */
+.cs-reading {
+  margin-top: clamp(2.5rem, 6vw, 4rem);
+}
+.cs .cs-reading__main > :first-child {
+  margin-top: 0;
+}
+
+@media (min-width: 1080px) {
+  .cs-reading {
+    display: grid;
+    grid-template-columns: var(--rail, 13rem) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+/* Section opener band: the in-body landmark that marks the start of a new
+   top-level case-study section (Problem, Research, Design...). It breaks out of
+   the reading column's gutter to meet the column edges (the breakout convention
+   noted above), rests on a faint wash of the project accent, and is capped by an
+   accent rule, so arriving at a new section reads as a change in surface, not
+   just another mono label. Subsection labels (.{study}-subhead, scoped per
+   study) carry the same accent on plain paper, one tier down: the band is what
+   separates the two levels. The hairline divider on those subheads means colour
+   is never the sole signal of a new sub-topic (PRODUCT.md). --accent and
+   --accent-strong come from the page palette on .cs; --accent-strong is the
+   AA-safe small-text shade and falls back to --accent for accents already dark
+   enough to clear 4.5:1 on the warm paper. */
+.cs-opener {
+  margin-inline: calc(var(--gutter) * -1);
+  margin-bottom: clamp(1.75rem, 4vw, 2.75rem);
+  padding: clamp(1.4rem, 3.5vw, 2.4rem) var(--gutter) clamp(1.4rem, 3vw, 2.1rem);
+  background: color-mix(in oklab, var(--accent) 6%, var(--color-bg));
+  border-top: 2.5px solid var(--accent);
+}
+/* The folio label (kicker) is the band's first child; tint it the accent so the
+   landmark and the subsection labels speak the same hue. The big headline stays
+   ink. The .cs prefix outranks each study's scoped .{study}-kicker colour. */
+.cs .cs-opener > :first-child {
+  margin-top: 0;
+  color: var(--accent-strong, var(--accent));
+}
+.cs-opener > :last-child {
+  margin-bottom: 0;
+}

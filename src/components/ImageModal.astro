@@ -1,0 +1,392 @@
+---
+/**
+ * ImageModal — one shared lightbox per case-study page.
+ *
+ * Rendered once inside CaseStudyLayout's `.cs` wrapper, so it inherits that
+ * page's --accent / --accent-ink and every study gets the modal for free. Any
+ * `<button class="zoomable" data-zoom>` wrapping a figure image opens it; the
+ * script is delegated, so call sites only need the trigger markup, not wiring.
+ *
+ * Why a modal at all (the shared laws warn against "modal as first thought"):
+ * the case-study images are dense screenshots, diagrams, and process artifacts.
+ * Inline they read at column width; the lightbox is the legibility affordance,
+ * not a replacement for inline content, which stays fully present. (DESIGN.md
+ * per-project accent + warm-dark spread; PRODUCT.md a11y bar.)
+ *
+ * Caption model: the inline figcaption shows the short label; here the modal
+ * shows that label PLUS the image's descriptive alt as the longer line, so the
+ * modal is richer than inline without authoring a second copy deck.
+ *
+ * Native <dialog>: free focus trap, Esc, background inert, top-layer paint.
+ * Open/close motion is pure CSS (@starting-style + transition-behavior:
+ * allow-discrete); the global prefers-reduced-motion rule collapses it.
+ */
+---
+
+<dialog class="imgmodal" data-img-modal aria-label="Enlarged image" aria-modal="true">
+  <div class="imgmodal__inner" data-img-modal-inner>
+    <figure class="imgmodal__figure">
+      <div class="imgmodal__frame" data-img-modal-frame>
+        {/* Ships with a 1x1 transparent placeholder so it is never src-less (it
+            lives in a closed <dialog>, so this never shows); open() swaps in the
+            real source. Keeps the figure out of broken-image scans. */}
+        <img
+          class="imgmodal__img"
+          data-img-modal-img
+          alt=""
+          decoding="async"
+          src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="
+        />
+        <p class="imgmodal__error" data-img-modal-error hidden>
+          This image could not be loaded.
+        </p>
+      </div>
+      <figcaption class="imgmodal__cap">
+        <span class="imgmodal__label" data-img-modal-label hidden></span>
+        <span class="imgmodal__desc" data-img-modal-desc hidden></span>
+      </figcaption>
+    </figure>
+  </div>
+
+  <button class="imgmodal__close" type="button" data-img-modal-close>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+      <path d="M6 6l12 12M18 6L6 18" />
+    </svg>
+    <span class="imgmodal__close-text">Close</span>
+    <span class="sr-only">image</span>
+  </button>
+</dialog>
+
+<style>
+  /* The dialog fills the viewport and is transparent: the ::backdrop carries
+     the warm-dark scrim, and clicks on the empty area around the figure read as
+     "dismiss". A self-contained dark token context so the global focus ring
+     (which uses --color-fg) stays light here. The interactive controls (close)
+     stay brand white/grey; only the caption label lifts the project accent to a
+     readable tint against near-black. */
+  .imgmodal {
+    --color-fg: var(--on-ink-text);
+    --color-muted: var(--on-ink-muted);
+    --modal-accent: color-mix(in oklch, var(--accent) 55%, oklch(95% 0.02 95));
+    color-scheme: dark;
+
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: 100vw;
+    max-height: 100dvh;
+    margin: 0;
+    padding: clamp(1rem, 4vw, 3rem);
+    border: 0;
+    background: transparent;
+    color: var(--color-fg);
+    /* No `display` here: the UA keeps a closed <dialog> as display:none, which
+       is what stops the full-viewport element from eating page clicks. Display
+       is set on [open] and transitioned with allow-discrete for the fade. */
+    place-items: center;
+    overflow: auto;
+    overscroll-behavior: contain;
+
+    opacity: 0;
+    transition:
+      opacity 300ms var(--ease-out-expo),
+      display 300ms allow-discrete,
+      overlay 300ms allow-discrete;
+  }
+  .imgmodal[open] {
+    display: grid;
+    opacity: 1;
+  }
+  @starting-style {
+    .imgmodal[open] {
+      opacity: 0;
+    }
+  }
+
+  .imgmodal::backdrop {
+    background: color-mix(in oklab, var(--ink-bg) 92%, transparent);
+    opacity: 0;
+    transition:
+      opacity 300ms var(--ease-out-expo),
+      display 300ms allow-discrete,
+      overlay 300ms allow-discrete;
+  }
+  .imgmodal[open]::backdrop {
+    opacity: 1;
+  }
+  @starting-style {
+    .imgmodal[open]::backdrop {
+      opacity: 0;
+    }
+  }
+
+  /* Inner rises and settles; this is the focal move, the scrim just fades. */
+  .imgmodal__inner {
+    margin: auto;
+    opacity: 0;
+    transform: scale(0.97) translateY(0.5rem);
+    transition:
+      opacity 280ms var(--ease-out-expo),
+      transform 360ms var(--ease-out-expo);
+  }
+  .imgmodal[open] .imgmodal__inner {
+    opacity: 1;
+    transform: none;
+  }
+  @starting-style {
+    .imgmodal[open] .imgmodal__inner {
+      opacity: 0;
+      transform: scale(0.97) translateY(0.5rem);
+    }
+  }
+
+  .imgmodal__figure {
+    margin: 0;
+    display: grid;
+    gap: clamp(1rem, 2.5vw, 1.5rem);
+    justify-items: center;
+  }
+
+  .imgmodal__frame {
+    position: relative;
+    border-radius: var(--radius-figure);
+    min-width: min(60vw, 18rem);
+    min-height: 4rem;
+  }
+  /* Quiet placeholder while the source resolves (usually cached: near-instant). */
+  .imgmodal__frame[data-loading='true'] {
+    background: var(--ink-surface);
+  }
+  .imgmodal__frame[data-loading='true'] .imgmodal__img {
+    opacity: 0;
+  }
+  .imgmodal__frame[data-error='true'] .imgmodal__img {
+    display: none;
+  }
+
+  .imgmodal__img {
+    display: block;
+    max-width: min(92vw, 1400px);
+    max-height: 76dvh;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    border-radius: var(--radius-figure);
+    box-shadow: 0 1.5rem 4rem oklch(0% 0 0 / 0.5);
+    transition: opacity 200ms var(--ease-out-quart);
+  }
+
+  .imgmodal__error {
+    display: none;
+    margin: 0;
+    padding: clamp(1.5rem, 4vw, 2.5rem);
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    letter-spacing: 0.03em;
+    color: var(--on-ink-muted);
+    text-align: center;
+  }
+  .imgmodal__frame[data-error='true'] .imgmodal__error {
+    display: block;
+  }
+
+  /* Caption: mono label in the lifted project tint, the longer alt-derived line
+     in readable greige. Capped to an editorial measure, centred under the art. */
+  .imgmodal__cap {
+    display: grid;
+    gap: 0.4rem;
+    /* Width is synced to the rendered image width in script (see syncCapWidth):
+       intrinsic CSS sizing can't account for a portrait image constrained by
+       max-height, so the panel would mismatch tall shots. This is the fallback
+       until the first sync. */
+    width: var(--cap-w, auto);
+    max-width: 92vw;
+    margin-inline: auto;
+    padding: clamp(0.8rem, 2vw, 1.15rem) clamp(1.1rem, 3vw, 1.75rem);
+    background: color-mix(in oklab, var(--ink-surface) 94%, transparent);
+    border: 1px solid var(--on-ink-hairline);
+    border-radius: var(--radius-figure);
+    text-align: center;
+  }
+  /* When a figure carries no short label, the description alone fills the
+     panel; nothing else changes. */
+  .imgmodal__cap:has(.imgmodal__label[hidden]) {
+    text-wrap: pretty;
+  }
+  .imgmodal__label {
+    font-family: var(--font-body);
+    font-size: var(--text-label);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-label);
+    font-weight: var(--weight-label);
+    color: var(--modal-accent);
+  }
+  .imgmodal__label[hidden],
+  .imgmodal__desc[hidden] {
+    display: none;
+  }
+  .imgmodal__desc {
+    font-family: var(--font-body);
+    font-size: var(--text-md);
+    line-height: var(--leading-body);
+    color: var(--on-ink-text);
+  }
+
+  /* Close: a pill anchored top-right of the viewport, clear of the art. */
+  .imgmodal__close {
+    position: fixed;
+    top: clamp(0.75rem, 2.5vw, 1.5rem);
+    right: clamp(0.75rem, 2.5vw, 1.5rem);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+    min-height: 44px;
+    padding: 0.55em 1.1em 0.55em 0.9em;
+    border: 1px solid var(--on-ink-hairline);
+    border-radius: var(--radius-pill);
+    background: color-mix(in oklab, var(--ink-surface) 80%, transparent);
+    color: var(--on-ink-text);
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+      color 200ms var(--ease-out-quart),
+      border-color 200ms var(--ease-out-quart),
+      transform 280ms var(--ease-out-expo),
+      background-color 200ms var(--ease-out-quart);
+  }
+  .imgmodal__close svg {
+    width: 1.05em;
+    height: 1.05em;
+  }
+  /* Hover stays in the brand white/grey family (matching the Colophon and nav
+     controls): the border lifts from the hairline grey toward brand white and
+     the fill brightens. The project accent is reserved for the caption label,
+     not the interactive controls. */
+  .imgmodal__close:hover {
+    color: var(--on-ink-text);
+    border-color: color-mix(in oklch, var(--on-ink-text) 45%, transparent);
+    background: color-mix(in oklab, var(--ink-surface) 95%, transparent);
+  }
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .imgmodal__close:hover { transform: translateY(-2px); }
+    .imgmodal__close:active { transform: translateY(0); transition-duration: 90ms; }
+  }
+
+  @media (max-width: 560px) {
+    .imgmodal__close-text {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .imgmodal__close {
+      padding: 0.6rem;
+    }
+  }
+</style>
+
+<script>
+  // One delegated lightbox controller per page. Reads everything it needs off
+  // the trigger button and its inner <img>, so adding a zoomable figure never
+  // means touching this file.
+  const dialog = document.querySelector<HTMLDialogElement>('[data-img-modal]');
+
+  if (dialog) {
+    const modal = dialog; // narrowed, non-null inside every closure below
+    const imgEl = modal.querySelector<HTMLImageElement>('[data-img-modal-img]')!;
+    const labelEl = modal.querySelector<HTMLElement>('[data-img-modal-label]')!;
+    const descEl = modal.querySelector<HTMLElement>('[data-img-modal-desc]')!;
+    const frameEl = modal.querySelector<HTMLElement>('[data-img-modal-frame]')!;
+    const capEl = modal.querySelector<HTMLElement>('.imgmodal__cap')!;
+    const closeBtn = modal.querySelector<HTMLButtonElement>('[data-img-modal-close]')!;
+    let trigger: HTMLElement | null = null;
+
+    const setText = (el: HTMLElement, value: string) => {
+      el.textContent = value;
+      el.hidden = value === '';
+    };
+
+    // Match the caption panel to the rendered image width, so the two read as
+    // one block whatever the image's aspect ratio.
+    const syncCapWidth = () => {
+      const w = imgEl.clientWidth;
+      capEl.style.setProperty('--cap-w', w > 0 ? `${w}px` : 'auto');
+    };
+
+    function open(btn: HTMLElement) {
+      const source = btn.querySelector('img');
+      if (!source) return;
+      trigger = btn;
+
+      const desc = source.getAttribute('alt') ?? '';
+      const cap = btn.dataset.zoomCap ?? '';
+
+      frameEl.dataset.error = 'false';
+      frameEl.dataset.loading = 'true';
+      capEl.style.setProperty('--cap-w', 'auto');
+
+      // The description is rendered as visible caption text below, which is the
+      // image's text alternative here, so the enlarged image itself is marked
+      // decorative to avoid a screen reader announcing the same line twice. The
+      // dialog's accessible name is set from the label/description below.
+      imgEl.alt = '';
+      imgEl.src = source.currentSrc || source.src;
+
+      setText(labelEl, cap);
+      setText(descEl, desc);
+      modal.setAttribute('aria-label', cap || desc || 'Enlarged image');
+
+      document.documentElement.classList.add('imgmodal-open');
+      modal.showModal();
+      closeBtn.focus();
+
+      // Cached images are already decoded: settle loading + width next frame.
+      if (imgEl.complete && imgEl.naturalWidth > 0) {
+        frameEl.dataset.loading = 'false';
+        requestAnimationFrame(syncCapWidth);
+      }
+    }
+
+    imgEl.addEventListener('load', () => {
+      frameEl.dataset.loading = 'false';
+      syncCapWidth();
+    });
+    imgEl.addEventListener('error', () => {
+      frameEl.dataset.loading = 'false';
+      frameEl.dataset.error = 'true';
+      capEl.style.setProperty('--cap-w', 'auto');
+    });
+
+    // Image width tracks the viewport (vw/dvh caps), so re-match while open.
+    window.addEventListener('resize', () => {
+      if (modal.open) syncCapWidth();
+    });
+
+    document.addEventListener('click', (event) => {
+      const btn = (event.target as Element | null)?.closest<HTMLElement>('[data-zoom]');
+      if (!btn) return;
+      event.preventDefault();
+      open(btn);
+    });
+
+    closeBtn.addEventListener('click', () => modal.close());
+
+    // Click on the dialog's own box (the area around the figure) dismisses;
+    // clicks on the inner content do not bubble up as the dialog itself.
+    modal.addEventListener('click', (event) => {
+      if (event.target === modal) modal.close();
+    });
+
+    // Covers Esc, the close button, and backdrop click in one place: restore
+    // focus to the figure the reader came from, and release the scroll lock.
+    modal.addEventListener('close', () => {
+      document.documentElement.classList.remove('imgmodal-open');
+      trigger?.focus();
+      trigger = null;
+    });
+  }
+</script>

@@ -1,0 +1,360 @@
+---
+/**
+ * HomeNav — the home page's appears-on-scroll wayfinding bar.
+ *
+ * The hero is the home page's title page and stays pristine: no chrome over it.
+ * Once the reader scrolls roughly a screen down (past the hero), this slim bar
+ * slides in from the top and gives them what the linear monograph otherwise
+ * withholds, a way to skip around: back to the top, to the work index, the
+ * About section, the Contact section, and a standing contact action (PRODUCT.md:
+ * contact reachable in one interaction from anywhere). It hides again at the
+ * very top.
+ *
+ * Reveal uses the same primitive as ProjectNav: a zero-width sentinel pinned to
+ * the top of the page and a single IntersectionObserver, no scroll handler.
+ * When the sentinel (a screen tall) scrolls out of view, the bar shows.
+ *
+ * Progressive enhancement / a11y:
+ *   - Default (and no-JS) the bar is hidden via `visibility: hidden`, which also
+ *     removes it from the tab order and the accessibility tree, so a keyboard or
+ *     screen-reader user is never sent to an off-screen bar. <noscript> forces
+ *     it visible so JS-off visitors still get the wayfinding (it simply doesn't
+ *     animate in).
+ *   - Motion is transform + opacity only; reduced motion drops the slide and
+ *     just toggles visibility.
+ *
+ * The centre carries the page's own chapters as section jumps (Work, About,
+ * Contact), with an active-section state mirrored from scroll position; the Say
+ * hello pill is the standing emphasised contact action and opens the email
+ * directly (mailto), matching the hero pill so "Say hello" means one thing
+ * everywhere. The Contact section jump stays the scroll-to-section link.
+ */
+interface Props {
+  /** Primary contact address; the standing pill opens it directly (mailto). */
+  email?: string;
+}
+const { email = 'sergei.borja0701@gmail.com' } = Astro.props;
+---
+
+<div class="hnav-sentinel" data-hnav-sentinel aria-hidden="true"></div>
+
+<nav class="hnav" data-hnav data-state="hidden" aria-label="Site">
+  <div class="hnav__inner">
+    <a class="hnav__top" href="#top">
+      <span class="hnav__top-arrow" aria-hidden="true">↑</span>
+      <span class="hnav__top-label">Top</span>
+    </a>
+
+    <div class="hnav__center">
+      <a class="hnav__section" href="#work">Work</a>
+      <a class="hnav__section" href="#about">About</a>
+      <a class="hnav__section" href="#contact">Contact</a>
+    </div>
+
+    <a class="hnav__contact" href={`mailto:${email}`}>
+      <span class="hnav__contact-text">Say hello</span>
+      <span class="hnav__contact-mark" aria-hidden="true"></span>
+    </a>
+  </div>
+</nav>
+
+<style>
+  /* A screen-tall sentinel pinned to the top of the page. While the viewport
+     overlaps it (the hero zone) the bar stays hidden; once it scrolls out, the
+     bar shows. Absolutely positioned with no positioned ancestor, so it pins to
+     the document top exactly like ProjectNav's sentinel. */
+  .hnav-sentinel {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1px;
+    height: 85svh;
+    pointer-events: none;
+  }
+
+  .hnav {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 50;
+    /* A tinted, lightly blurred backing so the bar stays legible over whatever
+       section scrolls beneath it. Same purposeful, isolated treatment
+       ProjectNav uses in its scrolled state (not decorative glass). */
+    background: color-mix(in oklab, var(--color-bg) 82%, transparent);
+    border-bottom: 1px solid var(--color-hairline);
+    backdrop-filter: saturate(1.1) blur(8px);
+    /* Hidden state: lifted out and faded, and visibility:hidden so it leaves
+       the tab order + a11y tree. The visibility flip is delayed on hide until
+       the slide finishes, immediate on show. */
+    transform: translateY(-100%);
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      transform 560ms var(--ease-out-expo),
+      opacity 360ms var(--ease-out-quart),
+      visibility 0s linear 560ms;
+  }
+
+  .hnav[data-state='shown'] {
+    transform: none;
+    opacity: 1;
+    visibility: visible;
+    transition:
+      transform 560ms var(--ease-out-expo),
+      opacity 320ms var(--ease-out-quart),
+      visibility 0s;
+  }
+
+  .hnav__inner {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: var(--space-md);
+    min-height: var(--nav-h, 3.5rem);
+    padding-inline: var(--gutter);
+  }
+
+  /* Back to top. */
+  .hnav__top {
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+    min-height: 44px;
+    font-family: var(--font-body);
+    font-size: var(--text-label);
+    font-weight: var(--weight-label);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-label);
+    color: var(--color-fg);
+    text-decoration: none;
+  }
+  .hnav__top-arrow {
+    display: inline-block;
+    transition: transform 320ms var(--ease-out-expo);
+  }
+  .hnav__top-label {
+    border-bottom: 1px solid transparent;
+    transition: border-color 220ms var(--ease-out-quart);
+    line-height: 1.1;
+  }
+  .hnav__top:hover .hnav__top-label,
+  .hnav__top:focus-visible .hnav__top-label {
+    border-bottom-color: currentColor;
+  }
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .hnav__top:hover .hnav__top-arrow {
+      transform: translateY(-0.2em);
+    }
+  }
+
+  /* Centre: the project switcher, then the About section jump. */
+  .hnav__center {
+    justify-self: center;
+    display: inline-flex;
+    align-items: center;
+    gap: clamp(0.6rem, 1.6vw, 1.1rem);
+  }
+  .hnav__section {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-family: var(--font-body);
+    font-size: var(--text-label);
+    font-weight: var(--weight-label);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-label);
+    color: var(--color-muted);
+    text-decoration: none;
+    transition: color 240ms var(--ease-out-quart);
+  }
+  /* A middot between section links, matching the work index's stamp rhythm. */
+  .hnav__section:not(:first-child)::before {
+    content: '·';
+    color: var(--color-hairline);
+    padding-inline: 0.5em 0.6em;
+    font-weight: 500;
+  }
+  .hnav__section {
+    line-height: 1.1;
+  }
+  .hnav__section::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0.7em;
+    height: 1.5px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: right center;
+    transition: transform 320ms var(--ease-out-expo);
+  }
+  /* Skip the leading middot so the underline sits under the word only. */
+  .hnav__section:not(:first-child)::after {
+    left: 1.55em;
+  }
+  .hnav__section:hover,
+  .hnav__section:focus-visible {
+    color: var(--color-fg);
+  }
+  .hnav__section:hover::after,
+  .hnav__section:focus-visible::after {
+    transform: scaleX(1);
+    transform-origin: left center;
+  }
+
+  /* Active section: the link for the section currently under the reader reads in
+     full ink with its underline held open, so the bar doubles as a "you are
+     here" marker. JS mirrors scroll position onto aria-current. */
+  .hnav__section[aria-current='true'] {
+    color: var(--color-fg);
+  }
+  .hnav__section[aria-current='true']::after {
+    transform: scaleX(1);
+    transform-origin: left center;
+  }
+
+  /* Contact: a small filled ink pill, the standing primary action. Carries the
+     same "open for hire" dot the hero and contact bookend use. */
+  .hnav__contact {
+    justify-self: end;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6em;
+    min-height: 44px;
+    padding: 0.5em 1.05em;
+    border-radius: var(--radius-pill);
+    background: var(--color-fg);
+    color: var(--color-bg);
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    transition:
+      background-color 240ms var(--ease-out-quart),
+      transform 420ms var(--ease-out-expo);
+  }
+  .hnav__contact-mark {
+    width: 0.5em;
+    height: 0.5em;
+    border-radius: 50%;
+    background: var(--color-bg);
+    flex: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .hnav__contact:hover {
+      background: var(--color-fg-lifted);
+    }
+    .hnav__contact:hover {
+      transform: translateY(-1px);
+    }
+  }
+  .hnav__contact:active {
+    transform: translateY(1px) scale(0.99);
+    transition-duration: 90ms;
+  }
+
+  .hnav__top:focus-visible,
+  .hnav__contact:focus-visible {
+    outline: 2px solid var(--color-fg);
+    outline-offset: 3px;
+    border-radius: var(--radius-pill);
+  }
+  .hnav__section:focus-visible {
+    outline: 2px solid var(--color-fg);
+    outline-offset: 3px;
+    border-radius: 3px;
+  }
+
+  /* Reduced motion: no slide, just a visibility/opacity toggle. */
+  @media (prefers-reduced-motion: reduce) {
+    .hnav {
+      transform: none;
+      transition: opacity 0.01ms, visibility 0s;
+    }
+  }
+
+  /* Tight screens: three section links plus Top plus the pill overflow the row.
+     Drop the section group; Top (back up) and the Say hello pill (contact, the
+     two load-bearing controls) stay. Section jumps return at tablet width. */
+  @media (max-width: 33rem) {
+    .hnav__center {
+      display: none;
+    }
+    .hnav__inner {
+      grid-template-columns: 1fr auto;
+      gap: var(--space-sm);
+    }
+  }
+</style>
+
+<noscript>
+  <style>
+    /* No JS: the IntersectionObserver never runs, so show the bar statically
+       (it just won't slide in). Better always-available wayfinding than none. */
+    .hnav {
+      transform: none !important;
+      opacity: 1 !important;
+      visibility: visible !important;
+    }
+  </style>
+</noscript>
+
+<script>
+  /* Reveal the bar once the top-of-page sentinel scrolls out of view. Pure
+     IntersectionObserver, matching ProjectNav: no scroll listener, no rAF. */
+  const sentinel = document.querySelector<HTMLElement>('[data-hnav-sentinel]');
+  const nav = document.querySelector<HTMLElement>('[data-hnav]');
+
+  if (sentinel && nav) {
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        nav.dataset.state = entry.isIntersecting ? 'hidden' : 'shown';
+      },
+      { threshold: 0 },
+    );
+    io.observe(sentinel);
+    window.addEventListener('beforeunload', () => io.disconnect());
+  }
+
+  /* Active-section mirror. A second IntersectionObserver watches the three
+     sections and marks the centre link with aria-current so the nav shows
+     "you are here". Pure IO, no scroll handler; observes a thin band near the
+     upper-middle of the viewport so the active link flips as each heading
+     passes it. Not motion, so it runs regardless of reduced-motion. */
+  const sectionIds = ['work', 'about', 'contact'];
+  const sectionLinks = new Map<string, HTMLAnchorElement>();
+  for (const a of document.querySelectorAll<HTMLAnchorElement>('.hnav__section')) {
+    const id = a.getAttribute('href')?.replace(/^#/, '') ?? '';
+    if (id) sectionLinks.set(id, a);
+  }
+  if (sectionLinks.size) {
+    const visible = new Set<string>();
+    const setCurrent = (id: string | null) => {
+      for (const [sid, a] of sectionLinks) {
+        if (sid === id) a.setAttribute('aria-current', 'true');
+        else a.removeAttribute('aria-current');
+      }
+    };
+    const secIo = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (e.isIntersecting) visible.add(e.target.id);
+          else visible.delete(e.target.id);
+        }
+        // First section in document order that is in the band wins.
+        setCurrent(sectionIds.find((s) => visible.has(s)) ?? null);
+      },
+      { rootMargin: '-45% 0px -50% 0px', threshold: 0 },
+    );
+    for (const s of sectionIds) {
+      const el = document.getElementById(s);
+      if (el) secIo.observe(el);
+    }
+    window.addEventListener('beforeunload', () => secIo.disconnect());
+  }
+</script>

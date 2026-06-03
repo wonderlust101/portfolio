@@ -1,0 +1,513 @@
+---
+/**
+ * CaseStudyIntro — the calm hand-off between a study's hero and its report.
+ *
+ * Composition: an asymmetric two-field split, not a stack. The old version ran
+ * four tiers (role/links, outcome, credit line, stack) down the page at near
+ * equal width, so it read as a list with no focal point: flat and plain the
+ * moment you left the hero. This rebuilds it as two fields, opening straight off
+ * the hero gap with no rule between them:
+ *
+ *   · LEAD  (dominant, left) — the role set as a lead-scale statement, the
+ *           outcome sentence beneath it as the payoff, and the work (live links
+ *           or an honest private-build note) at the foot. The 60-second
+ *           takeaway, given size, weight, and air.
+ *   · LEDGER (subordinate, right) — Year, the context fact, Team, Scope, and the
+ *           full Stack set as a mono key/value ledger: hairline-ruled rows,
+ *           tabular figures, read like a technical colophon. The complete spec
+ *           sheet now lives here, in the details band, not in an end credit.
+ *
+ * The contrast between the big grotesque lead and the precise mono ledger is the
+ * craft moment, and it is the "design-aware engineer" thesis made literal: a
+ * confident designer voice next to an engineer's spec sheet. On wide screens a
+ * single 1px hairline seam (structural, never a coloured side-stripe) divides
+ * the two fields; on narrow they stack in reading order (role, outcome, work,
+ * ledger) and the ledger's own ruled rows carry it.
+ *
+ * Structure is real: the role keeps a visually-hidden "Role" term, the ledger is
+ * a <dl> with visible mono keys a screen reader hears as term/value, and the
+ * stack is a real list. A private build with no public URL passes `note` instead
+ * of `links` (the VR capstone), so the work strip reads honestly.
+ *
+ * Colour: the work links wear the page's one signature accent, and grouped-stack
+ * categories wear it too (DESIGN.md One-Accent-Per-Project). The ledger itself
+ * stays warm-monochrome — the spec sheet is machine-plain on purpose.
+ */
+import {
+  splitMeta,
+  isGroupedStack,
+  type MetaEntry,
+  type Stack,
+  type StackGroup,
+} from '../lib/meta';
+
+interface ProjectLink {
+  label: string;
+  href: string;
+}
+
+interface Props {
+  /** The full six-fact meta array; the split is derived here. */
+  entries: MetaEntry[];
+  /** At-a-glance outcome statement. */
+  result: string;
+  /** External links. Omit (or pass empty) for a private build; pass `note`. */
+  links?: ProjectLink[];
+  /** Shown in place of links for private / on-request work. */
+  note?: string;
+  /** Full build toolset, shown as the ledger's Stack row. Flat list or groups. */
+  stack?: Stack;
+}
+
+const { entries, result, links = [], note, stack } = Astro.props;
+const { role, credits } = splitMeta(entries);
+const hasLinks = links.length > 0;
+
+// The outcome ships as "Shipped: …" / "Built and on-site tested: …". Split the
+// lead-in (before the first colon) into a mono label and the rest into the
+// statement, so the payoff reads as a scannable, labeled beat rather than a
+// recessive sentence. No colon → a generic "Outcome" label over the whole line.
+const outcomeColon = result.indexOf(':');
+const outcomeLabel = outcomeColon > 0 ? result.slice(0, outcomeColon).trim() : 'Outcome';
+const outcomeText = outcomeColon > 0 ? result.slice(outcomeColon + 1).trim() : result;
+
+// The full stack supersedes the short "Stack" credit fact, so drop it from the
+// ledger's simple rows when the breakdown is shown (it becomes its own row).
+const hasStack = Boolean(stack && stack.length > 0);
+const simpleRows = hasStack
+  ? credits.filter((c) => c.term.toLowerCase() !== 'stack')
+  : credits;
+
+const grouped = hasStack && isGroupedStack(stack!);
+const stackGroups: StackGroup[] = grouped ? (stack as StackGroup[]) : [];
+const stackFlat: string[] = hasStack && !grouped ? (stack as string[]) : [];
+---
+
+<section class="csi" aria-label="Project summary" data-csi data-pre>
+  <div class="csi__inner">
+    <!-- LEAD: the takeaway. Role statement, outcome payoff, the work. -->
+    <div class="csi__lead">
+      {role && (
+        <p class="csi__role">
+          <span class="sr-only">{role.term}: </span>{role.detail}
+        </p>
+      )}
+
+      <div class="csi__outcome">
+        <p class="csi__outcome-label">{outcomeLabel}</p>
+        <p class="csi__outcome-text">{outcomeText}</p>
+      </div>
+
+      {hasLinks ? (
+        <ul class="csi__links">
+          {links.map((link, i) => (
+            <li>
+              <a
+                class:list={['csi__link', i === 0 && 'csi__link--primary']}
+                href={link.href}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <span>{link.label}</span>
+                <span class="csi__ext" aria-hidden="true">↗</span>
+                <span class="sr-only"> (opens in a new tab)</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        note && <p class="csi__note">{note}</p>
+      )}
+    </div>
+
+    <!-- LEDGER: the spec sheet. Mono key/value rows, hairline-ruled. -->
+    {(simpleRows.length > 0 || hasStack) && (
+      <dl class="csi__ledger">
+        {simpleRows.map((c) => (
+          <div class="csi__row">
+            <dt class="csi__key">{c.term}</dt>
+            <dd class="csi__val">{c.detail}</dd>
+          </div>
+        ))}
+
+        {hasStack && (
+          <div class="csi__row csi__row--stack">
+            <dt class="csi__key">Stack</dt>
+            <dd class="csi__val">
+              {grouped ? (
+                <dl class="csi__groups">
+                  {stackGroups.map((g) => (
+                    <div class="csi__group">
+                      <dt class="csi__cat">{g.category}</dt>
+                      <dd class="csi__group-dd">
+                        <ul class="csi__run">
+                          {g.items.map((it) => <li class="csi__chip">{it}</li>)}
+                        </ul>
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : (
+                <ul class="csi__run">
+                  {stackFlat.map((it) => <li class="csi__chip">{it}</li>)}
+                </ul>
+              )}
+            </dd>
+          </div>
+        )}
+      </dl>
+    )}
+  </div>
+</section>
+
+<style>
+  /* No rule under the hero: the gap and the type contrast carry the hand-off, so
+     the block opens straight into the lead. The section is its own query
+     container so the lead/ledger split keys off the block's own width, not the
+     viewport (it sits full-bleed between the hero and the reading region). The
+     hero→details gap is owned by .cs-details (global); this just holds a hair of
+     top breathing room so the lead never kisses the hero edge. */
+  .csi {
+    container-type: inline-size;
+    position: relative;
+    padding-top: clamp(0.25rem, 1vw, 0.75rem);
+  }
+
+  /* Single column by default; the two fields stack in reading order. */
+  .csi__inner {
+    display: grid;
+    gap: clamp(1.85rem, 4.5vw, 2.85rem);
+    align-items: start;
+  }
+
+  /* Wide: the lead takes the larger field, the ledger the tighter one, divided
+     by a 1px hairline seam (the ledger's inline-start border) with breathing
+     room padded off both sides. Structural rule, not a coloured stripe. */
+  @container (min-width: 56rem) {
+    .csi__inner {
+      grid-template-columns: minmax(0, 1.05fr) minmax(17rem, 0.92fr);
+      column-gap: 0;
+    }
+    .csi__lead {
+      padding-inline-end: clamp(2rem, 5vw, 4rem);
+    }
+    .csi__ledger {
+      border-inline-start: 1px solid var(--color-hairline);
+      padding-inline-start: clamp(2rem, 5vw, 4rem);
+    }
+  }
+
+  /* ── Lead field ─────────────────────────────────────────────── */
+  /* Differential rhythm (margins, not a flat gap): role and outcome pair tight
+     as one takeaway, the work sits off below them. Survives a missing note. */
+  .csi__lead {
+    align-self: start;
+  }
+
+  /* The dominant element. Big, confident, display-cut — the thing a 60-second
+     visitor takes away. Sits a clear step under the section headlines below. */
+  .csi__role {
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: var(--text-xl);
+    line-height: 1.04;
+    letter-spacing: -0.02em;
+    font-variation-settings: 'wght' 500;
+    color: var(--color-fg);
+    text-wrap: balance;
+  }
+
+  /* The payoff: a labeled, elevated outcome beat under the role lead, so a
+     10-second scanner takes away what shipped. The label is a mono eyebrow with
+     the page's one accent tick (matching ProjectOverview's .cso__eyebrow); the
+     statement is set at reading-lead scale in full ink, a clear step under the
+     role display, a clear step over the old fine print. */
+  .csi__outcome {
+    margin: clamp(1.1rem, 2.6vw, 1.6rem) 0 0;
+  }
+  .csi__outcome-label {
+    display: flex;
+    align-items: center;
+    gap: 0.7em;
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: var(--text-label);
+    text-transform: none;
+    letter-spacing: var(--tracking-label);
+    font-weight: var(--weight-label);
+    color: var(--color-fg);
+  }
+  .csi__outcome-label::before {
+    content: '';
+    flex: none;
+    width: 1.6rem;
+    height: 2px;
+    background: var(--accent);
+  }
+  .csi__outcome-text {
+    margin: clamp(0.55rem, 1.4vw, 0.8rem) 0 0;
+    max-width: 48ch;
+    font-family: var(--font-body);
+    font-size: clamp(1.15rem, 1.5vw, 1.45rem);
+    line-height: 1.35;
+    letter-spacing: -0.01em;
+    font-variation-settings: 'wght' 500;
+    color: var(--color-fg);
+    text-wrap: pretty;
+  }
+
+  /* The work, as accent pills (DESIGN.md's sanctioned interactive shape). First
+     is filled (the "go see it" action), the rest accent-outline, filling on
+     interaction. Accent only ever appears on case-study pages, so this keeps
+     the monochrome-index discipline intact. */
+  .csi__links {
+    margin: clamp(1.5rem, 3.5vw, 2.25rem) 0 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem 0.75rem;
+  }
+  .csi__link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45em;
+    min-height: 44px;
+    padding: 0.5em 1.15em;
+    border-radius: var(--radius-pill);
+    border: 1.5px solid var(--accent);
+    background: transparent;
+    color: var(--color-fg);
+    font-size: var(--text-md);
+    font-weight: 600;
+    letter-spacing: -0.005em;
+    text-decoration: none;
+    transition:
+      background-color 220ms var(--ease-out-quart),
+      color 220ms var(--ease-out-quart),
+      transform 280ms var(--ease-out-expo);
+  }
+  .csi__link--primary {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+  .csi__ext {
+    display: inline-block;
+    font-size: 0.9em;
+    transition: transform 280ms var(--ease-out-expo);
+  }
+  .csi__link:hover,
+  .csi__link:focus-visible {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .csi__link:hover {
+      transform: translateY(-2px);
+    }
+    .csi__link:hover .csi__ext {
+      transform: translate(0.15em, -0.15em);
+    }
+  }
+  .csi__link:focus-visible {
+    outline: 2px solid var(--color-fg);
+    outline-offset: 3px;
+  }
+
+  /* The note (private build) sits where the links would, muted: the work strip
+     reads honestly rather than rendering dead links. */
+  .csi__note {
+    margin: clamp(1.5rem, 3.5vw, 2.25rem) 0 0;
+    max-width: 42ch;
+    font-size: var(--text-sm);
+    line-height: 1.5;
+    color: var(--color-muted);
+    text-wrap: pretty;
+  }
+
+  /* ── Ledger field ───────────────────────────────────────────── */
+  /* A mono spec sheet: every fact is a ruled key/value row, tabular-aligned, so
+     it reads as engineered metadata next to the designer's lead. Machine-plain
+     and warm-monochrome — the one accent stays on the work and grouped
+     categories, never on the ledger chrome. */
+  .csi__ledger {
+    margin: 0;
+    align-self: start;
+    display: grid;
+  }
+  .csi__row {
+    display: grid;
+    grid-template-columns: minmax(4rem, 6.5rem) 1fr;
+    gap: 0.6rem 1.1rem;
+    align-items: baseline;
+    padding-block: clamp(0.6rem, 1.6vw, 0.9rem);
+    border-top: 1px solid var(--color-hairline);
+  }
+  .csi__row:first-child {
+    padding-top: 0;
+    border-top: 0;
+  }
+  /* The stack row carries more height; let its value breathe from the key. */
+  .csi__row--stack {
+    align-items: start;
+  }
+  .csi__key {
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: var(--text-label);
+    line-height: 1.5;
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-label);
+    font-weight: var(--weight-label);
+    color: var(--color-muted);
+  }
+  .csi__val {
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    line-height: 1.5;
+    letter-spacing: 0.005em;
+    color: var(--color-fg-lifted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Grouped stack: one layer per row inside the value cell; flat studies render
+     a single run and never reach this branch. */
+  .csi__groups {
+    margin: 0;
+    display: grid;
+    gap: clamp(0.55rem, 1.6vw, 0.85rem);
+  }
+  .csi__group {
+    display: grid;
+    gap: 0.3rem;
+  }
+  /* Category label carries the project's one signature accent (a deliberate,
+     restrained placement); flat stacks have no categories, so the accent stays
+     off the short studies entirely. */
+  .csi__cat {
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: var(--text-label);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-label);
+    font-weight: var(--weight-label);
+    color: var(--accent-strong, var(--accent));
+  }
+  .csi__group-dd {
+    margin: 0;
+  }
+
+  /* The run: technologies as a wrapping mono line, middot-separated. A real <ul>
+     so a screen reader hears a list; the dots are decorative. Vertical gap only,
+     so a wrapped line never opens with a dangling middot. */
+  .csi__run {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.3em 0;
+  }
+  .csi__chip {
+    display: inline-flex;
+    align-items: baseline;
+  }
+  .csi__chip:not(:last-child)::after {
+    content: '·';
+    margin: 0 0.7em;
+    color: var(--color-hairline);
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  /* Reveal pre-state (motion only); the script removes [data-pre] on enter. */
+  .csi[data-pre] .csi__role,
+  .csi[data-pre] .csi__outcome,
+  .csi[data-pre] .csi__links,
+  .csi[data-pre] .csi__note,
+  .csi[data-pre] .csi__ledger {
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .csi[data-pre] .csi__role,
+    .csi[data-pre] .csi__outcome,
+    .csi[data-pre] .csi__links,
+    .csi[data-pre] .csi__note,
+    .csi[data-pre] .csi__ledger {
+      opacity: 1;
+    }
+  }
+</style>
+
+<noscript>
+  <style>
+    .csi[data-pre] .csi__role,
+    .csi[data-pre] .csi__outcome,
+    .csi[data-pre] .csi__links,
+    .csi[data-pre] .csi__note,
+    .csi[data-pre] .csi__ledger {
+      opacity: 1 !important;
+    }
+  </style>
+</noscript>
+
+<script>
+  /* Intro reveal: the fields rise in hierarchy order (role, outcome, work,
+     ledger), so the eye is walked down the takeaway and across to the spec. One
+     ScrollTrigger per intro (there is one per page). Reduced motion and no-JS
+     get the static block. Follows the project's matchMedia gating. */
+  import { gsap, ScrollTrigger } from '../lib/gsap';
+
+  type Cleanup = () => void;
+  const teardowns: Cleanup[] = [];
+
+  for (const root of gsap.utils.toArray<HTMLElement>('[data-csi]')) {
+    const tiers = gsap.utils.toArray<HTMLElement>(
+      root.querySelectorAll(
+        '.csi__role, .csi__outcome, .csi__links, .csi__note, .csi__ledger',
+      ),
+    );
+
+    const mm = gsap.matchMedia();
+
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+      gsap.set(tiers, { opacity: 0, y: 14 });
+
+      const st = ScrollTrigger.create({
+        trigger: root,
+        start: 'top 85%',
+        once: true,
+        onEnter: () => {
+          root.removeAttribute('data-pre');
+          gsap
+            .timeline({ defaults: { ease: 'expo.out' } })
+            .to(tiers, { opacity: 1, y: 0, duration: 0.75, stagger: 0.08 });
+        },
+      });
+      return () => st.kill();
+    });
+
+    mm.add('(prefers-reduced-motion: reduce)', () => {
+      root.removeAttribute('data-pre');
+      gsap.set(tiers, { opacity: 1, y: 0 });
+    });
+
+    teardowns.push(() => mm.kill());
+  }
+
+  window.addEventListener('beforeunload', () => {
+    for (const t of teardowns) t();
+  });
+</script>

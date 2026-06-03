@@ -1,0 +1,2915 @@
+---
+import CaseStudyLayout from '../../layouts/CaseStudyLayout.astro';
+import CaseStudyIntro from '../../components/CaseStudyIntro.astro';
+import ProjectOverview from '../../components/ProjectOverview.astro';
+import SectionNav from '../../components/SectionNav.astro';
+import UserStatement from '../../components/UserStatement.astro';
+import SolutionMoves from '../../components/SolutionMoves.astro';
+
+const sections = [
+  { id: 'overview',      label: 'Overview'      },
+  { id: 'problem',       label: 'Problem'       },
+  { id: 'research',      label: 'Research'      },
+  { id: 'design',        label: 'Design'        },
+  { id: 'testing',       label: 'Testing'       },
+  { id: 'accessibility', label: 'Accessibility' },
+  { id: 'outcome',       label: 'Outcome'       },
+];
+
+const palette = {
+  '--accent': 'oklch(50% 0.18 320)',
+  '--accent-ink': 'oklch(97% 0.012 320)',
+  // Darker cut of the same magenta for accent-coloured TEXT (folio + subsection
+  // labels, links, tags). Every case study defines one so the rule is uniform:
+  // --accent carries fills, borders, and large decorative marks; --accent-strong
+  // carries readable text. The base magenta is thin on the sunken paper (4.8:1);
+  // this is 6.5:1.
+  '--accent-strong': 'oklch(43% 0.18 320)',
+};
+
+const meta = [
+  { term: 'Role', detail: 'AR & 3D development, UX' },
+  { term: 'Stack', detail: 'Figma, Adobe Aero, Blender' },
+  { term: 'Year', detail: '2024' },
+  { term: 'Venue', detail: 'Telus World of Science, Edmonton' },
+  { term: 'Team', detail: 'With Rachel Nhan & Steph Flordelis · MacEwan' },
+  { term: 'Scope', detail: 'AR navigation, stamp book, accessibility' },
+];
+
+const links = [
+  {
+    label: 'Figma prototype',
+    href: 'https://www.figma.com/design/Xcs00mQWvxVdPi5QHsqPp6/Telus-World-of-Science-GuidebBook?node-id=0-1&t=cIeTlHs8FHOLtQrA-1',
+  },
+];
+
+const IMG = '/images/telus';
+
+const result = 'Built and on-site tested: a mobile AR app that routes you to an exhibit, rewards the find with a stamp, and adapts to how you need to move.';
+
+// Overview prose (description + first-person role), shown under the intro ledger.
+const overview = "Telus World of Science is Edmonton's science centre: easy to wander, easy to lose. Partnered with the centre and Elixir Simulations, three of us designed a mobile AR app for visitors, with real-time wayfinding, a stamp book that rewards exploration, and accessibility built in rather than added late.";
+const roleNarrative = 'I worked on research, user flows, wireframing, interaction design, and testing, and owned the technical side: the 3D modelling in Blender and the AR prototyping in Adobe Aero that turned the concept into something you could hold up and follow.';
+const collaborators = ['Rachel Nhan', 'Steph Flordelis'];
+
+// Build toolset, shown as the closing tier of the intro. Flat run; the AR and
+// 3D tooling named in the write-up below.
+const stack = ['Figma', 'Adobe Aero', 'Blender'];
+
+// ── Problem ───────────────────────────────────────────────────────────
+const challenges = [
+  { h: 'Easy to get lost', p: 'Missing signs and unclear elevator directions leave guests turned around, leaning on staff and breaking the flow of the visit, especially when it is busy.' },
+  { h: 'A map that does not help', p: 'The existing maps are hard to read and never adapt. With no real-time guidance or accessible format, visitors lose their place or miss whole areas.' },
+  { h: 'Hands-off for hands-on learners', p: 'Younger visitors bounce off text-heavy panels, and fragile displays add caution. There is little room to explore an idea through play.' },
+  { h: 'Exhibits that do not pull you in', p: 'Static displays and a shortage of fresh technology dull the draw, especially for repeat visitors, so engagement and recall both drop.' },
+];
+
+// Each move carries the Problem challenge heading(s) it resolves, so selecting
+// it draws the thread back to the problem stated just above (see `challenges`).
+// Include is the inclusive layer: it lifts every problem, not just one.
+const pillars = [
+  {
+    k: 'Navigate', h: 'AR arrows, in real time',
+    p: 'Pick an exhibit and follow AR arrows to it, plus restrooms and key areas.',
+    detail: 'Choose a destination on the built-in map and the app overlays AR arrows along the route, so finding exhibits and key areas no longer leans on staff.',
+    answer: 'Guests got lost, and the static map never adapted to help. Real-time AR arrows give directions that move with them.',
+  },
+  {
+    k: 'Play', h: 'A digital stamp book',
+    p: 'Collect a stamp at each exhibit you reach. Progress, reward, discovery.',
+    detail: 'An interactive stamp system rewards interacting with exhibits, turning the visit into a sense of progress and discovery for hands-on learners.',
+    answer: 'Text-heavy panels lost younger visitors and static displays dulled the draw. Collecting stamps turns the visit into something to play through.',
+  },
+  {
+    k: 'Include', h: 'Accessibility built in',
+    p: 'High-contrast visuals, audio narration, and simplified language from the start.',
+    detail: 'Designed from the outset for children, seniors, and visitors with visual or sensory impairments, so the experience works for everyone in the building.',
+    answer: 'Every one of these gaps hits hardest for the visitors with the least support. High-contrast visuals, audio narration, and plain language answer all four at once.',
+  },
+];
+
+const problemImages = [
+  { src: 'navigation-1_ljuk4e', cap: 'Static map', alt: "A map at Telus World of Science: a colour-coded floor plan with a 'You Are Here' marker and arrows." },
+  { src: 'navigation-2_wi72fk', cap: 'Overhead signs', alt: 'A directional sign listing destinations with icons, hanging over the stairs.' },
+  { src: 'exploration-1_ljdj9p', cap: 'Touchscreen quiz', alt: 'An interactive touchscreen quiz with answer cards and a progress indicator.' },
+  { src: 'exploration-2_eul6x5', cap: 'Health Zone table', alt: 'An exhibit table in the Health Zone with an interactive tablet and buttons.' },
+];
+
+// ── Research ──────────────────────────────────────────────────────────
+const researchImages = [
+  { src: 'research-1_e6cnxb', cap: 'Lobby moon', alt: 'The lobby ceiling: a large, textured moon that can be scanned for AR features.' },
+  { src: 'research-2_gztqo0', cap: 'Arctic Journey', alt: "The Arctic Journey exhibit's immersive area, with a wall projection for story-based interaction." },
+  { src: 'research-3_dnsqjx', cap: 'Science Garage', alt: 'Inside the Science Garage maker-space, with a hanging prototype car model overhead.' },
+];
+
+const userStatement = {
+  role: 'As a visitor with a strong interest towards science,',
+  want: 'I want intuitive navigation and engaging interactive elements',
+  outcome: 'so I can focus on discovery without getting lost or bored.',
+};
+
+const persona = {
+  name: 'Charlie Stewart',
+  image: 'persona_voceaj',
+  age: 13,
+  location: 'Edmonton, AB',
+  type: 'Junior High Student',
+  device: 'Smartphone',
+  quote: 'I like to create things that will amaze my classmates so that I can share my curiosity about science in a way that feels fun for everyone.',
+  goals: [
+    'Learn more about the solar system to finish her science fair project on time.',
+    'Prove how much she has learned while visiting the science centre.',
+    'Show she is responsible enough to explore without her mom.',
+  ],
+  painPoints: [
+    'Loses focus quickly, especially in environments with a lot of visuals.',
+    'Her phone has parental restrictions that limit access to certain apps or features.',
+    'Feels uncomfortable approaching staff or unfamiliar adults for help.',
+  ],
+};
+
+// ── Hero: isometric floor plan ────────────────────────────────────────────────
+const isoH = (c: number, r: number): [number, number] => [200 + (c - r) * 28, 70 + (c + r) * 14];
+const HG = 6;
+const heroFloor = [isoH(0, 0), isoH(HG, 0), isoH(HG, HG), isoH(0, HG)].map((p) => p.join(',')).join(' ');
+const heroRows = Array.from({ length: HG + 1 }, (_, r) => [isoH(0, r), isoH(HG, r)]);
+const heroCols = Array.from({ length: HG + 1 }, (_, c) => [isoH(c, 0), isoH(c, HG)]);
+const heroStopCells: [number, number][] = [[0.7, 1.4],[3.3, 0.5],[5.2, 2.3],[4.0, 5.0],[1.4, 4.3]];
+const heroStops = heroStopCells.map(([c, r]) => isoH(c, r));
+const heroRoute = heroStops.map((p) => p.join(',')).join(' ');
+const PIN_H = 24;
+
+// ── Hero texture: celestial orrery ────────────────────────────────────────────
+// The hero ground is the night sky the science centre is built around: a
+// draughtsman's orrery (concentric orbits carrying planets), the Zeidler Dome
+// planetarium drawn in elevation, and a faint star chart. It reads as the space
+// science the AR exhibits trade in (the lobby moon, the Space Gallery under the
+// dome), and it reads as CURVES, deliberately unlike Spatial Data Explorer's
+// rectilinear city plan, so the two studies stop rhyming.
+// Deterministic (seeded), so it is stable across builds.
+const COSMOS = { w: 1320, h: 820 };
+function cosmosSeed(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const cosRnd = cosmosSeed(0x05ace);
+
+// Orrery: off to the right under the hero's top-right light, tilted so the rings
+// read as an inclined system, not flat targets. Each orbit carries at most one
+// planet; some stay bare so the field breathes.
+const orrery = { cx: 968, cy: 388, tilt: -16 };
+const orbits = Array.from({ length: 7 }, (_, i) => {
+  const rx = 122 + i * 84;
+  return { rx: +rx.toFixed(1), ry: +(rx * (0.8 + cosRnd() * 0.07)).toFixed(1) };
+});
+type Planet = { x: number; y: number; r: number; ring: boolean; moon: boolean; o: number };
+const planets: Planet[] = [];
+orbits.forEach((o) => {
+  if (cosRnd() > 0.62) return; // a bare orbit, for rhythm
+  const a = cosRnd() * Math.PI * 2;
+  const r = 7 + cosRnd() * 15;
+  planets.push({
+    x: +(orrery.cx + Math.cos(a) * o.rx).toFixed(1),
+    y: +(orrery.cy + Math.sin(a) * o.ry).toFixed(1),
+    r: +r.toFixed(1),
+    ring: cosRnd() < 0.32,
+    moon: cosRnd() < 0.34,
+    o: +(0.55 + cosRnd() * 0.45).toFixed(2),
+  });
+});
+// Ephemeris graduations around one mid orbit: the instrument keeps time.
+const tickOrbit = orbits[3];
+const ephemeris = Array.from({ length: 36 }, (_, i) => {
+  const a = (i / 36) * Math.PI * 2;
+  const f = i % 3 === 0 ? 0.955 : 0.978; // a longer tick every 30 degrees
+  return {
+    x1: +(orrery.cx + Math.cos(a) * tickOrbit.rx * f).toFixed(1),
+    y1: +(orrery.cy + Math.sin(a) * tickOrbit.ry * f).toFixed(1),
+    x2: +(orrery.cx + Math.cos(a) * tickOrbit.rx).toFixed(1),
+    y2: +(orrery.cy + Math.sin(a) * tickOrbit.ry).toFixed(1),
+  };
+});
+
+// Zeidler Dome (the planetarium housing the Space Gallery), in elevation: an outer
+// shell, nested latitude arcs, and meridian ribs fanning to the oculus. Anchored
+// bottom-left to balance the orrery.
+const pdome = { cx: 300, cy: 706, r: 212 };
+const pdomeApex = { x: pdome.cx, y: +(pdome.cy - pdome.r).toFixed(1) };
+const pdomeRibs = Array.from({ length: 7 }, (_, i) => {
+  const k = (i / 6) * 2 - 1;
+  return { x: +(pdome.cx + k * pdome.r * 0.985).toFixed(1), y: pdome.cy };
+});
+const pdomeLats = [0.66, 0.36].map((f) => +(pdome.r * f).toFixed(1));
+
+// Star chart: sparse points, a few bright (drawn as sparkles), thinned out inside
+// the busy orrery core. Plus two short, hand-placed constellations, clear of both
+// the orrery and the dome.
+type Star = { x: number; y: number; r: number; o: number; bright: boolean };
+const stars: Star[] = [];
+for (let i = 0; i < 80 && stars.length < 60; i++) {
+  const x = +(cosRnd() * COSMOS.w).toFixed(1);
+  const y = +(cosRnd() * COSMOS.h).toFixed(1);
+  const dx = (x - orrery.cx) / orbits[2].rx;
+  const dy = (y - orrery.cy) / orbits[2].ry;
+  if (dx * dx + dy * dy < 1 && cosRnd() < 0.75) continue; // keep the core clear
+  stars.push({
+    x, y,
+    r: +(0.6 + cosRnd() * 1.7).toFixed(2),
+    o: +(0.32 + cosRnd() * 0.55).toFixed(2),
+    bright: cosRnd() < 0.13,
+  });
+}
+const constellations: { x: number; y: number }[][] = [
+  [{ x: 168, y: 214 }, { x: 226, y: 168 }, { x: 286, y: 196 }, { x: 268, y: 268 }],
+  [{ x: 1086, y: 612 }, { x: 1146, y: 576 }, { x: 1192, y: 642 }],
+];
+
+// ── Design ────────────────────────────────────────────────────────────
+const contributions = [
+  { h: 'Workshopped and prioritized', p: 'We ran mind mapping, brainwriting, and a prioritization matrix to find the features that would move navigation and engagement the most.' },
+  { h: 'Mapped flows, then wireframed', p: 'We turned task flows into wireframes that kept the app simple to use without losing what it needed to do.' },
+  { h: 'Led the AR and 3D', p: 'I prototyped object scanning and directional guidance in Adobe Aero, and modelled the science centre in 3D to drive the interactive map and spatial features.' },
+];
+
+const mindMapImages = [
+  { src: 'mind-map-1_dthwdj', alt: 'A moon-lander exhibit in AR: scanning QR codes reveals astronauts, rover interiors, and educational holograms.' },
+  { src: 'mind-map-2_prq1tn', alt: 'Scanning QR codes to explore 360-degree planetary models, with AR overlays showing real-time data like humidity.' },
+  { src: 'mind-map-3_fspzsx', alt: 'Themed podiums where guests "travel" between planets, each station offering immersive AR content.' },
+  { src: 'mind-map-4_vgyjop', alt: 'Scanning an igloo exhibit to unlock AR scenes of Indigenous life: a campfire, cultural info, interior visuals.' },
+  { src: 'mind-map-5_imaguq', alt: 'A collaborative map branching to wayfinding, Indigenous exhibits, AR add-ons, and health education, with pros and cons.' },
+  { src: 'mind-map-6_fxcjpf', alt: 'A mixed concept: AR animations, space and body exhibits, fact-scanning, and a mascot guiding kids.' },
+];
+
+const brainwritingImages = [
+  { src: 'brainwriting-1_dhorni', alt: 'A handwritten scenario about a rover team drilling for moon rocks under tough conditions.' },
+  { src: 'brainwriting-2_jvvjyx', alt: 'A handwritten scenario about a family navigating exhibits with tech glitches and language barriers.' },
+  { src: 'brainwriting-3_dzof1b', alt: 'A handwritten scenario about astronauts hunting planets and peacefully befriending aliens.' },
+];
+
+const ar3dImages = [
+  { src: '3d-1_go6nud', cap: '3D layout', alt: 'An initial 3D model of the museum layout showing connected exhibit spaces.' },
+  { src: '3d-2_mkmyxg', cap: 'Zoned site model', alt: 'A coloured 3D site model with exhibit zones highlighted, for the 2D and 3D navigation feature.' },
+  { src: 'ar-1_j91nxp', cap: 'AR arrows', alt: 'An AR view overlaying arrows on the exhibit hallway floor, guiding visitors to the Space Gallery.' },
+  { src: 'ar-2_g2obp6', cap: 'Routing to Space', alt: 'An AR view with a purple arrow pointing down a corridor toward the Space Gallery entrance.' },
+];
+
+const uiFlow = { src: 'ui-flow_biaqm6', alt: 'A user flow from opening the app and browsing tasks to saving progress and exchanging rewards.' };
+const wireframe = { src: 'wireframe_ob7rk7', alt: 'An early mid-fidelity wireframe of the AR app: onboarding, homepage, directory, and map screens.' };
+
+// ── AR wayfinding demo: pick an exhibit, the route draws to it (real feature) ──
+// A full-bleed isometric "welcome board" echoing the real Telus WELCOME! map:
+// the Zeidler Dome sits upstairs (back-left, raised), a short walkway drops down
+// to the main-floor galleries that fan out to the right, and the entrance plus a
+// "you are here" marker sit front-centre. Geometry is computed here; the runtime
+// script only swaps the route points and toggles the active node, as before.
+//
+// Isometric projection: x tracks (c - r), y tracks (c + r). The galleries are
+// laid out along the anti-diagonal (each one trades c for r so they spread wide
+// on screen while staying shallow in depth), which keeps the plan landscape
+// (~2.4:1) so it reads as a long wall board full-bleed, not a slab. There is no
+// floor rhombus (that forced height): the buildings rest on the magenta plate
+// with soft contact shadows, the same way the real board floats them on navy.
+const KX = 30, KY = 13.5;
+const iso = (c: number, r: number, z = 0): [number, number] => [
+  (c - r) * KX,
+  (c + r) * KY - z,
+];
+const round1 = (n: number) => Math.round(n * 10) / 10;
+
+// Bounding-box tracker: every emitted point grows the box, so the viewBox always
+// frames the whole plan with padding no matter how the blocks are tuned.
+const bb = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+const grow = (x: number, y: number) => {
+  if (x < bb.x0) bb.x0 = x;
+  if (y < bb.y0) bb.y0 = y;
+  if (x > bb.x1) bb.x1 = x;
+  if (y > bb.y1) bb.y1 = y;
+};
+const pt = (c: number, r: number, z = 0): string => {
+  const [x, y] = iso(c, r, z);
+  grow(x, y);
+  return `${round1(x)},${round1(y)}`;
+};
+const xy = (c: number, r: number, z = 0): [number, number] => {
+  const [x, y] = iso(c, r, z);
+  grow(x, y);
+  return [round1(x), round1(y)];
+};
+
+const BLOCK_H = 18;
+// An extruded zone: a light roof rhombus plus the two viewer-facing walls (the
+// right face at max c, the front face at max r), so each gallery reads as a solid
+// mass with the signature tint carried on the walls.
+const block = (c0: number, r0: number, c1: number, r1: number, h = BLOCK_H) => ({
+  roof:  [pt(c0, r0, h), pt(c1, r0, h), pt(c1, r1, h), pt(c0, r1, h)].join(' '),
+  wallR: [pt(c1, r0, h), pt(c1, r1, h), pt(c1, r1, 0), pt(c1, r0, 0)].join(' '),
+  wallF: [pt(c0, r1, h), pt(c1, r1, h), pt(c1, r1, 0), pt(c0, r1, 0)].join(' '),
+  cc: (c0 + c1) / 2,
+  cr: (r0 + r1) / 2,
+});
+
+// Galleries along the wide anti-diagonal, left to right. Each trades c against r
+// so it lands further right without sinking deeper. Tints + numbers nod to the
+// real colour-coded key (Arctic teal, Garage purple, Health red).
+const zoneDefs = [
+  { id: 'arctic', name: 'Arctic Journey', num: '1', c0: 0.9, r0: 1.2, c1: 2.6, r1: 2.8, hue: 'oklch(63% 0.10 200)' },
+  { id: 'garage', name: 'Science Garage', num: '2', c0: 2.6, r0: 0.4, c1: 4.2, r1: 1.7, hue: 'oklch(58% 0.105 295)' },
+  { id: 'health', name: 'Health Zone',    num: '3', c0: 4.2, r0: -0.4, c1: 5.9, r1: 0.9, hue: 'oklch(63% 0.12 33)' },
+];
+const zones = zoneDefs.map((z) => {
+  const b = block(z.c0, z.r0, z.c1, z.r1);
+  return {
+    ...z, ...b,
+    base:  xy(b.cc, b.cr, 0),            // building footprint centre (contact shadow)
+    disc:  xy(b.cc, b.cr, BLOCK_H),      // roof centre (number disc)
+    label: xy(b.cc, z.r0 + 0.25, BLOCK_H), // name floats just above the back roof edge
+    pin:   xy(b.cc, z.r1 + 0.18, 0),       // arrival pin at the building's front base
+    arr:   [b.cc, z.r1 + 0.18, 0] as [number, number, number], // route terminus = pin
+  };
+});
+
+// Zeidler Dome (Space Gallery), upstairs: a raised disc set back-left.
+const domeZ = 30;
+const domeHue = 'oklch(68% 0.085 75)';
+const domeBase = xy(-0.7, 1.7);
+const domeTop: [number, number] = [domeBase[0], domeBase[1] - domeZ];
+const domeRx = 48;
+const domeRy = 23;
+grow(domeBase[0] - domeRx, domeTop[1] - domeRy);
+grow(domeBase[0] + domeRx, domeBase[1] + domeRy);
+// The dome gets a front-base entrance pin like the other buildings: a point just
+// in front of the base's front rim, where the Space route ends.
+const spacePin: [number, number] = [domeBase[0], round1(domeBase[1] + domeRy + 3)];
+grow(spacePin[0], spacePin[1] + 8);
+
+// Walkway: a thin raised deck linking the dome platform down to the Arctic end of
+// the main floor ("from downstairs" on the real board).
+const bridgeH = 10;
+const bridge = [
+  pt(0.4, 2.0, bridgeH), pt(1.2, 1.5, bridgeH),
+  pt(1.4, 1.8, bridgeH), pt(0.6, 2.3, bridgeH),
+].join(' ');
+
+// Faint iso grid suggesting tiled ground under the buildings (no slab).
+// A generous iso grid, clipped to the viewBox (see clipPath in the SVG) so the
+// tiled ground fills the whole plate evenly instead of a parallelogram that
+// leaves bare corners on the left.
+const G = { cMin: -7, cMax: 10, rMin: -3, rMax: 7 };
+const gridLines = [
+  ...Array.from({ length: G.rMax - G.rMin + 1 }, (_, i) => {
+    const r = G.rMin + i, a = iso(G.cMin, r), b = iso(G.cMax, r);
+    return [round1(a[0]), round1(a[1]), round1(b[0]), round1(b[1])];
+  }),
+  ...Array.from({ length: G.cMax - G.cMin + 1 }, (_, i) => {
+    const c = G.cMin + i, a = iso(c, G.rMin), b = iso(c, G.rMax);
+    return [round1(a[0]), round1(a[1]), round1(b[0]), round1(b[1])];
+  }),
+];
+
+const entryBase = xy(2.1, 3.4);
+const youHere = xy(2.1, 3.15);
+
+// Routes run from the entrance through the open plaza and end exactly on each
+// destination's arrival pin (the same front-base point), so line and pin read as
+// one marker. The Space route instead climbs the walkway onto the dome.
+type WP = [number, number, number];
+const routeStr = (ws: WP[]) => ws.map((w) => pt(w[0], w[1], w[2])).join(' ');
+const ENTRY: WP = [2.1, 3.15, 0];
+const arrOf = (id: string): WP => {
+  const z = zoneDefs.find((d) => d.id === id)!;
+  return [(z.c0 + z.c1) / 2, z.r1 + 0.18, 0];
+};
+const routeDefs: Record<string, WP[]> = {
+  space:  [ENTRY],
+  arctic: [ENTRY, arrOf('arctic')],
+  garage: [ENTRY, [2.55, 2.7, 0], arrOf('garage')],
+  health: [ENTRY, [2.7, 2.65, 0], [4.3, 1.35, 0], arrOf('health')],
+};
+// The Space route runs through the plaza to the dome's front entrance pin, ending
+// exactly on it like the other routes.
+const spaceRoute = `${routeStr(routeDefs.space)} ${spacePin[0]},${spacePin[1]}`;
+
+// A geometric 5-point star polygon, centred and left-right symmetric. The ★ text
+// glyph is neither (its ink is off-centre in the em box), which made the dome
+// marker look misaligned inside its circle. cy is nudged up slightly so the star
+// optically centres (a point-up star carries more mass low). One point up.
+const star = (cx: number, cy: number, rOut: number) =>
+  Array.from({ length: 10 }, (_, i) => {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+    const r = i % 2 === 0 ? rOut : rOut * 0.4;
+    return `${round1(cx + r * Math.cos(a))},${round1(cy + r * Math.sin(a))}`;
+  }).join(' ');
+const domeStar = star(domeTop[0], domeTop[1] - 0.3, 3.3);
+const destinations = [
+  { id: 'space',  name: 'Space Gallery',  marker: '★', group: 'Upstairs',   hue: domeHue,        route: spaceRoute  },
+  { id: 'arctic', name: 'Arctic Journey', marker: '1', group: 'This floor', hue: zoneDefs[0].hue, route: routeStr(routeDefs.arctic) },
+  { id: 'garage', name: 'Science Garage', marker: '2', group: 'This floor', hue: zoneDefs[1].hue, route: routeStr(routeDefs.garage) },
+  { id: 'health', name: 'Health Zone',    marker: '3', group: 'This floor', hue: zoneDefs[2].hue, route: routeStr(routeDefs.health) },
+];
+const destGroups = [
+  { label: 'Upstairs',   items: destinations.filter((d) => d.group === 'Upstairs') },
+  { label: 'This floor', items: destinations.filter((d) => d.group === 'This floor') },
+];
+
+// Pad the tracked bounding box into the SVG viewBox (extra room up top for the
+// floating name labels and the dome). Aspect ratio drives the SVG box so the
+// plan keeps its landscape proportion at any width.
+const VB = { padX: 22, padTop: 24, padBot: 14 };
+const vbX = round1(bb.x0 - VB.padX);
+const vbY = round1(bb.y0 - VB.padTop);
+const vbW = round1(bb.x1 - bb.x0 + VB.padX * 2);
+const vbH = round1(bb.y1 - bb.y0 + VB.padTop + VB.padBot);
+const viewBox = `${vbX} ${vbY} ${vbW} ${vbH}`;
+
+// Stamp book demo: real exhibits only. Each stamp is inked in its real
+// wayfinding colour (see zoneDefs / domeHue) so the reward echoes the map key,
+// and carries a line-art mark drawn per exhibit instead of a bare initial.
+const stamps = [
+  { id: 'space',  name: 'Space Gallery',  marker: '★', ink: domeHue        },
+  { id: 'arctic', name: 'Arctic Journey', marker: '1', ink: zoneDefs[0].hue },
+  { id: 'garage', name: 'Science Garage', marker: '2', ink: zoneDefs[1].hue },
+  { id: 'health', name: 'Health Zone',    marker: '3', ink: zoneDefs[2].hue },
+];
+
+// ── Testing ───────────────────────────────────────────────────────────
+const findings = [
+  { good: true,  text: 'The app was intuitive and needed little guidance.' },
+  { good: true,  text: 'The stamp book lifted engagement, especially for kids.' },
+  { good: true,  text: 'Accessibility tools like audio and simple text were well received.' },
+  { good: false, text: 'The AR and stamp-book icons confused some users at first.' },
+  { good: false, text: 'Small text and no font options made reading hard for a few.' },
+];
+
+const onsiteImages = [
+  { src: 'testing-1_ml3gar', cap: 'Scanning in Space Gallery', alt: 'A user in the Space Gallery using the AR app to scan a planet exhibit.' },
+  { src: 'testing-2_xkk3eh', cap: 'Using the stamp book', alt: "A close-up of a user's hand tapping the app's stamp-book interface during testing." },
+];
+
+// ── Accessibility ─────────────────────────────────────────────────────
+const a11yFeatures = [
+  { h: 'High-contrast visuals', p: 'Stronger colour separation so the map and labels stay legible for low-vision visitors.' },
+  { h: 'Audio narration', p: 'Spoken guidance, so the route does not depend on reading a screen.' },
+  { h: 'Simplified language', p: 'Plain wording for younger visitors and anyone who finds dense copy a barrier.' },
+];
+
+// Accessibility-menu demo: tailor the map visuals and routes (real change)
+const a11yMenu = [
+  { id: 'contrast', label: 'High contrast', note: 'Boost the map and label contrast.' },
+  { id: 'audio',    label: 'Audio narration', note: 'Read the route aloud.' },
+  { id: 'simple',   label: 'Simplified language', note: 'Shorten the labels.' },
+  { id: 'stepfree', label: 'Step-free route', note: 'Route around the stairs.' },
+];
+
+const mapChange = {
+  before: { src: 'changes-3_to8mqs', alt: 'The initial science-centre map, without accessibility considerations.' },
+  after:  { src: 'changes-4_lh30lw', alt: 'An accessibility menu listing options to tailor the map visuals and routes.' },
+};
+
+// ── Accessibility-preview plan (the "Route to Space Gallery" stage) ───────────
+// A flat, top-down wayfinding board: a stacked-floor diagram with the main floor
+// below and the Space Gallery (upstairs) as a hatched band above, bridged by two
+// vertical-circulation cores. The route runs from "You are here" to the active
+// core: the stairs by default, the lift when Step-free is on (a longer way round
+// the stairs). Built on a 16px grid with metro-line route casing and signage
+// labels, so it reads like a real directory, not an illustration. round1() and
+// star() are reused from above. All coordinates are plain SVG user units.
+const apU = 16, apFW = 13 * apU, apFH = 9 * apU, apUPH = 2.4 * apU;
+const apCoreS = 1.5 * apU;
+const apCoreCy = 0;                   // cores straddle the divider, bridging floors
+const apLiftCx = 2.5 * apU, apStairCx = 5 * apU;
+const apYou: [number, number] = [11 * apU, 7.6 * apU];
+const apCorr = 2.6 * apU;            // the top corridor the route runs along
+const apCoreEndY = apCoreCy + 6;     // the route terminates inside the active core
+const apCapY = round1(apCoreCy - apCoreS / 2 - 4); // captions tuck just above the cores
+
+// Context rooms (kept muted), leaving an L-shaped corridor for the route.
+const apZones = [
+  { name: 'ARCTIC JOURNEY', x: 0.6 * apU, y: 3.7 * apU, w: 3.5 * apU, h: 4.6 * apU },
+  { name: 'SCIENCE GARAGE', x: 4.6 * apU, y: 4.7 * apU, w: 4.2 * apU, h: 3.6 * apU },
+];
+const apGridV = Array.from({ length: 12 }, (_, i) => (i + 1) * apU);
+const apGridH = Array.from({ length: 8 }, (_, i) => (i + 1) * apU);
+
+// Core glyphs (centred on each core, which straddles the divider at y = 0).
+const apStairGlyph = (() => {
+  const s = apCoreS * 0.18, sx = apStairCx - apCoreS * 0.3, sy = apCoreCy + apCoreS * 0.22;
+  let d = `M${round1(sx)},${round1(sy)}`;
+  for (let i = 0; i < 3; i++) d += ` h${round1(s)} v${round1(-s)}`;
+  return d + ` h${round1(s)}`;
+})();
+const apLiftGlyph = [
+  `M${apLiftCx},${round1(apCoreCy - apCoreS * 0.26)} l${round1(-apCoreS * 0.14)},${round1(apCoreS * 0.17)} h${round1(apCoreS * 0.28)} z`,
+  `M${apLiftCx},${round1(apCoreCy + apCoreS * 0.26)} l${round1(-apCoreS * 0.14)},${round1(-apCoreS * 0.17)} h${round1(apCoreS * 0.28)} z`,
+];
+
+// Two route variants (orthogonal, metro-style). Stairs is the short path; the
+// step-free route runs the corridor all the way to the lift, a longer way round.
+const apJoin = (pts: [number, number][]) => pts.map((p) => `${round1(p[0])},${round1(p[1])}`).join(' ');
+const apStairRoute = apJoin([[apYou[0], apYou[1]], [apYou[0], apCorr], [apStairCx, apCorr], [apStairCx, apCoreEndY]]);
+const apLiftRoute = apJoin([[apYou[0], apYou[1]], [apYou[0], apCorr], [apLiftCx, apCorr], [apLiftCx, apCoreEndY]]);
+
+// Destination flag in the upstairs band, clear to the right of the cores.
+const apSgX = 7.6 * apU, apSgY = -apUPH / 2;
+const apSgStar = star(apSgX, apSgY - 1, 6);
+
+// ViewBox: snug margins so the plan fills the stage, with room above for the
+// upstairs band and below for the floor title + north mark.
+const apVbX = -1.5 * apU, apVbY = round1(-(apUPH + 1.25 * apU));
+const apVbW = apFW + 3 * apU, apVbH = round1(apFH + apUPH + 2.75 * apU);
+const apViewBox = `${apVbX} ${apVbY} ${apVbW} ${apVbH}`;
+
+// ── Outcome ───────────────────────────────────────────────────────────
+const reflection = [
+  { h: 'Built to explore, and to include', p: 'We simplified dense content, sharpened the visual hierarchy, and built in gamified learning so the experience stays fun and intuitive.' },
+  { h: 'Research shaped every decision', p: 'On-site testing, interviews, and pilot studies surfaced the real navigation and engagement gaps, and pointed each feature at one of them.' },
+  { h: 'AR demanded a different kind of thinking', p: 'Designing for AR meant prototyping for screen and real-world movement at once, so the guidance felt natural in the building, not just on a phone.' },
+];
+
+const figmaEmbed = 'https://embed.figma.com/design/Xcs00mQWvxVdPi5QHsqPp6/Telus-World-of-Science-GuidebBook?node-id=0-1&embed-host=share';
+---
+
+<CaseStudyLayout
+  title="Telus World of Science · Case Study · Sergei Borja"
+  description="An AR guidebook for Telus World of Science Edmonton: real-time wayfinding mapped across the building, a gamified stamp book, and 3D exhibit assets. A case study by Sergei Borja."
+  number="III"
+  navTitle="Telus World of Science"
+  palette={palette}
+>
+  <article class="tw" data-tw>
+
+    <!-- ── HERO ──────────────────────────────────────────────── -->
+    <header class="tw-hero" id="overview" data-cs-section>
+      <div class="tw-hero__texture" data-tw-texture data-parallax="20" aria-hidden="true">
+        <svg class="tw-cosmos" role="presentation" viewBox={`0 0 ${COSMOS.w} ${COSMOS.h}`} preserveAspectRatio="xMidYMid slice">
+          <g class="tw-cosmos__stars">
+            {stars.map((s) => (
+              s.bright ? (
+                <g class="tw-cosmos__spark" style={`--so:${s.o}`} transform={`translate(${s.x} ${s.y})`}>
+                  <line x1={-(s.r * 2.8)} y1="0" x2={s.r * 2.8} y2="0" />
+                  <line x1="0" y1={-(s.r * 2.8)} x2="0" y2={s.r * 2.8} />
+                </g>
+              ) : (
+                <circle cx={s.x} cy={s.y} r={s.r} style={`--so:${s.o}`} />
+              )
+            ))}
+          </g>
+          <g class="tw-cosmos__constellations">
+            {constellations.map((pts) => (
+              <g>
+                <polyline points={pts.map((p) => `${p.x},${p.y}`).join(' ')} />
+                {pts.map((p) => <circle cx={p.x} cy={p.y} r="2.4" />)}
+              </g>
+            ))}
+          </g>
+          <g class="tw-cosmos__orrery" transform={`rotate(${orrery.tilt} ${orrery.cx} ${orrery.cy})`}>
+            <g class="tw-cosmos__orbits">
+              {orbits.map((o) => <ellipse cx={orrery.cx} cy={orrery.cy} rx={o.rx} ry={o.ry} />)}
+            </g>
+            <g class="tw-cosmos__ticks">
+              {ephemeris.map((t) => <line x1={t.x1} y1={t.y1} x2={t.x2} y2={t.y2} />)}
+            </g>
+            <circle class="tw-cosmos__sun" cx={orrery.cx} cy={orrery.cy} r="11" />
+            <g class="tw-cosmos__planets">
+              {planets.map((p) => (
+                <g style={`--po:${p.o}`}>
+                  {p.ring && <ellipse class="tw-cosmos__pring" cx={p.x} cy={p.y} rx={+(p.r * 1.95).toFixed(1)} ry={+(p.r * 0.7).toFixed(1)} transform={`rotate(-18 ${p.x} ${p.y})`} />}
+                  <circle class="tw-cosmos__planet" cx={p.x} cy={p.y} r={p.r} />
+                  {p.moon && <circle class="tw-cosmos__moon" cx={+(p.x + p.r * 1.8).toFixed(1)} cy={+(p.y - p.r * 1.3).toFixed(1)} r={+Math.max(1.6, p.r * 0.28).toFixed(1)} />}
+                </g>
+              ))}
+            </g>
+          </g>
+          <g class="tw-cosmos__dome">
+            <path class="tw-cosmos__dome-arc" d={`M${pdome.cx - pdome.r} ${pdome.cy} A${pdome.r} ${pdome.r} 0 0 1 ${pdome.cx + pdome.r} ${pdome.cy}`} />
+            {pdomeLats.map((rr) => (
+              <path class="tw-cosmos__dome-lat" d={`M${+(pdome.cx - rr).toFixed(1)} ${pdome.cy} A${rr} ${rr} 0 0 1 ${+(pdome.cx + rr).toFixed(1)} ${pdome.cy}`} />
+            ))}
+            {pdomeRibs.map((b) => <line class="tw-cosmos__dome-rib" x1={pdomeApex.x} y1={pdomeApex.y} x2={b.x} y2={b.y} />)}
+            <line class="tw-cosmos__dome-base" x1={pdome.cx - pdome.r} y1={pdome.cy} x2={pdome.cx + pdome.r} y2={pdome.cy} />
+          </g>
+        </svg>
+      </div>
+      <div class="tw-hero__bar">
+        <p class="tw-hero__eyebrow" data-anim="tw-hero">Augmented reality · Wayfinding</p>
+        <p class="tw-hero__folio" aria-hidden="true">Case 03 / 04</p>
+      </div>
+
+      <div class="tw-hero__main">
+        <h1 class="tw-hero__title" data-tw-title aria-label="Telus World of Science">
+          <span class="tw-hero__title-inner" data-tw-title-inner>Telus World of Science</span>
+        </h1>
+        <p class="tw-hero__lead" data-anim="tw-hero">
+          A science centre is easy to wander, and easy to lose. We built a
+          mobile AR app that routes you to the next exhibit, rewards the find
+          with a stamp, and adapts to how you need to move.
+        </p>
+      </div>
+
+      <div class="tw-hero__map" data-tw-heromap aria-hidden="true">
+        <svg class="tw-iso" viewBox="31 66 338 174" role="presentation" data-depth="0.2">
+          <polygon class="tw-iso__floor" points={heroFloor} />
+          <g class="tw-iso__grid" data-tw-grid>
+            {heroRows.map(([a, b]) => (
+              <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} pathLength="1" />
+            ))}
+            {heroCols.map(([a, b]) => (
+              <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} pathLength="1" />
+            ))}
+          </g>
+          <polyline class="tw-iso__route" data-tw-heroroute points={heroRoute} pathLength="1" />
+          <g class="tw-iso__pins" data-tw-heropins>
+            {heroStops.map(([x, y]) => (
+              <g class="tw-iso__pin">
+                <ellipse class="tw-iso__pinbase" cx={x} cy={y} rx="6" ry="3" />
+                <line class="tw-iso__pinstem" x1={x} y1={y} x2={x} y2={y - PIN_H} />
+                <circle class="tw-iso__pinhead" cx={x} cy={y - PIN_H} r="6.5" />
+              </g>
+            ))}
+          </g>
+        </svg>
+      </div>
+
+      <div class="tw-hero__foot">
+        <span class="tw-hero__scroll" data-anim="tw-hero" aria-hidden="true">
+          Scroll<span class="tw-hero__scroll-line"></span>
+        </span>
+        <p class="tw-hero__tag" aria-hidden="true">Adobe Aero · Blender · Figma</p>
+      </div>
+    </header>
+
+    <div class="cs-details">
+      <CaseStudyIntro entries={meta} result={result} links={links} stack={stack} />
+      <ProjectOverview
+        description={overview}
+        role={roleNarrative}
+        collaborators={collaborators}
+      />
+    </div>
+
+    <div class="cs-reading">
+      <SectionNav sections={sections} />
+      <div class="cs-reading__main">
+
+        <!-- ── PROBLEM ───────────────────────────────────────────── -->
+        <section id="problem" data-cs-section class="tw-problem">
+          <div class="cs-opener">
+            <p class="tw-kicker" data-reveal>The problem</p>
+            <h2 class="tw-block__h" data-reveal>A building full of wonder, easy to lose your way in</h2>
+          </div>
+          <div class="tw-prose">
+            <p data-reveal>A science centre should feel exploratory, for families, kids, and guests of every ability. But with hundreds of exhibits, a layout that shifts, and a wide range of visitor needs, a clear and accessible path is hard to hold. Plenty of visitors end up disoriented and miss the moments they came for.</p>
+          </div>
+
+          <ol class="tw-list">
+            {challenges.map((c, i) => (
+              <li class="tw-list__item" data-reveal>
+                <span class="tw-list__num">{String(i + 1).padStart(2, '0')}</span>
+                <div class="tw-list__body">
+                  <h3 class="tw-list__h">{c.h}</h3>
+                  <p>{c.p}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+
+          <div class="tw-gallery tw-gallery--4col" data-tw-gallery data-reveal>
+            {problemImages.map((im) => (
+              <figure class="tw-gallery__item">
+                <button class="zoomable" type="button" data-zoom data-zoom-cap={im.cap} aria-label={`Enlarge image: ${im.cap}`}>
+                  <img class="tw-gallery__img" src={`${IMG}/${im.src}.webp`} alt={im.alt} loading="lazy" decoding="async" />
+                </button>
+                <figcaption class="tw-gallery__cap">{im.cap}</figcaption>
+              </figure>
+            ))}
+          </div>
+
+          <SolutionMoves lead="Three moves answered it" moves={pillars} ground="var(--tw-ground)" />
+
+        </section>
+
+        <!-- ── RESEARCH ──────────────────────────────────────────── -->
+        <section id="research" data-cs-section class="tw-research">
+          <div class="cs-opener">
+            <p class="tw-kicker" data-reveal>Research</p>
+            <h2 class="tw-block__h" data-reveal>We toured the building before we designed for it</h2>
+          </div>
+          <div class="tw-prose">
+            <p data-reveal>Working with Telus World of Science and Elixir Simulations, we visited the centre for contextual research, took a tour, and learned where the existing wayfinding and engagement tools fall short. From that, we wrote a user statement and built a persona to keep the work pointed at a real person.</p>
+          </div>
+
+          <p class="tw-subhead" data-reveal>Contextual research</p>
+          <div class="tw-gallery tw-gallery--3col" data-tw-gallery data-reveal>
+            {researchImages.map((im) => (
+              <figure class="tw-gallery__item">
+                <button class="zoomable" type="button" data-zoom data-zoom-cap={im.cap} aria-label={`Enlarge image: ${im.cap}`}>
+                  <img class="tw-gallery__img" src={`${IMG}/${im.src}.webp`} alt={im.alt} loading="lazy" decoding="async" />
+                </button>
+                <figcaption class="tw-gallery__cap">{im.cap}</figcaption>
+              </figure>
+            ))}
+          </div>
+
+          <p class="tw-subhead" data-reveal>User statement</p>
+          <UserStatement role={userStatement.role} want={userStatement.want} outcome={userStatement.outcome} data-reveal />
+
+          <p class="tw-subhead" data-reveal>Persona</p>
+          <div class="tw-persona" data-reveal>
+            <div class="tw-persona__id">
+              <img class="tw-persona__portrait" src={`${IMG}/${persona.image}.webp`} alt="" loading="lazy" decoding="async" width="56" height="56" />
+              <div class="tw-persona__ident">
+                <p class="tw-persona__name">{persona.name}, {persona.age}</p>
+                <p class="tw-persona__role">{persona.type} · {persona.location} · {persona.device}</p>
+              </div>
+            </div>
+            <blockquote class="tw-persona__quote">{persona.quote}</blockquote>
+            <div class="tw-persona__cols">
+              <div class="tw-persona__col tw-persona__col--goal">
+                <p class="tw-persona__colhead">Goals</p>
+                <ol class="tw-persona__list">{persona.goals.map((g) => <li>{g}</li>)}</ol>
+              </div>
+              <div class="tw-persona__col tw-persona__col--pain">
+                <p class="tw-persona__colhead">Pain points</p>
+                <ol class="tw-persona__list">{persona.painPoints.map((g) => <li>{g}</li>)}</ol>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ── DESIGN ────────────────────────────────────────────── -->
+        <section id="design" data-cs-section class="tw-design-sec">
+          <div class="cs-opener">
+            <p class="tw-kicker" data-reveal>Design</p>
+            <h2 class="tw-block__h" data-reveal>From sticky notes to a building in 3D</h2>
+          </div>
+          <div class="tw-prose">
+            <p data-reveal>We reimagined the visit with the research in hand. I worked across the project and took the lead on the AR prototyping and the 3D model that the map and spatial features run on.</p>
+          </div>
+
+          <ol class="tw-list">
+            {contributions.map((c, i) => (
+              <li class="tw-list__item" data-reveal>
+                <span class="tw-list__num">{String(i + 1).padStart(2, '0')}</span>
+                <div class="tw-list__body">
+                  <h3 class="tw-list__h">{c.h}</h3>
+                  <p>{c.p}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+
+          <div class="tw-wayfind tw-board" data-tw-wayfind data-reveal>
+            <div class="tw-board__head">
+              <span class="tw-try">Interactive</span>
+              <p class="tw-wayfind__kicker">AR wayfinding</p>
+              <h3 class="tw-wayfind__h">Pick an exhibit, follow the arrows</h3>
+              <p class="tw-wayfind__lede">Choose where to go. The app draws the route across the floor plan and drops AR arrows along the way, the guidance the prototype overlays on the real corridor.</p>
+            </div>
+            <div class="tw-wayfind__stage">
+              <div class="tw-stage__head" aria-hidden="true">
+                <span class="tw-stage__sign">Telus World of Science</span>
+                <span class="tw-stage__sub">Floor plan · you are here</span>
+              </div>
+              <div class="tw-plan-wrap">
+                <svg class="tw-plan" viewBox={viewBox} style={`aspect-ratio: ${vbW} / ${vbH}`} role="img" aria-label="An isometric floor plan of Telus World of Science: the Zeidler Dome sits upstairs at the back left, three main-floor galleries fan out to the right, and the route leads from the entrance to the selected exhibit.">
+                  {/* Faint iso grid suggesting tiled ground (no slab), clipped to
+                      the viewBox so it fills the plate evenly. */}
+                  <defs>
+                    <clipPath id="tw-plan-clip">
+                      <rect x={vbX} y={vbY} width={vbW} height={vbH} />
+                    </clipPath>
+                  </defs>
+                  <g class="tw-plan__grid" clip-path="url(#tw-plan-clip)">
+                    {gridLines.map((l) => (
+                      <line x1={l[0]} y1={l[1]} x2={l[2]} y2={l[3]} />
+                    ))}
+                  </g>
+
+                  {/* Walkway from the dome platform down to the main floor */}
+                  <polygon class="tw-plan__bridge" points={bridge} />
+
+                  {/* Zeidler Dome (upstairs), holding Space Gallery */}
+                  <g class="tw-zone tw-zone--dome" data-tw-node="space" data-on="true" style={`--z: ${domeHue}`}>
+                    <ellipse class="tw-shadow" cx={round1(domeBase[0])} cy={round1(domeBase[1] + 3)} rx={domeRx} ry={domeRy} />
+                    <path class="tw-dome__wall" d={`M${round1(domeBase[0] - domeRx)},${round1(domeBase[1])} A${domeRx},${domeRy} 0 0 0 ${round1(domeBase[0] + domeRx)},${round1(domeBase[1])} L${round1(domeTop[0] + domeRx)},${round1(domeTop[1])} A${domeRx},${domeRy} 0 0 1 ${round1(domeTop[0] - domeRx)},${round1(domeTop[1])} Z`} />
+                    <ellipse class="tw-dome__top" cx={round1(domeTop[0])} cy={round1(domeTop[1])} rx={domeRx} ry={domeRy} />
+                  </g>
+
+                  {/* Main-floor galleries, back to front */}
+                  {zones.map((z) => (
+                    <g class="tw-zone" data-tw-node={z.id} data-on="false" style={`--z: ${z.hue}`}>
+                      <ellipse class="tw-shadow" cx={z.base[0]} cy={round1(z.base[1] + 3)} rx="26" ry="11" />
+                      <polygon class="tw-zone__wall tw-zone__wall--r" points={z.wallR} />
+                      <polygon class="tw-zone__wall tw-zone__wall--f" points={z.wallF} />
+                      <polygon class="tw-zone__roof" points={z.roof} />
+                    </g>
+                  ))}
+
+                  {/* Entrance plaza + you-are-here marker */}
+                  <g class="tw-plan__entrance">
+                    <polygon points={[pt(1.7, 3.0), pt(2.5, 3.0), pt(2.5, 3.8), pt(1.7, 3.8)].join(' ')} />
+                  </g>
+
+                  {/* The route (animated), on top of the blocks */}
+                  <polyline class="tw-plan__route" data-tw-route points={destinations[0].route} pathLength="1" />
+
+                  {/* Arrival pins (toggle with the route) */}
+                  {zones.map((z) => (
+                    <g class="tw-pin" data-tw-node={z.id} data-on="false">
+                      <path class="tw-pin__arrow" d={`M${round1(z.pin[0] - 5)},${round1(z.pin[1] - 8)} L${round1(z.pin[0])},${round1(z.pin[1] - 16)} L${round1(z.pin[0] + 5)},${round1(z.pin[1] - 8)}`} />
+                      <circle class="tw-pin__dot" cx={round1(z.pin[0])} cy={round1(z.pin[1])} r="5" />
+                    </g>
+                  ))}
+                  <g class="tw-pin" data-tw-node="space" data-on="true">
+                    <path class="tw-pin__arrow" d={`M${round1(spacePin[0] - 5)},${round1(spacePin[1] - 8)} L${round1(spacePin[0])},${round1(spacePin[1] - 16)} L${round1(spacePin[0] + 5)},${round1(spacePin[1] - 8)}`} />
+                    <circle class="tw-pin__dot" cx={round1(spacePin[0])} cy={round1(spacePin[1])} r="5" />
+                  </g>
+                  {/* Number / marker discs, on top of the route so it never clips them */}
+                  {zones.map((z) => (
+                    <g class="tw-disc" data-tw-node={z.id} data-on="false" style={`--z: ${z.hue}`}>
+                      <circle class="tw-disc__bg" cx={z.disc[0]} cy={z.disc[1]} r="7.5" />
+                      <text class="tw-disc__mark" x={z.disc[0]} y={z.disc[1]} text-anchor="middle" dominant-baseline="central">{z.num}</text>
+                    </g>
+                  ))}
+                  <g class="tw-disc tw-disc--dome" data-tw-node="space" data-on="true" style={`--z: ${domeHue}`}>
+                    <circle class="tw-disc__bg" cx={round1(domeTop[0])} cy={round1(domeTop[1])} r="8" />
+                    <polygon class="tw-disc__star" points={domeStar} />
+                  </g>
+
+                  {/* Labels last, so the halo keeps them legible over any edge or line */}
+                  {zones.map((z) => (
+                    <text class="tw-plan__label" x={z.label[0]} y={round1(z.label[1] - 6)} text-anchor="middle">{z.name}</text>
+                  ))}
+                  <text class="tw-plan__label" x={round1(domeTop[0])} y={round1(domeTop[1] - 38)} text-anchor="middle">Space Gallery</text>
+                  <text class="tw-plan__context" x={round1(domeTop[0])} y={round1(domeTop[1] - 26)} text-anchor="middle">Zeidler Dome · upstairs</text>
+                  <g class="tw-plan__here">
+                    <circle cx={round1(youHere[0])} cy={round1(youHere[1])} r="3.5" />
+                    <text class="tw-plan__here-label" x={round1(youHere[0])} y={round1(entryBase[1] + 15)} text-anchor="middle">You are here</text>
+                  </g>
+                </svg>
+              </div>
+            </div>
+
+            {/* Destination key, a horizontal bar beneath the plan like the real
+                board's bottom key. Each row is a real button (the picker); the
+                live routing status sits at the end. */}
+            <div class="tw-wayfind__key">
+              <div class="tw-legend" role="group" aria-label="Choose a destination">
+                {destGroups.map((g) => (
+                  <div class="tw-legend__group">
+                    <p class="tw-legend__heading">{g.label}</p>
+                    {g.items.map((d) => (
+                      <button class="tw-legend__row" type="button" data-tw-dest={d.id} data-route={d.route} data-name={d.name} aria-pressed={d.id === 'space' ? 'true' : 'false'}>
+                        <span class="tw-legend__marker" style={`--z: ${d.hue}`} aria-hidden="true">{d.marker}</span>
+                        <span class="tw-legend__name">{d.name}</span>
+                        <span class="tw-legend__go" aria-hidden="true">›</span>
+                      </button>
+                    ))}
+                  </div>
+                ))}
+              </div>
+              <p class="tw-wayfind__status" data-tw-wayfind-status aria-live="polite">Routing to Space Gallery.</p>
+            </div>
+          </div>
+
+          <p class="tw-subhead" data-reveal>Mind mapping</p>
+          <div class="tw-gallery tw-gallery--3col" data-tw-gallery data-reveal>
+            {mindMapImages.map((im) => (
+              <figure class="tw-gallery__item">
+                <button class="zoomable" type="button" data-zoom aria-label="Enlarge image">
+                  <img class="tw-gallery__img" src={`${IMG}/${im.src}.webp`} alt={im.alt} loading="lazy" decoding="async" />
+                </button>
+              </figure>
+            ))}
+          </div>
+
+          <p class="tw-subhead" data-reveal>Brainwriting</p>
+          <div class="tw-gallery tw-gallery--3col" data-tw-gallery data-reveal>
+            {brainwritingImages.map((im) => (
+              <figure class="tw-gallery__item">
+                <button class="zoomable" type="button" data-zoom aria-label="Enlarge image">
+                  <img class="tw-gallery__img" src={`${IMG}/${im.src}.webp`} alt={im.alt} loading="lazy" decoding="async" />
+                </button>
+              </figure>
+            ))}
+          </div>
+
+          <p class="tw-subhead" data-reveal>Task flow</p>
+          <figure class="tw-figure" data-reveal>
+            <button class="zoomable" type="button" data-zoom data-zoom-cap="Task flow" aria-label="Enlarge image: the task flow">
+              <img src={`${IMG}/${uiFlow.src}.webp`} alt={uiFlow.alt} loading="lazy" decoding="async" />
+            </button>
+            <figcaption class="tw-figure__cap">The task flow, from opening the app to saving progress and exchanging rewards.</figcaption>
+          </figure>
+
+          <p class="tw-subhead" data-reveal>AR and 3D models</p>
+          <div class="tw-gallery tw-gallery--2col" data-tw-gallery data-reveal>
+            {ar3dImages.map((im) => (
+              <figure class="tw-gallery__item">
+                <button class="zoomable" type="button" data-zoom data-zoom-cap={im.cap} aria-label={`Enlarge image: ${im.cap}`}>
+                  <img class="tw-gallery__img" src={`${IMG}/${im.src}.webp`} alt={im.alt} loading="lazy" decoding="async" />
+                </button>
+                <figcaption class="tw-gallery__cap">{im.cap}</figcaption>
+              </figure>
+            ))}
+          </div>
+
+          <p class="tw-subhead" data-reveal>Wireframes</p>
+          <figure class="tw-figure" data-reveal>
+            <button class="zoomable" type="button" data-zoom data-zoom-cap="Wireframes" aria-label="Enlarge image: mid-fidelity wireframes">
+              <img src={`${IMG}/${wireframe.src}.webp`} alt={wireframe.alt} loading="lazy" decoding="async" />
+            </button>
+            <figcaption class="tw-figure__cap">Mid-fidelity wireframes: onboarding, homepage, directory, and map.</figcaption>
+          </figure>
+
+          <div class="tw-stamps" data-tw-stamps data-reveal>
+            <span class="tw-try">Interactive</span>
+            <p class="tw-stamps__kicker">Gamified exploration</p>
+            <h3 class="tw-stamps__h">A stamp for every find</h3>
+            <p class="tw-stamps__lede">Reach an exhibit and the app rewards it with a stamp. Try collecting the floor: progress, reward, and a reason to keep exploring.</p>
+            <ul class="tw-stamps__book">
+              {stamps.map((e) => (
+                <li class="tw-stamps__card" data-tw-stamp-card data-exhibit={e.name} data-earned="false" style={`--stamp-ink: ${e.ink};`}>
+                  <div class="tw-stamps__ring" data-tw-stamp-ring>
+                    <svg class="tw-stamps__glyph" viewBox="0 0 100 100" aria-hidden="true">
+                      {/* Rubber-stamp frame: double ring, two separator dots, arced wordmark */}
+                      <circle class="tw-stamps__frame" cx="50" cy="50" r="46" />
+                      <circle class="tw-stamps__frame tw-stamps__frame--inner" cx="50" cy="50" r="39.5" />
+                      <circle class="tw-stamps__dot" cx="6.8" cy="50" r="2.1" />
+                      <circle class="tw-stamps__dot" cx="93.2" cy="50" r="2.1" />
+                      <path id={`tw-arc-${e.id}`} d="M24,50 A26,26 0 0,0 76,50" fill="none" />
+                      <text class="tw-stamps__arc"><textPath href={`#tw-arc-${e.id}`} startOffset="50%">T · W · O · S · E</textPath></text>
+
+                      {e.id === 'space' && (
+                        <g>
+                          {/* Zeidler Dome + a star, the Space Gallery identity */}
+                          <path class="tw-stamps__mark" d="M30,60 A20,20 0 0,1 70,60" />
+                          <path class="tw-stamps__mark" d="M27,60 H73" />
+                          <path class="tw-stamps__fill" d="M50,23 L52,31 L60,33 L52,35 L50,43 L48,35 L40,33 L48,31 Z" />
+                        </g>
+                      )}
+                      {e.id === 'arctic' && (
+                        <g class="tw-stamps__mark">
+                          {/* Six-spoke snowflake */}
+                          <path d="M50,32 V68" />
+                          <path d="M34.4,41 L65.6,59" />
+                          <path d="M34.4,59 L65.6,41" />
+                          <path d="M50,37 l-4.5,4.5 M50,37 l4.5,4.5" />
+                          <path d="M50,63 l-4.5,-4.5 M50,63 l4.5,-4.5" />
+                        </g>
+                      )}
+                      {e.id === 'garage' && (
+                        <g class="tw-stamps__mark">
+                          {/* Cog, the maker-space Science Garage */}
+                          <circle cx="50" cy="50" r="12" />
+                          <circle cx="50" cy="50" r="3.6" />
+                          <path d="M62,50 H67 M58.5,58.5 L62,62 M50,62 V67 M41.5,58.5 L38,62 M38,50 H33 M41.5,41.5 L38,38 M50,38 V33 M58.5,41.5 L62,38" />
+                        </g>
+                      )}
+                      {e.id === 'health' && (
+                        <g>
+                          {/* Heart + vitals trace, the Health Zone */}
+                          <path class="tw-stamps__fill" d="M50,42 C47,37 40,38 40,43 C40,48 50,53 50,53 C50,53 60,48 60,43 C60,38 53,37 50,42 Z" />
+                          <path class="tw-stamps__mark" d="M32,62 H43 L46,56 L50,68 L54,54 L57,62 H68" />
+                        </g>
+                      )}
+                    </svg>
+                  </div>
+                  <p class="tw-stamps__name">{e.name}</p>
+                  <button class="tw-stamps__btn" type="button" data-tw-stamp-btn>Collect</button>
+                </li>
+              ))}
+            </ul>
+            <div class="tw-stamps__complete" data-tw-stamps-complete>
+              <span class="tw-stamps__seal" aria-hidden="true">
+                {stamps.map((e) => <i style={`--d: ${e.ink};`}></i>)}
+              </span>
+              <p class="tw-stamps__complete-h">Stamp book full.</p>
+              <p class="tw-stamps__complete-sub">A static map never made finding things feel like this.</p>
+            </div>
+            <p class="tw-stamps__foot">In on-site testing, the stamp book lifted engagement the most, especially for kids.</p>
+          </div>
+        </section>
+
+        <!-- ── TESTING ───────────────────────────────────────────── -->
+        <section id="testing" data-cs-section class="tw-testing">
+          <div class="cs-opener">
+            <p class="tw-kicker" data-reveal>Testing</p>
+            <h2 class="tw-block__h" data-reveal>Tested with friends, then with real visitors</h2>
+          </div>
+          <div class="tw-prose">
+            <p data-reveal>We ran a pilot with friends and family to sharpen the prototype and our interview script, then tested on-site at Telus World of Science with real visitors, in the place the app was built for.</p>
+          </div>
+
+          <p class="tw-subhead" data-reveal>What we heard</p>
+          <ul class="tw-findings">
+            {findings.map((f) => (
+              <li class="tw-findings__item" data-good={String(f.good)} data-reveal>
+                <span class="tw-findings__mark">{f.good ? 'Worked' : 'To fix'}</span>
+                <p class="tw-findings__text">{f.text}</p>
+              </li>
+            ))}
+          </ul>
+
+          <p class="tw-subhead" data-reveal>On-site</p>
+          <div class="tw-gallery tw-gallery--2col" data-tw-gallery data-reveal>
+            {onsiteImages.map((im) => (
+              <figure class="tw-gallery__item">
+                <button class="zoomable" type="button" data-zoom data-zoom-cap={im.cap} aria-label={`Enlarge image: ${im.cap}`}>
+                  <img class="tw-gallery__img" src={`${IMG}/${im.src}.webp`} alt={im.alt} loading="lazy" decoding="async" />
+                </button>
+                <figcaption class="tw-gallery__cap">{im.cap}</figcaption>
+              </figure>
+            ))}
+          </div>
+        </section>
+
+        <!-- ── ACCESSIBILITY ─────────────────────────────────────── -->
+        <section id="accessibility" data-cs-section class="tw-access">
+          <div class="cs-opener">
+            <p class="tw-kicker" data-reveal>Accessibility</p>
+            <h2 class="tw-block__h" data-reveal>Built for everyone, then tested for it</h2>
+          </div>
+          <div class="tw-prose">
+            <p data-reveal>Accessibility was a starting requirement, not a finishing touch. The app ships three things by default, and on-site testing pushed two more out of it.</p>
+          </div>
+
+          <div class="tw-feature-grid">
+            {a11yFeatures.map((f) => (
+              <div class="tw-feature" data-reveal>
+                <h3 class="tw-feature__h">{f.h}</h3>
+                <p class="tw-feature__p">{f.p}</p>
+              </div>
+            ))}
+          </div>
+
+          <div class="tw-amenu" data-tw-amenu data-reveal>
+            <span class="tw-try">Interactive</span>
+            <p class="tw-amenu__kicker">Accessibility menu</p>
+            <h3 class="tw-amenu__h">Tailor the map before you move</h3>
+            <p class="tw-amenu__lede">Our first map left out anyone using a wheelchair, a stroller, or with low vision. So visitors set their needs up front and the map answers. Toggle the options.</p>
+            <div class="tw-amenu__grid">
+              <div class="tw-amenu__controls" role="group" aria-label="Accessibility options">
+                {a11yMenu.map((o) => (
+                  <label class="tw-amenu__opt">
+                    <input type="checkbox" class="tw-amenu__check" data-tw-amenu-opt={o.id} />
+                    <span class="tw-amenu__box" aria-hidden="true"></span>
+                    <span class="tw-amenu__optbody">
+                      <span class="tw-amenu__optlabel">{o.label}</span>
+                      <span class="tw-amenu__optnote">{o.note}</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+              <div class="tw-amenu__preview">
+                <figure class="tw-apreview" data-tw-amenu-preview data-contrast="false" data-audio="false" data-simple="false" data-stepfree="false">
+                  <figcaption class="tw-apreview__head">
+                    <span class="tw-apreview__title" data-tw-amenu-title>Route to Space Gallery</span>
+                    <span class="tw-apreview__live" aria-hidden="true"><i></i>Preview</span>
+                  </figcaption>
+                  <div class="tw-apreview__stage">
+                    <svg class="tw-apmap" viewBox={apViewBox} style={`aspect-ratio: ${apVbW} / ${apVbH}`} role="img" data-tw-amenu-svg aria-label="Wayfinding plan: you are on the main floor, the Space Gallery is upstairs, and the route runs to the stairs and up to it.">
+                      <defs>
+                        <pattern id="tw-ap-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                          <line x1="0" y1="0" x2="0" y2="7" stroke="var(--ap-up-hatch)" stroke-width="1.1" />
+                        </pattern>
+                      </defs>
+
+                      {/* Upstairs band: the Space Gallery, one level up */}
+                      <rect class="tw-apmap__up" x="0" y={-apUPH} width={apFW} height={apUPH} rx="3" />
+                      <rect x="0" y={-apUPH} width={apFW} height={apUPH} rx="3" fill="url(#tw-ap-hatch)" />
+                      <text class="tw-apmap__tag" x="6" y={round1(-apUPH + 9)}>UPPER LEVEL</text>
+                      <polygon class="tw-apmap__dest-star" points={apSgStar} />
+                      <text class="tw-apmap__sg" x={apSgX + 11} y={round1(apSgY + 2)}>SPACE GALLERY</text>
+                      <text class="tw-apmap__tag" x={apSgX + 11} y={round1(apSgY + 11)}>UPSTAIRS</text>
+
+                      {/* Main floor */}
+                      <rect class="tw-apmap__floor" x="0" y="0" width={apFW} height={apFH} rx="3" />
+                      <g class="tw-apmap__grid">
+                        {apGridV.map((x) => <line x1={x} y1="0" x2={x} y2={apFH} />)}
+                        {apGridH.map((y) => <line x1="0" y1={y} x2={apFW} y2={y} />)}
+                      </g>
+
+                      {/* Context rooms, names set on two centred lines */}
+                      {apZones.map((z) => {
+                        const [w1, ...rest] = z.name.split(' ');
+                        const w2 = rest.join(' ');
+                        const cx = round1(z.x + z.w / 2), cy = round1(z.y + z.h / 2);
+                        return (
+                          <g class="tw-apmap__zone">
+                            <rect x={z.x} y={z.y} width={z.w} height={z.h} rx="1.5" />
+                            <text class="tw-apmap__zlbl" x={cx} y={round1(cy - 1)} text-anchor="middle">
+                              <tspan x={cx}>{w1}</tspan>
+                              <tspan x={cx} dy="1.15em">{w2}</tspan>
+                            </text>
+                          </g>
+                        );
+                      })}
+
+                      {/* Vertical-circulation cores: lift (left), stairs (right). The
+                          active one (per Step-free) is highlighted via the parent. */}
+                      <g class="tw-apmap__core tw-apmap__core--lift">
+                        <rect x={round1(apLiftCx - apCoreS / 2)} y={round1(apCoreCy - apCoreS / 2)} width={apCoreS} height={apCoreS} rx="2" />
+                        {apLiftGlyph.map((d) => <path class="tw-apmap__glyph" d={d} />)}
+                        <text class="tw-apmap__corelbl" x={apLiftCx} y={apCapY} text-anchor="middle">LIFT</text>
+                      </g>
+                      <g class="tw-apmap__core tw-apmap__core--stairs">
+                        <rect x={round1(apStairCx - apCoreS / 2)} y={round1(apCoreCy - apCoreS / 2)} width={apCoreS} height={apCoreS} rx="2" />
+                        <path class="tw-apmap__glyph" d={apStairGlyph} fill="none" />
+                        <text class="tw-apmap__corelbl" x={apStairCx} y={apCapY} text-anchor="middle">STAIRS</text>
+                      </g>
+
+                      {/* Route: white casing under an accent line, metro-style */}
+                      <polyline class="tw-apmap__casing tw-apmap__route--stairs" points={apStairRoute} />
+                      <polyline class="tw-apmap__casing tw-apmap__route--lift" points={apLiftRoute} />
+                      <polyline class="tw-apmap__route tw-apmap__route--stairs" data-tw-route-stairs points={apStairRoute} pathLength="1" />
+                      <polyline class="tw-apmap__route tw-apmap__route--lift" data-tw-route-lift points={apLiftRoute} pathLength="1" />
+
+                      {/* You-are-here pin */}
+                      <g class="tw-apmap__you">
+                        <circle class="tw-apmap__you-ring" cx={apYou[0]} cy={apYou[1]} r="5.5" />
+                        <circle class="tw-apmap__you-dot" cx={apYou[0]} cy={apYou[1]} r="2.6" />
+                        <text class="tw-apmap__youlbl" x={apYou[0]} y={round1(apYou[1] + 13)} text-anchor="middle">YOU ARE HERE</text>
+                      </g>
+
+                      {/* Plan title + north mark */}
+                      <text class="tw-apmap__title" x="0" y={round1(apFH + 16)}>MAIN FLOOR</text>
+                      <g class="tw-apmap__north" transform={`translate(${apFW - 12}, ${round1(apFH + 16)})`}>
+                        <path d="M0,0 V-10 M-3,-6.5 L0,-10.5 L3,-6.5" />
+                        <text x="6" y="0">N</text>
+                      </g>
+                    </svg>
+
+                    <span class="tw-apreview__audio" aria-hidden="true">
+                      <span class="tw-apreview__wave"><i></i><i></i><i></i><i></i></span>
+                      Narrating the route
+                    </span>
+                  </div>
+                  <p class="tw-apreview__status" data-tw-amenu-status aria-live="polite">Route to the Space Gallery, up the stairs to the upper level.</p>
+                </figure>
+              </div>
+            </div>
+          </div>
+
+          <div class="tw-comparison" data-reveal>
+            <p class="tw-comparison__label">The change, in the prototype</p>
+            <p class="tw-comparison__note">One map for everyone became a menu that adapts it.</p>
+            <div class="tw-comparison__pair">
+              <div class="tw-comparison__side">
+                <p class="tw-comparison__tag tw-comparison__tag--before">Before</p>
+                <div class="tw-comparison__phone"><img class="tw-comparison__img" src={`${IMG}/${mapChange.before.src}.webp`} alt={mapChange.before.alt} loading="lazy" decoding="async" /></div>
+              </div>
+              <div class="tw-comparison__side">
+                <p class="tw-comparison__tag tw-comparison__tag--after">After</p>
+                <div class="tw-comparison__phone"><img class="tw-comparison__img" src={`${IMG}/${mapChange.after.src}.webp`} alt={mapChange.after.alt} loading="lazy" decoding="async" /></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="tw-scan" data-tw-scan data-answered="false" data-reveal>
+            <div class="tw-scan__grid">
+              <div class="tw-scan__copy">
+                <span class="tw-try">Interactive</span>
+                <p class="tw-scan__kicker">Answering a stamp question</p>
+                <h3 class="tw-scan__h">Scanning was the only way in, until it was not</h3>
+                <p class="tw-scan__lede">Reach the planet exhibit and the Guide asks a question. At first the only way to answer was to scan it, a wall for anyone with a camera fault or low vision. So we cut a second door. Try both; each one earns the same stamp.</p>
+                <div class="tw-scan__tabs" role="tablist" aria-label="Answer method">
+                  <button class="tw-scan__tab" type="button" role="tab" id="scantab-scan" aria-controls="scanpanel-scan" aria-selected="true" data-scantab="scan">Scan</button>
+                  <button class="tw-scan__tab" type="button" role="tab" id="scantab-type" aria-controls="scanpanel-type" aria-selected="false" tabindex="-1" data-scantab="type">Type in answer</button>
+                </div>
+                <p class="tw-scan__method" data-tw-scan-method>Point the camera at the exhibit and tap the shutter. Quick, when the camera cooperates.</p>
+                <p class="tw-scan__status" data-tw-scan-status aria-live="polite" role="status">Tap the shutter to scan the exhibit.</p>
+                <p class="tw-scan__nojs">Two answer paths shipped: scan the exhibit, or type the answer. The live demo needs JavaScript; the prototype handled both.</p>
+              </div>
+
+              <div class="tw-scan__device">
+                <div class="tw-phone" role="group" aria-label="Telus World of Science Guide, at the planet exhibit">
+                  <div class="tw-phone__bar" aria-hidden="true">
+                    <span>10:24</span>
+                    <span class="tw-phone__bar-mid">Guide · Space Gallery</span>
+                    <span class="tw-phone__batt"><i></i></span>
+                  </div>
+
+                  <div class="tw-phone__view" data-tw-scan-view data-scanning="false">
+                    <svg class="tw-planet" viewBox="0 0 100 100" aria-hidden="true" data-tw-scan-planet>
+                      <defs>
+                        <clipPath id="tw-planet-clip"><circle cx="50" cy="50" r="44" /></clipPath>
+                        <radialGradient id="tw-planet-shade" cx="36%" cy="32%" r="80%">
+                          <stop class="tw-planet__s0" offset="0%" />
+                          <stop class="tw-planet__s1" offset="60%" />
+                          <stop class="tw-planet__s2" offset="100%" />
+                        </radialGradient>
+                      </defs>
+                      <g clip-path="url(#tw-planet-clip)">
+                        <rect class="tw-planet__disc" x="4" y="4" width="92" height="92" />
+                        <rect class="tw-planet__band tw-planet__band--lo"  x="4" y="13" width="92" height="9" />
+                        <rect class="tw-planet__band tw-planet__band--hi"  x="4" y="26" width="92" height="6" />
+                        <rect class="tw-planet__band tw-planet__band--dk"  x="4" y="37" width="92" height="10" />
+                        <rect class="tw-planet__band tw-planet__band--hi"  x="4" y="51" width="92" height="7" />
+                        <rect class="tw-planet__band tw-planet__band--mid" x="4" y="62" width="92" height="9" />
+                        <rect class="tw-planet__band tw-planet__band--dk"  x="4" y="76" width="92" height="7" />
+                        <ellipse class="tw-planet__spot" cx="64" cy="59" rx="9.5" ry="5.6" />
+                        <circle class="tw-planet__shade" cx="50" cy="50" r="44" />
+                      </g>
+                      <circle class="tw-planet__rim" cx="50" cy="50" r="44" />
+                    </svg>
+
+                    <span class="tw-phone__bracket tw-phone__bracket--tl" aria-hidden="true"></span>
+                    <span class="tw-phone__bracket tw-phone__bracket--tr" aria-hidden="true"></span>
+                    <span class="tw-phone__bracket tw-phone__bracket--bl" aria-hidden="true"></span>
+                    <span class="tw-phone__bracket tw-phone__bracket--br" aria-hidden="true"></span>
+                    <span class="tw-phone__reticle" data-tw-scan-reticle aria-hidden="true"></span>
+
+                    <p class="tw-phone__prompt">What is the biggest planet in our solar system?</p>
+                    <span class="tw-phone__found" data-tw-scan-found aria-hidden="true">Recognized · Jupiter</span>
+                  </div>
+
+                  <div class="tw-phone__dock">
+                    <div class="tw-scan__panel" id="scanpanel-scan" role="tabpanel" aria-labelledby="scantab-scan" data-scanpanel="scan">
+                      <button class="tw-shutter" type="button" data-tw-scan-shutter aria-label="Scan the exhibit to answer">
+                        <span class="tw-shutter__ring" aria-hidden="true"></span>
+                        <span class="tw-shutter__label">Scan</span>
+                      </button>
+                    </div>
+                    <div class="tw-scan__panel" id="scanpanel-type" role="tabpanel" aria-labelledby="scantab-type" data-scanpanel="type" hidden>
+                      <form class="tw-answer" data-tw-scan-form novalidate>
+                        <label class="tw-answer__label" for="scan-answer">Type your answer</label>
+                        <div class="tw-answer__row">
+                          <input class="tw-answer__input" id="scan-answer" name="answer" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Name the planet" aria-describedby="scan-answer-msg" data-tw-scan-input />
+                          <button class="tw-answer__submit" type="submit" data-tw-scan-submit>Submit</button>
+                        </div>
+                        <p class="tw-answer__msg" id="scan-answer-msg" data-tw-scan-msg aria-live="polite"></p>
+                      </form>
+                    </div>
+                  </div>
+
+                  <div class="tw-phone__reward">
+                    <div class="tw-scan-stamp" data-tw-scan-stamp data-earned="false" style={`--stamp-ink: ${domeHue};`}>
+                      <div class="tw-scan-stamp__ring">
+                        <svg class="tw-scan-stamp__glyph" viewBox="0 0 100 100" aria-hidden="true">
+                          <circle class="tw-scan-stamp__frame" cx="50" cy="50" r="46" />
+                          <circle class="tw-scan-stamp__frame tw-scan-stamp__frame--inner" cx="50" cy="50" r="39.5" />
+                          <circle class="tw-scan-stamp__dot" cx="6.8" cy="50" r="2.1" />
+                          <circle class="tw-scan-stamp__dot" cx="93.2" cy="50" r="2.1" />
+                          <path id="tw-scan-arc" d="M24,50 A26,26 0 0,0 76,50" fill="none" />
+                          <text class="tw-scan-stamp__arc"><textPath href="#tw-scan-arc" startOffset="50%">T · W · O · S · E</textPath></text>
+                          <path class="tw-scan-stamp__mark" d="M30,60 A20,20 0 0,1 70,60" />
+                          <path class="tw-scan-stamp__mark" d="M27,60 H73" />
+                          <path class="tw-scan-stamp__fill" d="M50,23 L52,31 L60,33 L52,35 L50,43 L48,35 L40,33 L48,31 Z" />
+                        </svg>
+                      </div>
+                      <div class="tw-scan-stamp__meta">
+                        <p class="tw-scan-stamp__name">Space Gallery</p>
+                        <p class="tw-scan-stamp__state" data-tw-scan-stampstate>Not earned yet</p>
+                      </div>
+                      <button class="tw-scan__reset" type="button" data-tw-scan-reset hidden>Ask again</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ── OUTCOME ───────────────────────────────────────────── -->
+        <section id="outcome" data-cs-section class="tw-outcome">
+          <div class="cs-opener">
+            <p class="tw-kicker" data-reveal>Outcome</p>
+            <h2 class="tw-block__h" data-reveal>A tested prototype, and what I took from it</h2>
+          </div>
+          <div class="tw-prose">
+            <p data-reveal>It shipped as a tested prototype: routing you to an exhibit, rewarding the find, and bending to how you need to move. The final design is below.</p>
+          </div>
+
+          <figure class="tw-figma" data-reveal>
+            <div class="tw-figma__frame">
+              <iframe class="tw-figma__embed" title="Telus World of Science AR app, final Figma prototype" src={figmaEmbed} loading="lazy" allowfullscreen></iframe>
+            </div>
+            <figcaption class="tw-figma__cap">Final Figma prototype. <a href={links[0].href} target="_blank" rel="noopener noreferrer">Open in Figma</a> if the embed does not load.</figcaption>
+          </figure>
+
+          <p class="tw-subhead" data-reveal>Reflection</p>
+          <ol class="tw-list">
+            {reflection.map((c, i) => (
+              <li class="tw-list__item" data-reveal>
+                <span class="tw-list__num">{String(i + 1).padStart(2, '0')}</span>
+                <div class="tw-list__body">
+                  <h3 class="tw-list__h">{c.h}</h3>
+                  <p>{c.p}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+      </div>
+    </div>
+
+  </article>
+</CaseStudyLayout>
+
+<style>
+  .tw {
+    --tw-route: var(--accent);
+    --tw-ground: oklch(38% 0.15 320);
+    --tw-ink: var(--accent-ink);
+  }
+
+  /* ── Hero ────────────────────────────────────────────────────── */
+  .tw-hero {
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
+    padding: var(--gutter);
+    min-height: var(--cs-hero-min);
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: clamp(1.5rem, 4vh, 2.75rem);
+    background:
+      radial-gradient(130% 100% at 88% 18%, oklch(47% 0.17 320) 0%, transparent 56%),
+      var(--tw-ground);
+    color: var(--tw-ink);
+  }
+  .tw-hero::before {
+    content: '';
+    position: absolute;
+    inset: calc(var(--gutter) - var(--cs-frame-gap));
+    z-index: 0;
+    pointer-events: none;
+    border: 1.5px solid color-mix(in oklab, var(--tw-ink) 28%, transparent);
+    border-radius: 2px;
+    animation: cs-frame-in 760ms var(--ease-out-quart) 120ms both;
+  }
+  /* Celestial orrery field: a faint star chart with a tilted orrery (orbits +
+     planets), ephemeris graduations, and the Zeidler Dome planetarium in
+     elevation. It reads as the space science the exhibits trade in, and as curves,
+     so it stops rhyming with Spatial Data Explorer's rectilinear plan. Faint
+     --tw-ink strokes, edge-masked so it dissolves before the hero frame. */
+  .tw-hero__texture {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+    opacity: 0.55;
+    -webkit-mask-image: radial-gradient(135% 130% at 50% 45%, #000 0%, #000 72%, transparent 100%);
+    mask-image: radial-gradient(135% 130% at 50% 45%, #000 0%, #000 72%, transparent 100%);
+  }
+  .tw-cosmos { width: 100%; height: 100%; display: block; }
+  .tw-cosmos__stars circle { fill: color-mix(in oklab, var(--tw-ink) 55%, transparent); opacity: var(--so, 0.5); }
+  .tw-cosmos__spark line { stroke: color-mix(in oklab, var(--tw-ink) 62%, transparent); stroke-width: 1; stroke-linecap: round; opacity: var(--so, 0.6); }
+  .tw-cosmos__constellations polyline { fill: none; stroke: color-mix(in oklab, var(--tw-ink) 15%, transparent); stroke-width: 1; stroke-linejoin: round; }
+  .tw-cosmos__constellations circle { fill: color-mix(in oklab, var(--tw-ink) 34%, transparent); }
+  .tw-cosmos__orbits ellipse { fill: none; stroke: color-mix(in oklab, var(--tw-ink) 17%, transparent); stroke-width: 1.2; }
+  .tw-cosmos__ticks line { stroke: color-mix(in oklab, var(--tw-ink) 24%, transparent); stroke-width: 1; }
+  .tw-cosmos__sun { fill: color-mix(in oklab, var(--tw-ink) 42%, transparent); }
+  .tw-cosmos__planet { fill: color-mix(in oklab, var(--tw-ink) 32%, transparent); opacity: var(--po, 1); }
+  .tw-cosmos__pring { fill: none; stroke: color-mix(in oklab, var(--tw-ink) 30%, transparent); stroke-width: 1.4; opacity: var(--po, 1); }
+  .tw-cosmos__moon { fill: color-mix(in oklab, var(--tw-ink) 44%, transparent); opacity: var(--po, 1); }
+  .tw-cosmos__dome-arc { fill: none; stroke: color-mix(in oklab, var(--tw-ink) 42%, transparent); stroke-width: 1.8; }
+  .tw-cosmos__dome-lat { fill: none; stroke: color-mix(in oklab, var(--tw-ink) 26%, transparent); stroke-width: 1.1; }
+  .tw-cosmos__dome-rib { stroke: color-mix(in oklab, var(--tw-ink) 28%, transparent); stroke-width: 1; }
+  .tw-cosmos__dome-base { stroke: color-mix(in oklab, var(--tw-ink) 46%, transparent); stroke-width: 1.8; stroke-linecap: round; }
+  .tw-hero__bar,
+  .tw-hero__foot {
+    position: relative; z-index: 2;
+    display: flex; justify-content: space-between; gap: var(--space-md);
+    font-family: var(--font-body); font-size: var(--text-label);
+    text-transform: uppercase; letter-spacing: var(--tracking-label); font-weight: var(--weight-label);
+    color: color-mix(in oklab, var(--tw-ink) 68%, transparent);
+  }
+  .tw-hero__bar { align-items: baseline; }
+  .tw-hero__foot { align-items: flex-end; }
+  .tw-hero__folio, .tw-hero__tag { margin: 0; flex: none; font-variant-numeric: tabular-nums; }
+  .tw-hero__eyebrow { margin: 0; color: color-mix(in oklab, var(--tw-ink) 82%, transparent); }
+  .tw-hero__scroll { display: inline-flex; align-items: center; gap: 0.6em; }
+  .tw-hero__scroll-line {
+    width: clamp(1.5rem, 5vw, 3.5rem); height: 1px;
+    background: color-mix(in oklab, var(--tw-ink) 40%, transparent);
+  }
+  .tw-hero__main {
+    position: relative; z-index: 2; align-self: end; width: min(100%, 42rem);
+  }
+  .tw-hero__title {
+    margin: 0; font-family: var(--font-display);
+    font-size: clamp(2.75rem, 8.5vw, 7rem); line-height: 0.9;
+    letter-spacing: -0.028em; font-variation-settings: 'wght' 520;
+    color: var(--tw-ink); text-wrap: balance;
+  }
+  .tw-hero__title-inner { display: inline; }
+  .tw-hero__title :global(.char) { display: inline-block; }
+  .tw-hero__title :global(.char__inner) {
+    display: inline-block; will-change: transform, opacity; transform-origin: 50% 100%;
+  }
+  .tw-hero__title :global(.word) { display: inline-block; white-space: nowrap; }
+  .tw-hero__lead {
+    margin: clamp(1.25rem, 3vh, 2.25rem) 0 0; max-width: 38ch;
+    font-family: var(--font-body); font-size: var(--text-lead);
+    line-height: var(--leading-lead); font-weight: 300;
+    font-variation-settings: var(--axis-lead); letter-spacing: var(--tracking-lead);
+    color: color-mix(in oklab, var(--tw-ink) 92%, transparent);
+  }
+  .tw-hero__map {
+    position: absolute; z-index: 1; top: 50%;
+    right: clamp(1rem, 3vw, 2.5rem);
+    transform: translateY(-50%);
+    width: clamp(22rem, 44vw, 44rem); pointer-events: none;
+  }
+  .tw-iso { width: 100%; height: auto; overflow: visible; will-change: transform; }
+  .tw-iso__floor {
+    fill: color-mix(in oklab, var(--tw-ink) 8%, transparent);
+    stroke: color-mix(in oklab, var(--tw-ink) 44%, transparent);
+    stroke-width: 1.25; transform-box: fill-box; transform-origin: center;
+  }
+  .tw-iso__grid line { stroke: color-mix(in oklab, var(--tw-ink) 22%, transparent); stroke-width: 1; stroke-dasharray: 1; }
+  .tw-iso__route { fill: none; stroke: var(--tw-ink); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; stroke-dasharray: 1; }
+  .tw-iso__pinbase { fill: color-mix(in oklab, var(--tw-ink) 28%, transparent); }
+  .tw-iso__pinstem { stroke: color-mix(in oklab, var(--tw-ink) 55%, transparent); stroke-width: 1.5; }
+  .tw-iso__pinhead { fill: var(--tw-ink); stroke: var(--tw-ground); stroke-width: 1.5; }
+
+  @media (max-width: 860px) {
+    .tw-hero { grid-template-rows: auto auto minmax(0, 1fr) auto; }
+    .tw-hero__main { width: 100%; }
+    .tw-hero__map {
+      position: relative; top: auto; right: auto; transform: none;
+      width: min(108%, 30rem); margin: 0 auto; align-self: center;
+    }
+  }
+
+  /* ── Shared section spacing ─────────────────────────────────── */
+  .tw-problem, .tw-research, .tw-design-sec, .tw-testing, .tw-access, .tw-outcome {
+    margin-top: var(--cs-gap-section);
+  }
+  /* First body section sits close under the section nav, not a full gap. */
+  .tw-problem { margin-top: var(--cs-gap-intro); }
+
+  /* Subsection marker: label plus a trailing hairline to the right margin.
+     See excel-society.astro for the rationale; identical system. */
+  .tw-subhead {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 0.9em;
+    margin: var(--cs-gap-subhead) 0 var(--cs-gap-label);
+    font-family: var(--font-body); font-size: var(--text-sm);
+    line-height: 1.3; text-transform: uppercase; letter-spacing: 0.04em;
+    font-weight: 500; color: var(--color-fg);
+  }
+  .tw-subhead::after {
+    content: ''; flex: 1 1 3rem; min-width: 2.5rem;
+    height: 1px; background: var(--color-hairline);
+  }
+
+  /* ── Shared kicker / headline / prose ───────────────────────── */
+  .tw-kicker {
+    margin: 0 0 var(--cs-gap-label);
+    font-family: var(--font-body); font-size: var(--text-label);
+    text-transform: uppercase; letter-spacing: var(--tracking-label);
+    font-weight: var(--weight-label); color: var(--color-muted);
+  }
+  .tw-block__h {
+    margin: 0 0 var(--cs-gap-heading); max-width: 24ch;
+    font-family: var(--font-display); font-size: var(--text-headline);
+    line-height: var(--leading-headline); letter-spacing: var(--tracking-headline);
+    font-variation-settings: 'wght' 440; color: var(--color-fg);
+  }
+  .tw-prose { display: grid; gap: 1.25em; max-width: 80ch; }
+  .tw-prose p { margin: 0; font-size: var(--text-read); line-height: var(--leading-body); letter-spacing: -0.01em; color: var(--color-fg-lifted); }
+
+  /* ── Challenge list (problem) ───────────────────────────────── */
+  .tw-challenges { list-style: none; margin: var(--cs-gap-block) 0 0; padding: 0; }
+  .tw-challenges__item {
+    display: grid;
+    grid-template-columns: clamp(3rem, 8vw, 6rem) 1fr;
+    gap: clamp(1rem, 3vw, 2.5rem); align-items: start;
+    border-top: 1px solid var(--color-hairline);
+    padding-top: var(--cs-pad-block);
+    padding-bottom: var(--cs-pad-block);
+  }
+  .tw-challenges__item:first-child { border-top: 0; padding-top: 0; }
+  .tw-challenges__item:last-child { padding-bottom: 0; }
+  .tw-challenges__num {
+    font-family: var(--font-body); font-size: clamp(1.5rem, 3.5vw, 2.5rem);
+    font-weight: 500; color: color-mix(in oklab, var(--accent) 55%, var(--color-muted));
+    font-variant-numeric: tabular-nums; line-height: 1;
+  }
+  .tw-challenges__h {
+    margin: 0 0 0.5em; font-size: var(--text-lg); line-height: 1.15;
+    font-variation-settings: 'wght' 500; color: var(--color-fg); text-wrap: balance;
+  }
+  .tw-challenges__body p {
+    margin: 0; max-width: 80ch; font-size: var(--text-md);
+    line-height: var(--leading-body); color: var(--color-fg-lifted);
+  }
+
+  /* ── Image galleries ────────────────────────────────────────── */
+  .tw-gallery {
+    display: grid;
+    gap: clamp(0.75rem, 2vw, 1.25rem);
+    margin-top: var(--cs-gap-block);
+  }
+  .tw-gallery--2col { grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); }
+  .tw-gallery--3col { grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
+  .tw-gallery--4col { grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); }
+  .tw-gallery__item {
+    margin: 0; display: grid; gap: 0.5rem; align-content: start;
+  }
+  .tw-gallery__img {
+    width: 100%; height: auto; display: block;
+    border-radius: 8px;
+    border: 1px solid var(--color-hairline);
+    background: var(--color-bg-sunken);
+  }
+  .tw-gallery__cap {
+    margin: 0; font-family: var(--font-body); font-size: var(--text-label);
+    text-transform: uppercase; letter-spacing: var(--tracking-label);
+    color: var(--color-muted);
+  }
+
+  /* ── Research: persona spread ───────────────────────────────────
+     A full-width persona, not a boxed card. Three bands (identity,
+     quote, evidence) split by hairlines; structure comes from the rules
+     and the type scale, the way the rest of the study is built, not from
+     a container border. Numerals are mono and carry the project accent. */
+  .tw-persona {
+    --persona-line: color-mix(in oklab, var(--accent) 20%, var(--color-hairline));
+    margin-top: var(--cs-gap-block);
+    padding: clamp(1.5rem, 3.5vw, 2.25rem);
+    background: var(--color-bg);
+    border: 1px solid var(--persona-line);
+    border-radius: 12px;
+  }
+
+  .tw-persona__id {
+    display: flex; align-items: center; gap: clamp(1rem, 2.5vw, 1.5rem);
+    padding: 0 0 var(--cs-pad-rule);
+  }
+  .tw-persona__portrait {
+    width: clamp(6rem, 12vw, 9.5rem); aspect-ratio: 1; height: auto; flex: none;
+    object-fit: cover; border-radius: var(--radius-figure);
+    background: var(--color-bg-sunken); border: 1px solid var(--color-hairline);
+  }
+  .tw-persona__name {
+    margin: 0; font-size: var(--text-lg); line-height: 1.1;
+    font-variation-settings: 'wght' 520; letter-spacing: -0.01em; color: var(--color-fg);
+  }
+  .tw-persona__role {
+    margin: 0.5em 0 0; font-family: var(--font-body); font-size: var(--text-label);
+    text-transform: uppercase; letter-spacing: var(--tracking-label); color: var(--color-muted);
+  }
+
+  .tw-persona__quote {
+    margin: 0; padding: var(--cs-pad-rule) 0;
+    border-top: 1px solid var(--persona-line);
+    display: grid; grid-template-columns: auto 1fr; gap: 0.3em;
+    align-items: start; max-width: 50ch;
+    font-family: var(--font-body); font-size: var(--text-lead);
+    line-height: var(--leading-lead); font-variation-settings: 'wght' 400;
+    letter-spacing: -0.015em; color: var(--color-fg); text-wrap: pretty;
+  }
+  .tw-persona__quote::before {
+    content: '\201C'; color: var(--accent);
+    font-size: 2.1em; line-height: 0.72; font-variation-settings: 'wght' 500;
+  }
+
+  .tw-persona__cols {
+    display: grid; gap: clamp(1.5rem, 4vw, 2.5rem);
+    padding-top: var(--cs-pad-rule);
+    border-top: 1px solid var(--persona-line);
+  }
+  @media (min-width: 600px) {
+    .tw-persona__cols { grid-template-columns: 1fr 1fr; gap: 0; }
+    .tw-persona__col:first-child { padding-right: clamp(1.5rem, 4vw, 3rem); }
+    .tw-persona__col + .tw-persona__col {
+      border-left: 1px solid var(--persona-line);
+      padding-left: clamp(1.5rem, 4vw, 3rem);
+    }
+  }
+  .tw-persona__colhead {
+    margin: 0 0 var(--cs-pad-meta); font-family: var(--font-body); font-size: var(--text-label);
+    text-transform: uppercase; letter-spacing: var(--tracking-label); color: var(--accent-strong);
+  }
+  .tw-persona__list {
+    margin: 0; padding: 0; list-style: none; counter-reset: persona;
+    display: grid; gap: clamp(0.85rem, 2vw, 1.1rem);
+  }
+  .tw-persona__list li {
+    counter-increment: persona;
+    display: grid; grid-template-columns: 1.7em 1fr; gap: 0.75em; align-items: baseline;
+    font-size: var(--text-md); line-height: var(--leading-body); color: var(--color-fg-lifted);
+  }
+  .tw-persona__list li::before {
+    content: counter(persona, decimal-leading-zero);
+    font-family: var(--font-body); font-variant-numeric: tabular-nums;
+    font-size: var(--text-sm); letter-spacing: 0.02em; color: var(--accent-strong);
+  }
+  /* Goals read positive, pain points read negative: a restrained, warm-tinted
+     green/red on the column head and its numerals only. The project accent stays
+     on the quote mark and hairlines; the heading text + numbers carry the meaning
+     without relying on color. */
+  .tw-persona__col--goal { --persona-mark: oklch(46% 0.12 152); }
+  .tw-persona__col--pain { --persona-mark: oklch(50% 0.16 28); }
+  .tw-persona__col--goal .tw-persona__colhead,
+  .tw-persona__col--pain .tw-persona__colhead,
+  .tw-persona__col--goal .tw-persona__list li::before,
+  .tw-persona__col--pain .tw-persona__list li::before { color: var(--persona-mark); }
+
+  /* ── Decisions list ─────────────────────────────────────────── */
+  .tw-list { list-style: none; margin: var(--cs-gap-block) 0 0; padding: 0; display: grid; gap: clamp(2rem, 5vw, 3.5rem); }
+  .tw-list__item {
+    display: grid; grid-template-columns: clamp(3rem, 8vw, 6rem) 1fr;
+    gap: clamp(1rem, 3vw, 2.5rem); align-items: start;
+    border-top: 1px solid var(--color-hairline); padding-top: var(--cs-pad-block);
+  }
+  .tw-list__item:first-child { border-top: 0; padding-top: 0; }
+  .tw-list__num {
+    font-family: var(--font-display); font-size: clamp(1.5rem, 3.5vw, 2.5rem);
+    font-variation-settings: 'wght' 360; color: var(--accent-strong);
+    font-variant-numeric: tabular-nums; line-height: 1;
+  }
+  .tw-list__h {
+    margin: 0 0 0.6em; font-size: var(--text-lg); line-height: 1.15;
+    font-variation-settings: 'wght' 500; color: var(--color-fg); text-wrap: balance;
+  }
+  .tw-list__body p {
+    margin: 0; max-width: 80ch; font-size: var(--text-md);
+    line-height: var(--leading-body); color: var(--color-fg-lifted);
+  }
+
+  /* ── Design artifacts subsection ───────────────────────────── */
+  .tw-design {
+    margin-top: var(--cs-gap-major);
+    padding-top: var(--cs-pad-major);
+    border-top: 1px solid var(--color-hairline);
+  }
+  .tw-design__kicker { margin-bottom: 0.5rem; }
+  .tw-design__note {
+    margin: 0 0 0; max-width: 80ch; font-size: var(--text-md);
+    line-height: var(--leading-body); color: var(--color-fg-lifted);
+  }
+
+  /* ── Stamp book: inset panel (shares the demo-panel standard) ── */
+  .tw-stamps {
+    --stamp-paper: oklch(95% 0.012 95);
+    background: var(--tw-ground);
+    color: var(--tw-ink);
+    margin-top: var(--cs-gap-sub);
+    padding: var(--cs-pad-panel);
+    border-radius: var(--radius-section, 1rem);
+  }
+  .tw-stamps__kicker {
+    margin: 0 0 clamp(1rem, 2.5vw, 1.5rem);
+    font-family: var(--font-body); font-size: var(--text-label);
+    text-transform: uppercase; letter-spacing: var(--tracking-label); font-weight: var(--weight-label);
+    color: color-mix(in oklab, var(--tw-ink) 60%, transparent);
+  }
+  .tw-stamps__h {
+    margin: 0 0 1rem; font-family: var(--font-display);
+    font-size: clamp(1.5rem, 3.5vw, 2.25rem); line-height: 1.1;
+    letter-spacing: -0.03em; font-variation-settings: 'wght' 480; color: var(--tw-ink);
+  }
+  .tw-stamps__lede {
+    margin: 0 0 clamp(2rem, 5vw, 3rem); max-width: 52ch; font-size: var(--text-md);
+    line-height: var(--leading-body); color: color-mix(in oklab, var(--tw-ink) 80%, transparent);
+  }
+
+  /* The 6 stamp cards */
+  .tw-stamps__book {
+    list-style: none; margin: 0; padding: 0;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: clamp(0.75rem, 2vw, 1.25rem);
+    align-items: start;
+  }
+  @media (max-width: 620px) { .tw-stamps__book { grid-template-columns: repeat(2, 1fr); } }
+
+  .tw-stamps__card {
+    display: grid; gap: 0.6rem; align-items: center; justify-items: center;
+    padding: clamp(1rem, 2.5vw, 1.5rem);
+    background: color-mix(in oklab, var(--tw-ink) 6%, var(--tw-ground));
+    border: 1px solid color-mix(in oklab, var(--tw-ink) 18%, transparent);
+    border-radius: 10px;
+    transition: border-color 300ms var(--ease-out-quart);
+  }
+  .tw-stamps__card[data-earned='true'] {
+    border-color: color-mix(in oklab, var(--stamp-ink) 55%, transparent);
+  }
+
+  /* Stamp slot → inked impression. Empty: a dashed slot with a ghosted mark.
+     Collected: a warm-paper medallion with the exhibit pressed in, in its own ink. */
+  .tw-stamps__ring {
+    width: clamp(3.25rem, 7.5vw, 4.75rem); aspect-ratio: 1;
+    border-radius: 50%; border: 2px dashed color-mix(in oklab, var(--tw-ink) 30%, transparent);
+    display: grid; place-items: center; background: transparent;
+    transition: background 350ms var(--ease-out-quart), border-color 350ms var(--ease-out-quart);
+    will-change: transform;
+  }
+  .tw-stamps__card[data-earned='true'] .tw-stamps__ring {
+    border-color: transparent;
+    background: var(--stamp-paper);
+    transform: rotate(var(--stamp-rot, -7deg));
+  }
+  .tw-stamps__card:nth-child(even) .tw-stamps__ring { --stamp-rot: 6deg; }
+
+  .tw-stamps__glyph {
+    width: 86%; height: 86%; overflow: visible;
+    color: color-mix(in oklab, var(--tw-ink) 32%, transparent);
+    transition: color 350ms var(--ease-out-quart);
+  }
+  .tw-stamps__card[data-earned='true'] .tw-stamps__glyph { color: var(--stamp-ink); }
+
+  /* Frame, dots and arced wordmark: the stamp's border furniture, hidden until earned */
+  .tw-stamps__frame { fill: none; stroke: currentColor; stroke-width: 2.4; }
+  .tw-stamps__frame--inner { stroke-width: 1; }
+  .tw-stamps__dot { fill: currentColor; }
+  .tw-stamps__arc {
+    fill: currentColor; font-family: var(--font-body); font-size: 8px;
+    font-weight: 500; letter-spacing: 0.04em; text-anchor: middle;
+  }
+  .tw-stamps__frame, .tw-stamps__dot, .tw-stamps__arc {
+    opacity: 0; transition: opacity 300ms var(--ease-out-quart);
+  }
+  .tw-stamps__card[data-earned='true'] :is(.tw-stamps__frame, .tw-stamps__dot, .tw-stamps__arc) { opacity: 1; }
+
+  /* The exhibit mark itself: line-art and solid fills, always visible (ghosted, then inked) */
+  .tw-stamps__mark { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  .tw-stamps__fill { fill: currentColor; stroke: none; }
+
+  .tw-stamps__name {
+    margin: 0; font-size: var(--text-sm); line-height: 1.2; text-align: center;
+    font-variation-settings: 'wght' 500;
+    color: color-mix(in oklab, var(--tw-ink) 85%, transparent);
+  }
+
+  .tw-stamps__status {
+    margin-top: 0.4rem;
+    font-family: var(--font-body); font-size: var(--text-label);
+    text-transform: uppercase; letter-spacing: var(--tracking-label);
+    color: var(--accent-strong);
+  }
+
+  .tw-stamps__btn {
+    margin-top: 0.4rem;
+    min-height: 44px; padding: 0.55em 1.1em;
+    font-family: var(--font-body); font-size: var(--text-sm); font-weight: 600;
+    color: var(--tw-ink);
+    background: color-mix(in oklab, var(--tw-ink) 10%, transparent);
+    border: 1px solid color-mix(in oklab, var(--tw-ink) 28%, transparent);
+    border-radius: var(--radius-pill, 99px); cursor: pointer;
+    transition: background 200ms, opacity 300ms, transform 280ms var(--ease-out-expo);
+  }
+  .tw-stamps__btn:hover { background: color-mix(in oklab, var(--tw-ink) 18%, transparent); }
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .tw-stamps__btn:not([disabled]):hover { transform: translateY(-2px); }
+    .tw-stamps__btn:not([disabled]):active { transform: translateY(0); transition-duration: 90ms; }
+  }
+  .tw-stamps__btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .tw-stamps__btn[disabled] { opacity: 0; transform: scale(0.85); pointer-events: none; }
+
+  /* Completion banner — the payoff, hidden until all four are earned */
+  .tw-stamps__complete {
+    margin: var(--cs-gap-stack) 0 0; max-width: 46ch;
+    opacity: 0; transform: translateY(0.6rem);
+    transition: opacity 600ms var(--ease-out-quart), transform 600ms var(--ease-out-quart);
+    pointer-events: none;
+  }
+  .tw-stamps__complete[data-visible='true'] {
+    opacity: 1; transform: none; pointer-events: auto;
+  }
+
+  /* Four dots in the real zone inks, echoing the four stamps just collected */
+  .tw-stamps__seal {
+    display: flex; gap: 0.4rem; margin-bottom: 0.85rem;
+  }
+  .tw-stamps__seal i {
+    width: 0.6rem; height: 0.6rem; border-radius: 50%;
+    background: var(--d);
+    box-shadow: 0 0 0 1.5px color-mix(in oklab, var(--tw-ink) 22%, transparent);
+    transform: scale(0);
+    transition: transform 420ms var(--ease-out-expo);
+  }
+  .tw-stamps__complete[data-visible='true'] .tw-stamps__seal i { transform: scale(1); }
+  .tw-stamps__seal i:nth-child(1) { transition-delay: 120ms; }
+  .tw-stamps__seal i:nth-child(2) { transition-delay: 200ms; }
+  .tw-stamps__seal i:nth-child(3) { transition-delay: 280ms; }
+  .tw-stamps__seal i:nth-child(4) { transition-delay: 360ms; }
+
+  .tw-stamps__complete-h {
+    margin: 0; font-family: var(--font-display);
+    font-size: clamp(1.5rem, 3.5vw, 2.25rem); line-height: 1.1;
+    letter-spacing: -0.03em; font-variation-settings: 'wght' 520;
+    color: var(--tw-ink);
+  }
+  .tw-stamps__complete-sub {
+    margin: 0.4rem 0 0; max-width: 38ch;
+    font-size: var(--text-md); line-height: var(--leading-body);
+    color: color-mix(in oklab, var(--tw-ink) 82%, transparent);
+  }
+
+  .tw-stamps__foot {
+    margin: var(--cs-gap-tight) 0 0; max-width: 56ch; font-size: var(--text-sm);
+    line-height: var(--leading-body); color: color-mix(in oklab, var(--tw-ink) 60%, transparent);
+  }
+
+  /* ── Interactive-demo affordance chip ───────────────────────── */
+  .tw-try {
+    display: inline-flex; align-items: center; gap: 0.55em;
+    margin: 0 0 1rem; padding: 0.42em 0.9em 0.42em 0.72em;
+    font-family: var(--font-body); font-size: var(--text-xs);
+    text-transform: uppercase; letter-spacing: 0.12em; font-weight: 500;
+    color: var(--accent-ink); background: color-mix(in oklab, var(--accent-ink) 16%, transparent);
+    border-radius: var(--radius-pill, 99px);
+  }
+  .tw-try::before { content: ''; width: 0.5em; height: 0.5em; border-radius: 50%; background: var(--accent-ink); }
+  @media (prefers-reduced-motion: no-preference) {
+    .tw-try::before { animation: tw-try-pulse 2.4s var(--ease-out-quart) infinite; }
+  }
+  @keyframes tw-try-pulse { 0%, 100% { opacity: 0.4; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1); } }
+
+  /* ── Problem: three-pillar bridge ───────────────────────────── */
+
+  /* ── Single framed figure ───────────────────────────────────── */
+  .tw-figure { margin: 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--color-hairline); background: var(--color-bg-sunken); }
+  .tw-figure img { width: 100%; height: auto; display: block; }
+  .tw-figure__cap { margin: 0; padding: 0.75rem 1rem; font-family: var(--font-body); font-size: var(--text-xs); letter-spacing: 0.04em; color: var(--color-muted); border-top: 1px solid var(--color-hairline); line-height: 1.4; }
+
+  /* ── Testing: findings list ─────────────────────────────────── */
+  .tw-findings { list-style: none; margin: var(--cs-gap-stack) 0 0; padding: 0; }
+  .tw-findings__item { display: grid; grid-template-columns: clamp(3.5rem, 9vw, 5rem) 1fr; gap: clamp(1rem, 3vw, 2rem); align-items: baseline; border-top: 1px solid var(--color-hairline); padding: clamp(1rem, 2.5vw, 1.4rem) 0; }
+  .tw-findings__item:first-child { border-top: 0; padding-top: 0; }
+  .tw-findings__item:last-child { padding-bottom: 0; }
+  .tw-findings__mark { font-family: var(--font-body); font-size: var(--text-label); text-transform: uppercase; letter-spacing: var(--tracking-label); font-weight: 600; }
+  .tw-findings__item[data-good='true'] .tw-findings__mark { color: var(--accent-strong); }
+  .tw-findings__item[data-good='false'] .tw-findings__mark { color: var(--color-muted); }
+  .tw-findings__text { margin: 0; max-width: 80ch; font-size: var(--text-md); line-height: var(--leading-body); color: var(--color-fg-lifted); }
+  @media (max-width: 560px) { .tw-findings__item { grid-template-columns: 1fr; gap: 0.35rem; } }
+
+  /* ── Accessibility: built-in feature grid ───────────────────── */
+  .tw-feature-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(1.25rem, 3vw, 2rem); margin-top: var(--cs-gap-block); }
+  @media (max-width: 720px) { .tw-feature-grid { grid-template-columns: 1fr; } }
+  .tw-feature { display: grid; gap: 0.4rem; align-content: start; padding-top: var(--cs-pad-item); border-top: 2px solid var(--accent); }
+  .tw-feature__h { margin: 0; font-size: var(--text-md); font-variation-settings: 'wght' 560; color: var(--color-fg); }
+  .tw-feature__p { margin: 0; font-size: var(--text-sm); line-height: var(--leading-body); color: var(--color-fg-lifted); }
+
+  /* ── Shared magenta demo panel (amenu / scan) ──────────────── */
+  .tw-amenu, .tw-scan {
+    margin-top: var(--cs-gap-sub); padding: var(--cs-pad-panel);
+    background: var(--tw-ground); color: var(--tw-ink); border-radius: var(--radius-section, 1rem);
+  }
+  .tw-wayfind__kicker, .tw-amenu__kicker, .tw-scan__kicker {
+    margin: 0 0 0.75rem; font-family: var(--font-body); font-size: var(--text-label);
+    text-transform: uppercase; letter-spacing: var(--tracking-label); font-weight: var(--weight-label);
+    color: color-mix(in oklab, var(--tw-ink) 62%, transparent);
+  }
+  .tw-wayfind__h, .tw-amenu__h, .tw-scan__h {
+    margin: 0 0 0.6rem; font-family: var(--font-display); font-size: clamp(1.5rem, 3.5vw, 2.25rem);
+    line-height: 1.05; letter-spacing: -0.02em; font-variation-settings: 'wght' 500; color: var(--tw-ink);
+  }
+  .tw-wayfind__lede, .tw-amenu__lede {
+    margin: 0 0 clamp(1.5rem, 3.5vw, 2rem); max-width: 54ch; font-size: var(--text-md);
+    line-height: var(--leading-body); color: color-mix(in oklab, var(--tw-ink) 84%, transparent);
+  }
+
+  /* AR wayfinding: an inset isometric "welcome board" echoing the real TWOSE
+     WELCOME! map. Sits in the reading column on the same magenta plate as the
+     other interactive demos (amenu / scan); the plan keeps its wide landscape
+     aspect inside the panel, with the legend key as the right-hand column. */
+  .tw-board {
+    margin-top: var(--cs-gap-sub);
+    /* Break the reading gutter to meet the column edges (the sanctioned breakout,
+       see global .cs-opener) so the plan reads as a mounted exhibit board. */
+    margin-inline: calc(var(--gutter) * -1);
+    padding: clamp(1.5rem, 4vw, 2.75rem);
+    background: var(--tw-ground); color: var(--tw-ink); border-radius: var(--radius-section, 1rem);
+  }
+
+  /* The plan owns the whole board width, seated in a recessed stage: a darker tone
+     of the same magenta plate, a hairline frame, and a soft top-down floor light.
+     Depth comes from theme contrast, not a container shadow (Flat-By-Default). */
+  .tw-wayfind__stage {
+    margin-top: clamp(1.25rem, 3vw, 1.85rem);
+    padding: clamp(1rem, 3vw, 2.25rem);
+    background:
+      radial-gradient(135% 100% at 50% 6%, color-mix(in oklab, var(--tw-ink) 9%, transparent), transparent 58%),
+      color-mix(in oklab, black 24%, var(--tw-ground));
+    border: 1px solid color-mix(in oklab, var(--tw-ink) 14%, transparent);
+    border-radius: var(--radius-section, 1rem);
+  }
+  /* Board sign strip: sells the "welcome board" metaphor and gives the stage a
+     header edge. Decorative; the plan SVG carries its own aria-label. */
+  .tw-stage__head {
+    display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
+    gap: 0.3rem 1rem; margin-bottom: clamp(0.75rem, 2vw, 1.15rem);
+    padding-bottom: clamp(0.55rem, 1.5vw, 0.85rem);
+    border-bottom: 1px solid color-mix(in oklab, var(--tw-ink) 13%, transparent);
+  }
+  .tw-stage__sign {
+    font-family: var(--font-body); font-size: var(--text-xs); text-transform: uppercase;
+    letter-spacing: 0.14em; font-weight: 600; color: color-mix(in oklab, var(--tw-ink) 80%, transparent);
+  }
+  .tw-stage__sub {
+    font-family: var(--font-body); font-size: var(--text-xs); letter-spacing: 0.05em;
+    color: color-mix(in oklab, var(--tw-ink) 52%, transparent);
+  }
+  .tw-plan-wrap { min-width: 0; }
+  /* aspect-ratio is set inline from the computed viewBox so the plan keeps its
+     landscape proportion; capped and centred so it stays generous without
+     stretching to a thin ribbon on very wide screens. */
+  .tw-plan { width: 100%; max-width: clamp(40rem, 90vw, 62rem); height: auto; margin-inline: auto; display: block; overflow: visible; }
+
+  /* Ground: faint iso grid only (buildings float on the plate with shadows). */
+  .tw-plan__grid line { stroke: color-mix(in oklab, var(--tw-ink) 9%, transparent); stroke-width: 0.6; }
+  .tw-shadow { fill: color-mix(in oklab, black 30%, var(--tw-ground)); opacity: 0.5; }
+  .tw-plan__bridge { fill: color-mix(in oklab, var(--tw-ink) 22%, var(--tw-ground)); stroke: color-mix(in oklab, var(--tw-ink) 36%, transparent); stroke-width: 1; stroke-linejoin: round; }
+  .tw-plan__entrance polygon { fill: color-mix(in oklab, var(--tw-ink) 15%, transparent); stroke: color-mix(in oklab, var(--tw-ink) 30%, transparent); stroke-width: 1; stroke-linejoin: round; }
+
+  /* Extruded gallery zones. --z is the zone's signature tint, carried strongly on
+     the walls so each mass is identifiable at rest; the roof stays light (like the
+     real board) and tints + lifts when the zone is selected. */
+  .tw-zone { transition: transform 340ms var(--ease-out-quart); }
+  .tw-zone[data-on='true'] { transform: translateY(-2.5px); }
+  .tw-zone__roof { fill: color-mix(in oklab, var(--z) 26%, oklch(94% 0.012 90)); stroke: color-mix(in oklab, var(--z) 74%, black); stroke-width: 0.85; stroke-linejoin: round; transition: fill 340ms var(--ease-out-quart); }
+  .tw-zone__wall { stroke: color-mix(in oklab, var(--z) 64%, black); stroke-width: 0.65; stroke-linejoin: round; }
+  .tw-zone__wall--r { fill: color-mix(in oklab, var(--z) 80%, oklch(26% 0.04 320)); }
+  .tw-zone__wall--f { fill: color-mix(in oklab, var(--z) 60%, oklch(17% 0.04 320)); }
+  .tw-zone[data-on='true'] .tw-zone__roof { fill: color-mix(in oklab, var(--z) 66%, white); }
+
+  /* Number / marker disc on each roof, keyed to the legend marker. Lifts with its
+     building when selected (the disc is a separate top layer so the route never
+     clips its circle). */
+  .tw-disc { transition: transform 340ms var(--ease-out-quart); }
+  .tw-disc[data-on='true'] { transform: translateY(-2.5px); }
+  .tw-disc__bg { fill: var(--z); stroke: color-mix(in oklab, var(--z) 45%, black); stroke-width: 1; transition: stroke 280ms var(--ease-out-quart), stroke-width 280ms var(--ease-out-quart); }
+  .tw-disc[data-on='true'] .tw-disc__bg { stroke: var(--tw-ink); stroke-width: 1.25; }
+  .tw-disc__mark { fill: oklch(98% 0.005 90); font-family: var(--font-body); font-size: 8.5px; font-weight: 700; }
+  .tw-disc__star { fill: oklch(98% 0.005 90); stroke: oklch(98% 0.005 90); stroke-width: 0.4; stroke-linejoin: round; }
+
+  /* Zeidler Dome (Space Gallery, upstairs) */
+  .tw-dome__wall { fill: color-mix(in oklab, var(--z) 62%, oklch(20% 0.04 320)); stroke: color-mix(in oklab, var(--z) 64%, black); stroke-width: 0.65; stroke-linejoin: round; }
+  .tw-dome__top { fill: color-mix(in oklab, var(--z) 30%, oklch(94% 0.012 90)); stroke: color-mix(in oklab, var(--z) 74%, black); stroke-width: 0.85; transition: fill 340ms var(--ease-out-quart); }
+  .tw-zone--dome[data-on='true'] .tw-dome__top { fill: color-mix(in oklab, var(--z) 66%, white); }
+
+  /* Route + arrival pins */
+  .tw-plan__route { fill: none; stroke: var(--tw-ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 0; filter: drop-shadow(0 1px 1.5px color-mix(in oklab, black 45%, transparent)); }
+  /* Only the active destination shows a pin (the building numbers already mark
+     every gallery), so the one visible pin always sits at the end of the route. */
+  .tw-pin { opacity: 0; transition: opacity 280ms var(--ease-out-quart); }
+  .tw-pin[data-on='true'] { opacity: 1; }
+  .tw-pin__dot { fill: var(--tw-ground); stroke: var(--tw-ink); stroke-width: 1.5; }
+  .tw-pin__arrow { fill: none; stroke: var(--tw-ink); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* Labels last, with a plate-matched halo (paint-order stroke) sized to stay
+     legible wherever a name crosses a roof edge, a tint seam, or the route line. */
+  .tw-plan__label { fill: var(--tw-ink); font-family: var(--font-body); font-size: 9px; font-weight: 600; letter-spacing: 0.01em; paint-order: stroke; stroke: color-mix(in oklab, var(--tw-ground) 72%, black); stroke-width: 1.5px; stroke-linejoin: round; stroke-linecap: round; }
+  .tw-plan__context { fill: color-mix(in oklab, var(--tw-ink) 62%, transparent); font-family: var(--font-body); font-size: 6.5px; letter-spacing: 0.03em; paint-order: stroke; stroke: color-mix(in oklab, var(--tw-ground) 72%, black); stroke-width: 1.2px; stroke-linejoin: round; }
+  .tw-plan__here circle { fill: var(--tw-ink); stroke: color-mix(in oklab, var(--tw-ground) 60%, black); stroke-width: 2; }
+  .tw-plan__here-label { fill: color-mix(in oklab, var(--tw-ink) 82%, transparent); font-family: var(--font-body); font-size: 7.5px; text-transform: uppercase; letter-spacing: 0.06em; paint-order: stroke; stroke: color-mix(in oklab, var(--tw-ground) 72%, black); stroke-width: 1.2px; stroke-linejoin: round; }
+  .tw-wayfind__status { margin: 0; font-family: var(--font-body); font-size: var(--text-label); text-transform: uppercase; letter-spacing: var(--tracking-label); color: color-mix(in oklab, var(--tw-ink) 70%, transparent); }
+
+  /* Legend key, doubling as the destination picker (the real board's right-hand
+     key). Grouped Upstairs / This floor, each row a real button. */
+  .tw-wayfind__key {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: clamp(0.85rem, 2.5vw, 1.5rem); margin-top: clamp(1.1rem, 2.5vw, 1.6rem);
+  }
+  .tw-legend { display: flex; flex-wrap: wrap; align-items: center; gap: clamp(0.8rem, 2vw, 1.4rem); }
+  .tw-legend__group { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+  .tw-legend__heading { margin: 0 0.15rem 0 0; align-self: center; font-family: var(--font-body); font-size: var(--text-label); text-transform: uppercase; letter-spacing: var(--tracking-label); font-weight: var(--weight-label); color: color-mix(in oklab, var(--tw-ink) 55%, transparent); }
+  .tw-legend__row {
+    display: inline-grid; grid-template-columns: auto auto auto; align-items: center; gap: 0.55rem;
+    min-height: 44px; padding: 0.45rem 0.95rem 0.45rem 0.55rem; text-align: left;
+    font-family: var(--font-body); color: var(--tw-ink);
+    background: color-mix(in oklab, var(--tw-ink) 7%, transparent);
+    border: 1px solid color-mix(in oklab, var(--tw-ink) 18%, transparent);
+    border-radius: var(--radius-pill, 99px); cursor: pointer;
+    transition: background 200ms var(--ease-out-quart), border-color 200ms var(--ease-out-quart), transform 280ms var(--ease-out-expo);
+  }
+  .tw-legend__marker {
+    display: grid; place-items: center; width: 1.65rem; height: 1.65rem; flex: none;
+    font-family: var(--font-body); font-size: 0.8rem; font-weight: 700; line-height: 1;
+    color: oklch(98% 0.005 90); background: var(--z);
+    border: 1px solid color-mix(in oklab, var(--z) 45%, black); border-radius: 50%;
+  }
+  .tw-legend__name { font-size: var(--text-sm); font-weight: 600; white-space: nowrap; }
+  .tw-legend__go { font-size: 1.1em; color: color-mix(in oklab, var(--tw-ink) 50%, transparent); transition: transform 200ms var(--ease-out-quart); }
+  .tw-legend__row:hover { background: color-mix(in oklab, var(--tw-ink) 13%, transparent); }
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .tw-legend__row:hover { transform: translateY(-2px); }
+    .tw-legend__row:active { transform: translateY(0); transition-duration: 90ms; }
+  }
+  .tw-legend__row[aria-pressed='true'] { color: var(--tw-ground); background: var(--tw-ink); border-color: var(--tw-ink); }
+  .tw-legend__row[aria-pressed='true'] .tw-legend__go { color: var(--tw-ground); transform: translateX(2px); }
+  .tw-legend__row:focus-visible { outline: 2px solid var(--tw-ink); outline-offset: 3px; }
+  .tw-wayfind__status { flex: none; }
+
+  @media (max-width: 760px) {
+    .tw-wayfind__key { flex-direction: column; align-items: stretch; }
+    .tw-legend { width: 100%; }
+    .tw-legend__group { flex: 1 1 auto; }
+  }
+  @media (max-width: 540px) {
+    .tw-legend, .tw-legend__group { flex-direction: column; align-items: stretch; gap: 0.5rem; }
+    .tw-legend__heading { margin: 0 0 0.1rem; }
+    .tw-legend__row { width: 100%; grid-template-columns: auto 1fr auto; }
+  }
+
+  /* ── Testing: before/after comparison ───────────────────────── */
+  .tw-comparison {
+    margin-top: var(--cs-gap-sub);
+    padding: clamp(1.5rem, 3.5vw, 2.5rem);
+    background: color-mix(in oklab, var(--accent) 4%, var(--color-bg));
+    border: 1px solid var(--color-hairline);
+    border-radius: 12px;
+  }
+  .tw-comparison__label {
+    margin: 0 0 0.5em; font-family: var(--font-body); font-size: var(--text-label);
+    text-transform: uppercase; letter-spacing: var(--tracking-label); color: var(--accent-strong);
+  }
+  .tw-comparison__note {
+    margin: 0 0 clamp(1.5rem, 4vw, 2.5rem); max-width: 80ch; font-size: var(--text-md);
+    line-height: var(--leading-body); color: var(--color-fg-lifted);
+  }
+  .tw-comparison__pair {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: clamp(1rem, 3vw, 2rem);
+  }
+  .tw-comparison__side { display: grid; gap: 0.65rem; align-content: start; }
+  .tw-comparison__tag {
+    margin: 0; font-family: var(--font-body); font-size: var(--text-label);
+    text-transform: uppercase; letter-spacing: var(--tracking-label); font-weight: 600;
+  }
+  .tw-comparison__tag--before { color: var(--color-muted); }
+  .tw-comparison__tag--after  { color: var(--accent-strong); }
+  .tw-comparison__phone {
+    border: 1px solid var(--color-hairline);
+    border-radius: 10px; overflow: hidden;
+    aspect-ratio: 9 / 19;
+    background: var(--color-bg-sunken);
+  }
+  .tw-comparison__img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .tw-comparison__caption {
+    margin: 0; font-size: var(--text-sm); line-height: var(--leading-body); color: var(--color-fg-lifted);
+  }
+  /* Show app screenshots in full, no crop. */
+  .tw-comparison__phone { aspect-ratio: auto; }
+  .tw-comparison__img { height: auto; }
+
+  /* ── Accessibility menu ─────────────────────────────────────── */
+  .tw-amenu__grid { display: grid; gap: clamp(1.5rem, 4vw, 2.5rem); align-items: center; }
+  @media (min-width: 760px) { .tw-amenu__grid { grid-template-columns: minmax(0, 1fr) minmax(11rem, 0.66fr); align-items: center; } }
+  .tw-amenu__controls { display: grid; gap: 0.6rem; }
+  .tw-amenu__opt { position: relative; display: grid; grid-template-columns: auto 1fr; gap: 0.85rem; align-items: start; padding: clamp(0.85rem, 2vw, 1.1rem); border: 1px solid color-mix(in oklab, var(--tw-ink) 20%, transparent); border-radius: 10px; cursor: pointer; transition: border-color 200ms var(--ease-out-quart), background 200ms var(--ease-out-quart); }
+  .tw-amenu__opt:hover { background: color-mix(in oklab, var(--tw-ink) 6%, transparent); }
+  .tw-amenu__check { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .tw-amenu__box { width: 1.4rem; height: 1.4rem; margin-top: 0.1rem; border-radius: 6px; border: 1.5px solid color-mix(in oklab, var(--tw-ink) 40%, transparent); position: relative; flex: none; transition: background 180ms var(--ease-out-quart), border-color 180ms var(--ease-out-quart); }
+  .tw-amenu__box::after { content: ''; position: absolute; left: 0.42rem; top: 0.18rem; width: 0.32rem; height: 0.6rem; border: solid var(--tw-ground); border-width: 0 2px 2px 0; transform: rotate(45deg) scale(0); transform-origin: center; transition: transform 180ms var(--ease-out-quart); }
+  .tw-amenu__check:checked ~ .tw-amenu__box { background: var(--tw-ink); border-color: var(--tw-ink); }
+  .tw-amenu__check:checked ~ .tw-amenu__box::after { transform: rotate(45deg) scale(1); }
+  .tw-amenu__check:focus-visible ~ .tw-amenu__box { outline: 2px solid var(--tw-ink); outline-offset: 3px; }
+  .tw-amenu__optbody { display: grid; gap: 0.15rem; }
+  .tw-amenu__optlabel { font-size: var(--text-md); font-weight: 600; color: var(--tw-ink); }
+  .tw-amenu__optnote { font-size: var(--text-sm); color: color-mix(in oklab, var(--tw-ink) 66%, transparent); }
+  /* ── Accessibility preview: a landscape isometric stage (no phone chrome).
+     A wide warm-light "daylight" plate the toggles repaint, set against the
+     section's dark magenta so it reads as the demo's payoff. The map surface
+     is a local light theme: ground is the lavender plate, ink is near-black,
+     so it inverts the page deliberately like a map app screen would. ───────── */
+  .tw-apreview {
+    /* A light "map screen" theme, set against the section's dark magenta. */
+    --ap-floor: oklch(95% 0.012 320);
+    --ap-up: oklch(90% 0.035 320);
+    --ap-up-hatch: oklch(84% 0.05 320);
+    --ap-frame: oklch(48% 0.07 320);
+    --ap-grid: oklch(89% 0.025 320);
+    --ap-zone: oklch(91% 0.025 320);
+    --ap-zone-stroke: oklch(72% 0.05 320);
+    --ap-lbl: oklch(40% 0.09 320);
+    --ap-ink: oklch(33% 0.10 320);
+    --ap-route: var(--accent);
+    --ap-casing: oklch(97% 0.008 320);
+    --ap-core: oklch(93% 0.02 320);
+    --ap-glyph: oklch(40% 0.09 320);
+    --ap-star: var(--accent);
+    --ap-title: oklch(50% 0.07 320);
+    --ap-grad-a: oklch(48% 0.14 320);
+    --ap-grad-b: oklch(39% 0.13 320);
+    margin: 0; display: grid; gap: 0;
+    border: 1px solid color-mix(in oklab, var(--tw-ink) 22%, transparent);
+    border-radius: var(--radius-section, 1rem); overflow: clip;
+    background: color-mix(in oklab, var(--tw-ink) 7%, transparent);
+  }
+  .tw-apreview__head {
+    display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+    padding: 0.7rem 0.95rem;
+    border-bottom: 1px solid color-mix(in oklab, var(--tw-ink) 16%, transparent);
+  }
+  .tw-apreview__title { font-family: var(--font-body); font-size: var(--text-sm); font-weight: 600; letter-spacing: 0.01em; color: var(--tw-ink); }
+  .tw-apreview__live {
+    display: inline-flex; align-items: center; gap: 0.45em; flex: none;
+    font-family: var(--font-body); font-size: var(--text-xs); text-transform: uppercase;
+    letter-spacing: 0.1em; color: color-mix(in oklab, var(--tw-ink) 60%, transparent);
+  }
+  .tw-apreview__live i { width: 0.5em; height: 0.5em; border-radius: 50%; background: var(--accent-ink); box-shadow: 0 0 0 0 color-mix(in oklab, var(--accent-ink) 70%, transparent); }
+  .tw-apreview__stage {
+    position: relative; padding: clamp(0.6rem, 2.2vw, 1.15rem);
+    background:
+      radial-gradient(120% 130% at 78% 8%, var(--ap-grad-a) 0%, var(--ap-grad-b) 70%);
+    transition: background 260ms var(--ease-out-quart);
+  }
+  .tw-apmap { width: 100%; height: auto; display: block; overflow: visible; }
+
+  /* Stacked-floor plan: a hatched upstairs band over the gridded main floor. */
+  .tw-apmap__up { fill: var(--ap-up); stroke: var(--ap-frame); stroke-width: 1.4; }
+  .tw-apmap__floor { fill: var(--ap-floor); stroke: var(--ap-frame); stroke-width: 1.4; }
+  .tw-apmap__grid line { stroke: var(--ap-grid); stroke-width: 0.5; }
+  .tw-apmap__zone rect { fill: var(--ap-zone); stroke: var(--ap-zone-stroke); stroke-width: 1; }
+  .tw-apmap__zlbl { fill: var(--ap-lbl); font-family: var(--font-body); font-size: 5.4px; font-weight: 600; letter-spacing: 0.4px; text-anchor: middle; }
+
+  /* Vertical-circulation cores; the active one (per Step-free) is accented. */
+  .tw-apmap__core rect { fill: var(--ap-core); stroke: var(--ap-ink); stroke-width: 1.1; transition: fill 220ms var(--ease-out-quart), stroke 220ms var(--ease-out-quart); }
+  .tw-apmap__glyph { fill: none; stroke: var(--ap-glyph); stroke-width: 1.1; stroke-linejoin: round; stroke-linecap: round; }
+  .tw-apmap__corelbl { fill: var(--ap-ink); font-family: var(--font-body); font-size: 5.4px; font-weight: 700; letter-spacing: 0.5px; paint-order: stroke; stroke: var(--ap-up); stroke-width: 1.8px; stroke-linejoin: round; }
+  .tw-apreview:not([data-stepfree='true']) .tw-apmap__core--stairs rect,
+  .tw-apreview[data-stepfree='true'] .tw-apmap__core--lift rect { fill: color-mix(in oklab, var(--ap-route) 16%, var(--ap-core)); stroke: var(--ap-route); }
+
+  /* Route: an accent line over a wider casing, metro-style. */
+  .tw-apmap__casing { fill: none; stroke: var(--ap-casing); stroke-width: 7.5; stroke-linecap: round; stroke-linejoin: round; }
+  .tw-apmap__route { fill: none; stroke: var(--ap-route); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+  .tw-apmap__route--lift, .tw-apmap__casing.tw-apmap__route--lift { display: none; }
+  .tw-apreview[data-stepfree='true'] .tw-apmap__route--stairs { display: none; }
+  .tw-apreview[data-stepfree='true'] .tw-apmap__route--lift { display: block; }
+
+  /* Markers + signage type. */
+  .tw-apmap__dest-star { fill: var(--ap-star); }
+  .tw-apmap__you-ring { fill: none; stroke: var(--ap-ink); stroke-width: 1.8; }
+  .tw-apmap__you-dot { fill: var(--ap-ink); }
+  .tw-apmap__youlbl { fill: var(--ap-ink); font-family: var(--font-body); font-size: 5px; font-weight: 700; letter-spacing: 0.5px; }
+  .tw-apmap__sg { fill: var(--ap-ink); font-family: var(--font-body); font-size: 8.5px; font-weight: 700; letter-spacing: 0.2px; }
+  .tw-apmap__tag { fill: var(--ap-title); font-family: var(--font-body); font-size: 5px; font-weight: 600; letter-spacing: 1px; }
+  /* Title + north sit outside the floor, on the section's dark magenta, so they
+     take the page's on-dark ink (near-white), not the on-light label colour. */
+  .tw-apmap__title { fill: color-mix(in oklab, var(--tw-ink) 84%, transparent); font-family: var(--font-body); font-size: 5.4px; font-weight: 600; letter-spacing: 1.2px; }
+  .tw-apmap__north path { fill: none; stroke: color-mix(in oklab, var(--tw-ink) 84%, transparent); stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
+  .tw-apmap__north text { fill: color-mix(in oklab, var(--tw-ink) 84%, transparent); font-family: var(--font-body); font-size: 5.4px; font-weight: 700; dominant-baseline: alphabetic; }
+
+  /* Audio narration chip (shown when Audio is on). */
+  .tw-apreview__audio {
+    display: none; position: absolute; left: clamp(0.8rem, 2.5vw, 1.4rem); bottom: clamp(0.8rem, 2.5vw, 1.4rem);
+    align-items: center; gap: 0.5em; padding: 0.4em 0.8em;
+    font-family: var(--font-body); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.07em;
+    color: var(--accent-ink); background: oklch(30% 0.11 320 / 0.92); border-radius: var(--radius-pill, 99px);
+  }
+  .tw-apreview[data-audio='true'] .tw-apreview__audio { display: inline-flex; }
+  .tw-apreview__wave { display: inline-flex; align-items: center; gap: 2px; height: 0.9em; }
+  .tw-apreview__wave i { width: 2px; height: 35%; border-radius: 1px; background: var(--accent-ink); }
+
+  /* Status line under the stage. */
+  .tw-apreview__status {
+    margin: 0; padding: 0.7rem 0.95rem;
+    font-family: var(--font-body); font-size: var(--text-xs); line-height: 1.4;
+    color: color-mix(in oklab, var(--tw-ink) 72%, transparent);
+    border-top: 1px solid color-mix(in oklab, var(--tw-ink) 16%, transparent);
+  }
+
+  /* Simplify: drop the context room names and the level tags, plainer board. */
+  .tw-apreview[data-simple='true'] .tw-apmap__zone .tw-apmap__zlbl,
+  .tw-apreview[data-simple='true'] .tw-apmap__tag { opacity: 0; }
+
+  /* High contrast: repaint to a dark board with a bright route, the strongest
+     luminance separation, an obvious accessibility shift. Driven through the
+     theme variables so every surface follows in one place. */
+  .tw-apreview[data-contrast='true'] {
+    --ap-floor: oklch(22% 0.045 320);
+    --ap-up: oklch(31% 0.06 320);
+    --ap-up-hatch: oklch(39% 0.06 320);
+    --ap-frame: oklch(56% 0.06 320);
+    --ap-grid: oklch(29% 0.04 320);
+    --ap-zone: oklch(27% 0.05 320);
+    --ap-zone-stroke: oklch(43% 0.06 320);
+    --ap-lbl: oklch(82% 0.03 320);
+    --ap-ink: oklch(95% 0.02 320);
+    --ap-route: oklch(88% 0.16 95);
+    --ap-casing: oklch(16% 0.03 320);
+    --ap-core: oklch(30% 0.05 320);
+    --ap-glyph: oklch(90% 0.025 320);
+    --ap-star: oklch(88% 0.16 95);
+    --ap-title: oklch(68% 0.05 320);
+    --ap-grad-a: oklch(20% 0.03 320);
+    --ap-grad-b: oklch(14% 0.025 320);
+  }
+  .tw-apreview[data-contrast='true'] .tw-apmap__route { stroke-width: 4.6; }
+
+  /* Motion: route draws in, narration pulses. Gated for reduced motion. */
+  @media (prefers-reduced-motion: no-preference) {
+    .tw-apmap__route { stroke-dasharray: 1; stroke-dashoffset: 1; animation: tw-ap-draw 900ms var(--ease-out-quart) 120ms both; }
+    .tw-apreview__live i { animation: tw-ap-pulse 2.4s ease-out infinite; }
+    .tw-apreview[data-audio='true'] .tw-apreview__wave i { animation: tw-ap-eq 900ms ease-in-out infinite; }
+    .tw-apreview__wave i:nth-child(2) { animation-delay: 150ms; }
+    .tw-apreview__wave i:nth-child(3) { animation-delay: 300ms; }
+    .tw-apreview__wave i:nth-child(4) { animation-delay: 450ms; }
+  }
+  @keyframes tw-ap-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  @keyframes tw-ap-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--accent-ink) 70%, transparent); } 70%, 100% { box-shadow: 0 0 0 5px transparent; } }
+  @keyframes tw-ap-eq { 0%, 100% { height: 30%; } 50% { height: 100%; } }
+
+  /* ── Scan vs type ───────────────────────────────────────────── */
+  .tw-scan__grid { display: grid; gap: clamp(1.5rem, 4vw, 2.5rem); align-items: start; }
+  @media (min-width: 760px) { .tw-scan__grid { grid-template-columns: minmax(0, 1fr) minmax(17rem, 0.92fr); } }
+  .tw-scan__copy { align-self: start; }
+  .tw-scan__lede { margin: 0 0 clamp(1.4rem, 3.5vw, 1.85rem); max-width: 80ch; font-size: var(--text-md); line-height: var(--leading-body); color: color-mix(in oklab, var(--tw-ink) 84%, transparent); }
+
+  .tw-scan__tabs { display: flex; gap: 0; border-bottom: 1px solid color-mix(in oklab, var(--tw-ink) 22%, transparent); }
+  .tw-scan__tab { padding: 0.55em 1.05em; font-family: var(--font-body); font-size: var(--text-label); text-transform: uppercase; letter-spacing: var(--tracking-label); font-weight: var(--weight-label); color: color-mix(in oklab, var(--tw-ink) 60%, transparent); background: transparent; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer; transition: color 200ms var(--ease-out-quart), border-color 200ms var(--ease-out-quart); }
+  .tw-scan__tab:hover { color: var(--tw-ink); }
+  .tw-scan__tab[aria-selected='true'] { color: var(--tw-ink); border-bottom-color: var(--tw-ink); }
+  .tw-scan__tab:focus-visible { outline: 2px solid var(--tw-ink); outline-offset: 3px; border-radius: 2px; }
+
+  .tw-scan__method {
+    margin: 1.4rem 0 0; max-width: 80ch;
+    font-size: var(--text-md); line-height: var(--leading-body);
+    font-variation-settings: 'wght' 540;
+    color: var(--accent-ink);
+  }
+  .tw-scan__status {
+    margin: 0.7rem 0 0; max-width: 80ch;
+    font-family: var(--font-body); font-size: var(--text-label);
+    text-transform: uppercase; letter-spacing: var(--tracking-label);
+    font-weight: 500; line-height: 1.5;
+    color: color-mix(in oklab, var(--accent-ink) 58%, transparent);
+  }
+  .tw-scan__nojs { display: none; }
+
+  /* ── Code-drawn AR phone ─────────────────────────────────────── */
+  .tw-scan__device { display: grid; }
+  .tw-phone {
+    width: 100%; max-width: 21.5rem; height: 100%; margin-inline: auto;
+    display: flex; flex-direction: column;
+    background: oklch(23% 0.018 320);
+    border: 1px solid color-mix(in oklab, var(--accent-ink) 16%, transparent);
+    border-radius: 1.6rem; padding: 0.4rem;
+  }
+  .tw-phone__bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+    padding: 0.35rem 0.6rem 0.45rem;
+    font-family: var(--font-body); font-size: var(--text-xs); letter-spacing: 0.03em;
+    color: color-mix(in oklab, var(--accent-ink) 54%, transparent);
+  }
+  .tw-phone__bar-mid { letter-spacing: 0.01em; }
+  .tw-phone__batt { display: inline-flex; width: 1.15rem; height: 0.62rem; padding: 1.5px; border: 1px solid currentColor; border-radius: 2px; }
+  .tw-phone__batt i { flex: 1; border-radius: 1px; background: currentColor; }
+
+  .tw-phone__view {
+    position: relative; overflow: clip;
+    flex: 1 1 auto; min-height: clamp(24rem, 60vw, 32rem);
+    display: grid; place-items: center;
+    border-radius: 1.15rem;
+    background: radial-gradient(125% 115% at 50% 38%, oklch(27% 0.05 320), oklch(14% 0.028 320));
+  }
+  .tw-planet { width: clamp(8.5rem, 28vw, 12rem); aspect-ratio: 1; overflow: visible; filter: drop-shadow(0 0.4rem 1.5rem oklch(68% 0.085 75 / 0.28)); will-change: transform; }
+  .tw-planet__disc { fill: oklch(78% 0.085 80); }
+  .tw-planet__band--hi  { fill: oklch(87% 0.05 88); }
+  .tw-planet__band--mid { fill: oklch(72% 0.10 70); }
+  .tw-planet__band--lo  { fill: oklch(66% 0.105 64); }
+  .tw-planet__band--dk  { fill: oklch(58% 0.11 56); }
+  .tw-planet__spot { fill: oklch(56% 0.135 38); }
+  .tw-planet__s0 { stop-color: oklch(90% 0.05 92); }
+  .tw-planet__s1 { stop-color: oklch(74% 0.10 74); stop-opacity: 0; }
+  .tw-planet__s2 { stop-color: oklch(34% 0.07 52); }
+  .tw-planet__shade { fill: url(#tw-planet-shade); opacity: 0.62; }
+  .tw-planet__rim { fill: none; stroke: oklch(93% 0.03 90); stroke-opacity: 0.22; stroke-width: 1; }
+
+  .tw-phone__bracket { position: absolute; width: 1.35rem; height: 1.35rem; border: 2px solid color-mix(in oklab, var(--accent-ink) 60%, transparent); pointer-events: none; transition: opacity 280ms var(--ease-out-quart); }
+  .tw-phone__bracket--tl { top: 28%; left: 19%; border-right: 0; border-bottom: 0; border-top-left-radius: 4px; }
+  .tw-phone__bracket--tr { top: 28%; right: 19%; border-left: 0; border-bottom: 0; border-top-right-radius: 4px; }
+  .tw-phone__bracket--bl { bottom: 28%; left: 19%; border-right: 0; border-top: 0; border-bottom-left-radius: 4px; }
+  .tw-phone__bracket--br { bottom: 28%; right: 19%; border-left: 0; border-top: 0; border-bottom-right-radius: 4px; }
+  .tw-phone__view[data-scanning='true'] .tw-phone__bracket { border-color: var(--accent-ink); }
+
+  .tw-phone__reticle {
+    position: absolute; left: 8%; right: 8%; top: 0; height: 2px; opacity: 0; pointer-events: none;
+    background: linear-gradient(90deg, transparent, var(--accent-ink), transparent);
+    box-shadow: 0 0 0.9rem color-mix(in oklab, var(--accent-ink) 70%, transparent);
+  }
+
+  .tw-phone__prompt {
+    position: absolute; top: 0.55rem; left: 0.55rem; right: 0.55rem; margin: 0;
+    padding: 0.5rem 0.65rem; border-radius: 0.55rem;
+    background: color-mix(in oklab, oklch(11% 0.02 320) 70%, transparent);
+    border: 1px solid color-mix(in oklab, var(--accent-ink) 13%, transparent);
+    font-size: var(--text-sm); line-height: 1.25; color: var(--accent-ink);
+  }
+  .tw-phone__found {
+    position: absolute; bottom: 0.6rem; left: 50%; transform: translateX(-50%) translateY(0.5rem);
+    display: inline-flex; align-items: center; gap: 0.4em; opacity: 0; pointer-events: none;
+    padding: 0.32em 0.8em; border-radius: var(--radius-pill, 99px);
+    background: var(--accent-ink); color: oklch(28% 0.07 320);
+    font-family: var(--font-body); font-size: var(--text-xs); font-weight: 600;
+    letter-spacing: 0.04em; white-space: nowrap;
+    transition: opacity 260ms var(--ease-out-quart), transform 260ms var(--ease-out-quart);
+  }
+  .tw-phone__found[data-shown='true'] { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .tw-phone__dock { padding: 0.85rem 0.7rem 0.5rem; }
+  .tw-scan__panel[hidden] { display: none; }
+  .tw-scan__panel { display: grid; }
+
+  /* Camera shutter */
+  .tw-shutter { display: grid; justify-items: center; gap: 0.35rem; margin-inline: auto; padding: 0.25rem; background: none; border: 0; cursor: pointer; }
+  .tw-shutter__ring { position: relative; width: 3.05rem; height: 3.05rem; border-radius: 50%; border: 2px solid color-mix(in oklab, var(--accent-ink) 78%, transparent); }
+  .tw-shutter__ring::after { content: ''; position: absolute; inset: 4px; border-radius: 50%; background: var(--accent-ink); transition: transform 130ms var(--ease-out-quart); }
+  @media (prefers-reduced-motion: no-preference) { .tw-shutter:active .tw-shutter__ring::after { transform: scale(0.84); } }
+  .tw-shutter__label { font-family: var(--font-body); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.12em; color: color-mix(in oklab, var(--accent-ink) 68%, transparent); }
+  .tw-shutter:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 4px; border-radius: 50%; }
+  .tw-shutter[disabled] { opacity: 0.4; cursor: default; }
+  .tw-shutter[disabled] .tw-shutter__ring::after { transform: none; }
+
+  /* Type-in answer form */
+  .tw-answer { display: grid; gap: 0.5rem; }
+  .tw-answer__label { font-family: var(--font-body); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.1em; color: color-mix(in oklab, var(--accent-ink) 62%, transparent); }
+  .tw-answer__row { display: flex; gap: 0.5rem; min-width: 0; }
+  .tw-answer__input {
+    flex: 1; min-width: 0; min-height: 44px; padding: 0.5em 0.8em;
+    font-family: var(--font-body); font-size: var(--text-sm); color: var(--accent-ink);
+    background: color-mix(in oklab, oklch(11% 0.02 320) 50%, transparent);
+    border: 1px solid color-mix(in oklab, var(--accent-ink) 26%, transparent);
+    border-radius: 0.6rem;
+  }
+  .tw-answer__input::placeholder { color: color-mix(in oklab, var(--accent-ink) 38%, transparent); }
+  .tw-answer__input:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+  .tw-answer__input[aria-invalid='true'] { border-color: oklch(64% 0.16 28); }
+  .tw-answer__submit {
+    flex: none; min-height: 44px; padding: 0.5em 1em;
+    font-family: var(--font-body); font-size: var(--text-sm); font-weight: 600;
+    color: var(--tw-ground); background: var(--accent-ink);
+    border: 0; border-radius: var(--radius-pill, 99px); cursor: pointer;
+    transition: background 200ms var(--ease-out-quart);
+  }
+  .tw-answer__submit:hover { background: color-mix(in oklab, var(--accent-ink) 86%, var(--tw-ground)); }
+  .tw-answer__submit:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 3px; }
+  .tw-answer__submit[disabled] { opacity: 0.4; cursor: default; }
+  .tw-answer__msg { margin: 0; min-height: 1.25em; font-size: var(--text-xs); line-height: 1.35; color: color-mix(in oklab, var(--accent-ink) 70%, transparent); }
+  .tw-answer__msg[data-state='error'] { color: oklch(74% 0.13 32); }
+  .tw-answer__msg[data-state='ok'] { color: var(--accent-ink); }
+  .tw-answer__input[data-shake='true'] { animation: tw-shake 380ms var(--ease-out-quart); }
+  @keyframes tw-shake { 20%, 80% { transform: translateX(2px); } 30%, 50%, 70% { transform: translateX(-4px); } 40%, 60% { transform: translateX(4px); } }
+
+  /* Reward strip: the Space Gallery stamp, inked on success */
+  .tw-phone__reward { display: flex; align-items: center; padding: 0.55rem 0.75rem 0.7rem; margin-top: 0.25rem; border-top: 1px solid color-mix(in oklab, var(--accent-ink) 13%, transparent); }
+  .tw-scan-stamp { display: flex; align-items: center; gap: 0.7rem; width: 100%; --stamp-paper: oklch(95% 0.012 95); }
+  .tw-scan-stamp__ring {
+    width: 2.7rem; height: 2.7rem; flex: none; border-radius: 50%;
+    border: 2px dashed color-mix(in oklab, var(--accent-ink) 30%, transparent);
+    display: grid; place-items: center; background: transparent;
+    transition: background 350ms var(--ease-out-quart), border-color 350ms var(--ease-out-quart);
+    will-change: transform;
+  }
+  .tw-scan-stamp[data-earned='true'] .tw-scan-stamp__ring { border-color: transparent; background: var(--stamp-paper); transform: rotate(-7deg); }
+  .tw-scan-stamp__glyph { width: 84%; height: 84%; overflow: visible; color: color-mix(in oklab, var(--accent-ink) 34%, transparent); transition: color 350ms var(--ease-out-quart); }
+  .tw-scan-stamp[data-earned='true'] .tw-scan-stamp__glyph { color: var(--stamp-ink); }
+  .tw-scan-stamp__frame { fill: none; stroke: currentColor; stroke-width: 2.4; }
+  .tw-scan-stamp__frame--inner { stroke-width: 1; }
+  .tw-scan-stamp__dot { fill: currentColor; }
+  .tw-scan-stamp__arc { fill: currentColor; font-family: var(--font-body); font-size: 8px; font-weight: 500; letter-spacing: 0.04em; text-anchor: middle; }
+  .tw-scan-stamp__frame, .tw-scan-stamp__dot, .tw-scan-stamp__arc { opacity: 0; transition: opacity 300ms var(--ease-out-quart); }
+  .tw-scan-stamp[data-earned='true'] :is(.tw-scan-stamp__frame, .tw-scan-stamp__dot, .tw-scan-stamp__arc) { opacity: 1; }
+  .tw-scan-stamp__mark { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  .tw-scan-stamp__fill { fill: currentColor; stroke: none; }
+  .tw-scan-stamp__meta { display: grid; gap: 0.1rem; margin-right: auto; }
+  .tw-scan-stamp__name { margin: 0; font-size: var(--text-sm); font-variation-settings: 'wght' 600; color: var(--accent-ink); }
+  .tw-scan-stamp__state { margin: 0; font-family: var(--font-body); font-size: var(--text-xs); letter-spacing: 0.03em; color: color-mix(in oklab, var(--accent-ink) 58%, transparent); }
+  .tw-scan-stamp[data-earned='true'] .tw-scan-stamp__state { color: var(--accent-ink); }
+  .tw-scan__reset {
+    flex: none; min-height: 40px; padding: 0.4em 0.9em;
+    font-family: var(--font-body); font-size: var(--text-xs); font-weight: 600; color: var(--accent-ink);
+    background: transparent; border: 1px solid color-mix(in oklab, var(--accent-ink) 32%, transparent);
+    border-radius: var(--radius-pill, 99px); cursor: pointer;
+    transition: background 200ms var(--ease-out-quart);
+  }
+  .tw-scan__reset[hidden] { display: none; }
+  .tw-scan__reset:hover { background: color-mix(in oklab, var(--accent-ink) 12%, transparent); }
+  .tw-scan__reset:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+
+  /* ── Media: Figma embed ──────────────────────────────────────── */
+  .tw-figma { margin: var(--cs-gap-stack) 0 0; }
+  .tw-figma__frame { position: relative; aspect-ratio: 4 / 3; border: 1px solid var(--color-hairline); border-radius: 10px; overflow: hidden; background: var(--color-bg-sunken); }
+  @media (min-width: 720px) { .tw-figma__frame { aspect-ratio: 16 / 10; } }
+  .tw-figma__embed { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
+  .tw-figma__cap { margin: 0.75rem 0 0; font-family: var(--font-body); font-size: var(--text-xs); letter-spacing: 0.04em; color: var(--color-muted); }
+  .tw-figma__cap a { color: var(--accent-strong); text-underline-offset: 2px; }
+
+  /* ── Reveal pre-states ──────────────────────────────────────── */
+  :global(.tw[data-tw] [data-reveal]) { opacity: 0; transform: translateY(1.5rem); }
+  :global(.tw[data-tw]) .tw-hero__title-inner,
+  :global(.tw[data-tw]) [data-anim='tw-hero'] { opacity: 0; }
+  :global(.tw[data-tw]) .tw-iso__floor { opacity: 0; }
+  :global(.tw[data-tw]) .tw-iso__grid line { stroke-dashoffset: 1; }
+  :global(.tw[data-tw]) .tw-iso__route { opacity: 0; }
+  :global(.tw[data-tw]) .tw-iso__pin { opacity: 0; }
+  :global(.tw[data-tw]) [data-tw-gallery] .tw-gallery__item { opacity: 0; transform: translateY(1rem); }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(.tw[data-tw] [data-reveal]) { opacity: 1; transform: none; }
+    :global(.tw[data-tw]) .tw-hero__title-inner, :global(.tw[data-tw]) [data-anim='tw-hero'] { opacity: 1; }
+    :global(.tw[data-tw]) .tw-iso__floor { opacity: 1; }
+    :global(.tw[data-tw]) .tw-iso__grid line { stroke-dashoffset: 0; }
+    :global(.tw[data-tw]) .tw-iso__route { opacity: 1; }
+    :global(.tw[data-tw]) .tw-iso__pin { opacity: 1; }
+    :global(.tw[data-tw]) [data-tw-gallery] .tw-gallery__item { opacity: 1; transform: none; }
+    /* The wayfinding board is interactive, not entrance-animated: drop the select
+       lift and state transitions so nothing moves under reduced motion. */
+    .tw-zone, .tw-zone__roof, .tw-dome__top, .tw-disc, .tw-disc__bg, .tw-pin, .tw-legend__row, .tw-legend__go { transition: none; }
+    .tw-zone[data-on='true'], .tw-disc[data-on='true'] { transform: none; }
+  }
+
+  @media (max-width: 560px) {
+    .tw-list__item, .tw-challenges__item { grid-template-columns: 1fr; gap: 0.5rem; }
+  }
+</style>
+
+<noscript>
+  <style>
+    .tw [data-reveal],
+    .tw .tw-hero__title-inner,
+    .tw [data-anim='tw-hero'] { opacity: 1 !important; transform: none !important; }
+    .tw .tw-iso__floor { opacity: 1 !important; }
+    .tw .tw-iso__grid line { stroke-dashoffset: 0 !important; }
+    .tw .tw-iso__route { opacity: 1 !important; }
+    .tw .tw-iso__pin { opacity: 1 !important; }
+    .tw [data-tw-gallery] .tw-gallery__item { opacity: 1 !important; transform: none !important; }
+    .tw .tw-stamps__btn { display: none; }
+    .tw .tw-scan__tabs,
+    .tw .tw-phone__dock,
+    .tw .tw-phone__reward,
+    .tw .tw-scan__status { display: none; }
+    .tw .tw-scan__nojs { display: block; margin: 1rem 0 0; max-width: 42ch; font-size: var(--text-sm); line-height: var(--leading-body); color: color-mix(in oklab, var(--tw-ink) 78%, transparent); }
+    .tw .tw-wayfind__status { display: none; }
+  </style>
+</noscript>
+
+<script>
+  import { gsap, ScrollTrigger } from '../../lib/gsap';
+  import { createHeroParallax } from '../../lib/hero-parallax';
+
+  type Cleanup = () => void;
+
+  const splitChars = (host: HTMLElement, innerSel: string): HTMLElement[] => {
+    const inner = host.querySelector<HTMLElement>(innerSel);
+    if (!inner) return [];
+    const text = host.getAttribute('aria-label') ?? inner.textContent ?? '';
+    const frag = document.createDocumentFragment();
+    const inners: HTMLElement[] = [];
+    text.split(' ').forEach((word, wi, arr) => {
+      const wordEl = document.createElement('span');
+      wordEl.className = 'word';
+      wordEl.setAttribute('aria-hidden', 'true');
+      for (const ch of Array.from(word)) {
+        const wrap = document.createElement('span');
+        wrap.className = 'char';
+        const inn = document.createElement('span');
+        inn.className = 'char__inner';
+        inn.textContent = ch;
+        wrap.appendChild(inn);
+        wordEl.appendChild(wrap);
+        inners.push(inn);
+      }
+      frag.appendChild(wordEl);
+      if (wi < arr.length - 1) frag.appendChild(document.createTextNode(' '));
+    });
+    inner.replaceChildren(frag);
+    inner.style.opacity = '1';
+    return inners;
+  };
+
+  const initTw = (root: HTMLElement): Cleanup => {
+    const mm = gsap.matchMedia();
+    const title = root.querySelector<HTMLElement>('[data-tw-title]');
+    const heroBits = gsap.utils.toArray<HTMLElement>(root.querySelectorAll('[data-anim="tw-hero"]'));
+    const reveals = gsap.utils.toArray<HTMLElement>(root.querySelectorAll('[data-reveal]'));
+    const heroFloor = root.querySelector<SVGElement>('.tw-iso__floor');
+    const heroGrid = gsap.utils.toArray<SVGElement>(root.querySelectorAll('[data-tw-grid] line'));
+    const heroRoute = root.querySelector<SVGElement>('[data-tw-heroroute]');
+    const heroPins = gsap.utils.toArray<SVGElement>(root.querySelectorAll('[data-tw-heropins] .tw-iso__pin'));
+    const texture = root.querySelector<SVGElement>('[data-tw-texture]');
+    const depthEl = root.querySelector<HTMLElement>('[data-depth]');
+
+    const galleries = gsap.utils.toArray<HTMLElement>(root.querySelectorAll('[data-tw-gallery]'));
+
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+      const chars = title ? splitChars(title, '[data-tw-title-inner]') : [];
+      gsap.set(chars, { opacity: 0, yPercent: 40, scaleY: 0.86 });
+      gsap.set(heroBits, { opacity: 0, y: 18 });
+      if (texture) gsap.set(texture, { opacity: 0 });
+
+      const tl = gsap.timeline({ defaults: { ease: 'expo.out' } });
+      tl.to(chars, { opacity: 1, yPercent: 0, scaleY: 1, duration: 0.9, stagger: 0.03 }, 0.05)
+        .to(heroBits, { opacity: 1, y: 0, duration: 0.7, stagger: 0.12 }, 0.3);
+      if (heroFloor) tl.fromTo(heroFloor, { opacity: 0, scale: 0.94 }, { opacity: 1, scale: 1, duration: 0.85, ease: 'power2.out' }, 0.2);
+      if (heroGrid.length) tl.fromTo(heroGrid, { strokeDashoffset: 1, opacity: 0 }, { strokeDashoffset: 0, opacity: 1, duration: 0.9, stagger: 0.04, ease: 'power1.out' }, 0.35);
+      if (heroRoute) tl.fromTo(heroRoute, { opacity: 0 }, { opacity: 1, duration: 0.85, ease: 'power2.out' }, 0.7);
+      if (heroPins.length) tl.fromTo(heroPins, { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.55, stagger: 0.1, ease: 'power2.out' }, 1.0);
+      if (texture) tl.fromTo(texture, { opacity: 0 }, { opacity: 0.5, duration: 1.1, ease: 'power2.out' }, 0.4);
+
+      const revealTriggers = reveals.map((el) =>
+        ScrollTrigger.create({
+          trigger: el, start: 'top 82%', once: true,
+          onEnter: () => gsap.to(el, { opacity: 1, y: 0, duration: 0.8, ease: 'expo.out' }),
+        }),
+      );
+
+      const galleryTriggers = galleries.map((g) => {
+        const items = g.querySelectorAll('.tw-gallery__item');
+        return ScrollTrigger.create({
+          trigger: g, start: 'top 82%', once: true,
+          onEnter: () => gsap.to(items, { opacity: 1, y: 0, duration: 0.7, ease: 'expo.out', stagger: 0.08 }),
+        });
+      });
+
+      let drift: gsap.core.Tween | null = null;
+      if (depthEl) {
+        const depth = parseFloat(depthEl.dataset.depth ?? '0.2');
+        drift = gsap.to(depthEl, {
+          yPercent: -depth * 45, ease: 'none',
+          scrollTrigger: { trigger: root.querySelector('.tw-hero'), start: 'top top', end: 'bottom top', scrub: 0.5 },
+        });
+      }
+
+      const parallax = createHeroParallax(root.querySelector<HTMLElement>('.tw-hero') ?? root);
+
+      return () => {
+        tl.kill();
+        for (const t of revealTriggers) t.kill();
+        for (const t of galleryTriggers) t.kill();
+        drift?.scrollTrigger?.kill(); drift?.kill();
+        parallax.destroy();
+      };
+    });
+
+    mm.add('(prefers-reduced-motion: reduce)', () => {
+      if (title) {
+        const inner = title.querySelector<HTMLElement>('[data-tw-title-inner]');
+        if (inner) inner.style.opacity = '1';
+      }
+      gsap.set([...heroBits, ...reveals], { opacity: 1, y: 0 });
+      if (heroFloor) gsap.set(heroFloor, { opacity: 1, scale: 1 });
+      gsap.set(heroGrid, { strokeDashoffset: 0 });
+      if (heroRoute) gsap.set(heroRoute, { opacity: 1 });
+      gsap.set(heroPins, { opacity: 1, y: 0 });
+      galleries.forEach((g) => gsap.set(g.querySelectorAll('.tw-gallery__item'), { opacity: 1, y: 0 }));
+    });
+
+    return () => mm.kill();
+  };
+
+  /* ── Stamp book ─────────────────────────────────────────────── */
+  const initStamps = (root: HTMLElement): Cleanup => {
+    const section = root.querySelector<HTMLElement>('[data-tw-stamps]');
+    if (!section) return () => {};
+
+    const cards = Array.from(section.querySelectorAll<HTMLElement>('[data-tw-stamp-card]'));
+    const completeEl = section.querySelector<HTMLElement>('[data-tw-stamps-complete]');
+    const mm = gsap.matchMedia();
+
+    const checkComplete = () => {
+      const allEarned = cards.every((c) => c.dataset.earned === 'true');
+      if (completeEl && allEarned) completeEl.setAttribute('data-visible', 'true');
+    };
+
+    const earn = (card: HTMLElement, animated: boolean) => {
+      if (card.dataset.earned === 'true') return;
+      card.dataset.earned = 'true';
+      const btn = card.querySelector<HTMLButtonElement>('[data-tw-stamp-btn]');
+      const ring = card.querySelector<HTMLElement>('[data-tw-stamp-ring]');
+      if (btn) btn.disabled = true;
+
+      // Replace button with "Collected" status
+      if (btn) {
+        const status = document.createElement('span');
+        status.className = 'tw-stamps__status';
+        status.setAttribute('aria-label', `${card.dataset.exhibit} stamp collected`);
+        status.textContent = 'Collected';
+        btn.replaceWith(status);
+      }
+
+      if (animated && ring) {
+        // Press the stamp in: lands large and over-rotated, settles to its resting
+        // angle. Exponential ease-out, no bounce (DESIGN.md motion rule).
+        const idx = cards.indexOf(card);
+        const rot = idx % 2 === 0 ? -7 : 6;
+        gsap.fromTo(
+          ring,
+          { scale: 0.5, rotation: rot - 12 },
+          { scale: 1, rotation: rot, duration: 0.55, ease: 'expo.out' },
+        );
+      }
+
+      checkComplete();
+    };
+
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+      for (const card of cards) {
+        const btn = card.querySelector<HTMLButtonElement>('[data-tw-stamp-btn]');
+        if (btn) btn.addEventListener('click', () => earn(card, true));
+      }
+    });
+
+    mm.add('(prefers-reduced-motion: reduce)', () => {
+      for (const card of cards) {
+        const btn = card.querySelector<HTMLButtonElement>('[data-tw-stamp-btn]');
+        if (btn) btn.addEventListener('click', () => earn(card, false));
+      }
+    });
+
+    return () => mm.kill();
+  };
+
+  /* ── AR wayfinding (pick an exhibit, draw the route) ────────── */
+  const initWayfind = (root: HTMLElement): Cleanup => {
+    const wrap = root.querySelector<HTMLElement>('[data-tw-wayfind]');
+    if (!wrap) return () => {};
+    const route = wrap.querySelector<SVGPolylineElement>('[data-tw-route]');
+    const chips = Array.from(wrap.querySelectorAll<HTMLButtonElement>('[data-tw-dest]'));
+    const nodes = Array.from(wrap.querySelectorAll<HTMLElement>('[data-tw-node]'));
+    const status = wrap.querySelector<HTMLElement>('[data-tw-wayfind-status]');
+    if (!route || !chips.length) return () => {};
+
+    let reduce = false;
+    const mm = gsap.matchMedia();
+    mm.add('(prefers-reduced-motion: reduce)', () => { reduce = true; });
+
+    const select = (chip: HTMLButtonElement) => {
+      const id = chip.dataset.twDest ?? '';
+      const pts = chip.dataset.route ?? '';
+      chips.forEach((c) => c.setAttribute('aria-pressed', String(c === chip)));
+      nodes.forEach((n) => n.setAttribute('data-on', String(n.dataset.twNode === id)));
+      route.setAttribute('points', pts);
+      if (reduce) {
+        (route as SVGPolylineElement & ElementCSSInlineStyle).style.strokeDashoffset = '0';
+      } else {
+        gsap.fromTo(route, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.7, ease: 'power2.out' });
+      }
+      if (status) status.textContent = `Routing to ${chip.dataset.name ?? ''}.`;
+    };
+
+    const handlers = chips.map((chip) => {
+      const fn = () => select(chip);
+      chip.addEventListener('click', fn);
+      return { chip, fn };
+    });
+
+    return () => {
+      for (const { chip, fn } of handlers) chip.removeEventListener('click', fn);
+      mm.kill();
+    };
+  };
+
+  /* ── Accessibility menu (toggle prefs, map preview adapts) ──── */
+  const initA11yMenu = (root: HTMLElement): Cleanup => {
+    const wrap = root.querySelector<HTMLElement>('[data-tw-amenu]');
+    if (!wrap) return () => {};
+    const preview = wrap.querySelector<HTMLElement>('[data-tw-amenu-preview]');
+    const titleEl = wrap.querySelector<HTMLElement>('[data-tw-amenu-title]');
+    const svgEl = wrap.querySelector<SVGElement>('[data-tw-amenu-svg]');
+    const statusEl = wrap.querySelector<HTMLElement>('[data-tw-amenu-status]');
+    const checks = Array.from(wrap.querySelectorAll<HTMLInputElement>('[data-tw-amenu-opt]'));
+    if (!preview) return () => {};
+
+    const FULL = 'Route to Space Gallery';
+    const SHORT = 'Route to Space';
+
+    const state = (k: string) => preview.getAttribute(`data-${k}`) === 'true';
+    // Rebuild the route description from the active toggles so the SVG name and
+    // the live status always match what is drawn (color is never the only signal).
+    const describe = () => {
+      const base = state('stepfree')
+        ? 'Step-free route to the Space Gallery, around the stairs and up the lift to the upper level.'
+        : 'Route to the Space Gallery, up the stairs to the upper level.';
+      const tags: string[] = [];
+      if (state('contrast')) tags.push('High-contrast map.');
+      if (state('audio')) tags.push('Route narrated aloud.');
+      if (state('simple')) tags.push('Simplified labels.');
+      const sentence = [base, ...tags].join(' ');
+      if (svgEl) svgEl.setAttribute('aria-label', sentence);
+      if (statusEl) statusEl.textContent = sentence;
+    };
+
+    const handlers = checks.map((c) => {
+      const key = c.dataset.twAmenuOpt ?? '';
+      const fn = () => {
+        preview.setAttribute(`data-${key}`, String(c.checked));
+        if (key === 'simple' && titleEl) titleEl.textContent = c.checked ? SHORT : FULL;
+        describe();
+      };
+      c.addEventListener('change', fn);
+      return { c, fn };
+    });
+
+    return () => {
+      for (const { c, fn } of handlers) c.removeEventListener('change', fn);
+    };
+  };
+
+  /* ── Answering a stamp question (scan or type, same reward) ──── */
+  const initScanType = (root: HTMLElement): Cleanup => {
+    const wrap = root.querySelector<HTMLElement>('[data-tw-scan]');
+    if (!wrap) return () => {};
+    const tabs = Array.from(wrap.querySelectorAll<HTMLButtonElement>('[data-scantab]'));
+    const panels = Array.from(wrap.querySelectorAll<HTMLElement>('[data-scanpanel]'));
+    if (!tabs.length) return () => {};
+
+    const method = wrap.querySelector<HTMLElement>('[data-tw-scan-method]');
+    const status = wrap.querySelector<HTMLElement>('[data-tw-scan-status]');
+    const view = wrap.querySelector<HTMLElement>('[data-tw-scan-view]');
+    const planet = wrap.querySelector<HTMLElement>('[data-tw-scan-planet]');
+    const reticle = wrap.querySelector<HTMLElement>('[data-tw-scan-reticle]');
+    const found = wrap.querySelector<HTMLElement>('[data-tw-scan-found]');
+    const shutter = wrap.querySelector<HTMLButtonElement>('[data-tw-scan-shutter]');
+    const form = wrap.querySelector<HTMLFormElement>('[data-tw-scan-form]');
+    const input = wrap.querySelector<HTMLInputElement>('[data-tw-scan-input]');
+    const submit = wrap.querySelector<HTMLButtonElement>('[data-tw-scan-submit]');
+    const msg = wrap.querySelector<HTMLElement>('[data-tw-scan-msg]');
+    const stamp = wrap.querySelector<HTMLElement>('[data-tw-scan-stamp]');
+    const stampState = wrap.querySelector<HTMLElement>('[data-tw-scan-stampstate]');
+    const reset = wrap.querySelector<HTMLButtonElement>('[data-tw-scan-reset]');
+    const ring = stamp?.querySelector<HTMLElement>('.tw-scan-stamp__ring') ?? null;
+
+    const METHOD_COPY: Record<string, string> = {
+      scan: 'Point the camera at the exhibit and tap the shutter. Quick, when the camera cooperates.',
+      type: 'No camera, no clear sight? Type the answer instead. Same exhibit, same stamp.',
+    };
+    const IDLE_STATUS: Record<string, string> = {
+      scan: 'Tap the shutter to scan the exhibit.',
+      type: "Type the planet's name, then submit.",
+    };
+
+    let reduce = false;
+    let busy = false;
+    const mm = gsap.matchMedia();
+    mm.add('(prefers-reduced-motion: reduce)', () => { reduce = true; });
+
+    const setStatus = (t: string) => { if (status) status.textContent = t; };
+
+    const answered = () => wrap.dataset.answered === 'true';
+
+    const award = () => {
+      if (answered()) return;
+      wrap.dataset.answered = 'true';
+      if (stamp) stamp.dataset.earned = 'true';
+      if (stampState) stampState.textContent = 'Earned';
+      if (shutter) shutter.disabled = true;
+      if (input) input.disabled = true;
+      if (submit) submit.disabled = true;
+      if (reset) reset.hidden = false;
+      setStatus('Space Gallery stamp earned. Both doors reach it.');
+      if (!reduce && ring) {
+        gsap.fromTo(ring, { scale: 0.5, rotation: -19 }, { scale: 1, rotation: -7, duration: 0.55, ease: 'expo.out' });
+      }
+    };
+
+    const showFound = () => {
+      if (found) found.dataset.shown = 'true';
+    };
+
+    // Scan sequence: reticle sweeps the viewfinder, the app "recognizes" the
+    // planet, then the stamp is inked. Reduced motion skips straight to the result.
+    const runScan = () => {
+      if (busy || answered()) return;
+      busy = true;
+      setStatus('Scanning the exhibit…');
+      if (reduce || !reticle || !view) {
+        if (view) view.dataset.scanning = 'true';
+        showFound();
+        award();
+        if (view) view.dataset.scanning = 'false';
+        busy = false;
+        return;
+      }
+      view.dataset.scanning = 'true';
+      const h = view.getBoundingClientRect().height || 200;
+      const tl = gsap.timeline({
+        onComplete: () => {
+          view.dataset.scanning = 'false';
+          showFound();
+          award();
+          busy = false;
+        },
+      });
+      tl.set(reticle, { y: 0, opacity: 0 })
+        .to(reticle, { opacity: 1, duration: 0.18, ease: 'power2.out' })
+        .to(reticle, { y: h, duration: 0.95, ease: 'power1.inOut' }, '<')
+        .to(reticle, { opacity: 0, duration: 0.2, ease: 'power2.in' }, '>-0.18');
+    };
+
+    const normalize = (v: string) => v.toLowerCase().replace(/[^a-z]/g, '');
+    const onSubmit = (e: Event) => {
+      e.preventDefault();
+      if (answered() || !input || !msg) return;
+      const raw = input.value.trim();
+      if (!raw) {
+        msg.dataset.state = '';
+        msg.textContent = "Type the planet's name to answer.";
+        input.focus();
+        return;
+      }
+      if (normalize(raw) === 'jupiter') {
+        input.setAttribute('aria-invalid', 'false');
+        msg.dataset.state = 'ok';
+        msg.textContent = 'Correct. Jupiter it is.';
+        showFound();
+        award();
+      } else {
+        input.setAttribute('aria-invalid', 'true');
+        msg.dataset.state = 'error';
+        msg.textContent = 'Not quite. Hint: it is the biggest one.';
+        if (!reduce) {
+          input.dataset.shake = 'true';
+          const clear = () => { input.removeAttribute('data-shake'); input.removeEventListener('animationend', clear); };
+          input.addEventListener('animationend', clear);
+        }
+        input.focus();
+        input.select();
+      }
+    };
+
+    const onReset = () => {
+      wrap.dataset.answered = 'false';
+      if (stamp) stamp.dataset.earned = 'false';
+      if (stampState) stampState.textContent = 'Not earned yet';
+      if (found) found.dataset.shown = 'false';
+      if (shutter) shutter.disabled = false;
+      if (input) { input.disabled = false; input.value = ''; input.setAttribute('aria-invalid', 'false'); }
+      if (submit) submit.disabled = false;
+      if (msg) { msg.textContent = ''; msg.dataset.state = ''; }
+      if (reset) reset.hidden = true;
+      const active = tabs.find((t) => t.getAttribute('aria-selected') === 'true')?.dataset.scantab ?? 'scan';
+      setStatus(IDLE_STATUS[active]);
+      const target = active === 'type' ? input : shutter;
+      target?.focus();
+    };
+
+    const select = (id: string) => {
+      tabs.forEach((t) => {
+        const on = t.dataset.scantab === id;
+        t.setAttribute('aria-selected', String(on));
+        t.tabIndex = on ? 0 : -1;
+      });
+      panels.forEach((p) => {
+        if (p.dataset.scanpanel === id) p.removeAttribute('hidden');
+        else p.setAttribute('hidden', '');
+      });
+      if (method) method.textContent = METHOD_COPY[id] ?? '';
+      if (!answered()) setStatus(IDLE_STATUS[id] ?? '');
+    };
+
+    const tabHandlers = tabs.map((tab, i) => {
+      const onClick = () => select(tab.dataset.scantab ?? '');
+      const onKey = (e: KeyboardEvent) => {
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+        e.preventDefault();
+        const next = (i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+        tabs[next].focus();
+        select(tabs[next].dataset.scantab ?? '');
+      };
+      tab.addEventListener('click', onClick);
+      tab.addEventListener('keydown', onKey);
+      return { tab, onClick, onKey };
+    });
+
+    shutter?.addEventListener('click', runScan);
+    form?.addEventListener('submit', onSubmit);
+    reset?.addEventListener('click', onReset);
+
+    // Subtle planet drift, so the viewfinder reads as a live camera, not a still.
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+      if (planet) gsap.to(planet, { y: -6, duration: 3.4, ease: 'sine.inOut', repeat: -1, yoyo: true });
+    });
+
+    return () => {
+      for (const { tab, onClick, onKey } of tabHandlers) {
+        tab.removeEventListener('click', onClick);
+        tab.removeEventListener('keydown', onKey);
+      }
+      shutter?.removeEventListener('click', runScan);
+      form?.removeEventListener('submit', onSubmit);
+      reset?.removeEventListener('click', onReset);
+      mm.kill();
+    };
+  };
+
+  /* ── Boot ─────────────────────────────────────────────────────── */
+  const roots = gsap.utils.toArray<HTMLElement>('[data-tw]');
+  const teardowns: Cleanup[] = [];
+  for (const root of roots) {
+    teardowns.push(
+      initTw(root),
+      initStamps(root),
+      initWayfind(root),
+      initA11yMenu(root),
+      initScanType(root),
+    );
+  }
+  window.addEventListener('beforeunload', () => {
+    for (const t of teardowns) t();
+  });
+</script>

@@ -1,0 +1,229 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import HomeNav from '../components/HomeNav.astro';
+import Hero from '../components/Hero.astro';
+import Works from '../components/Works.astro';
+import About from '../components/About.astro';
+import Colophon from '../components/Colophon.astro';
+import Contact from '../components/Contact.astro';
+// Portraits run through astro:assets (src/assets, not public/) so each use site
+// emits a sized, WebP-encoded srcset instead of shipping the raw source.
+import portraitSrc from '../assets/sergei-borja.jpeg';
+import aboutImageSrc from '../assets/sergei-borja-about.png';
+// Real product screens for the work index (edge-to-edge fill tiles). Run through
+// astro:assets like the portraits, so each emits a sized WebP srcset. Every
+// project now carries a still: live-site screens for Tomo and Excel, an
+// in-headset capture for VR and the prototype app screens for Telus. See Works.astro.
+import tomoScreen from '../assets/work/tomo-screen.png';
+import excelScreen from '../assets/work/excel-society-screen.png';
+import vrScreen from '../assets/work/vr-data-visualization-screen.png';
+import telusScreen from '../assets/work/telus-world-of-science-screen.png';
+
+const portraitAlt = 'Portrait of Sergei Borja';
+
+// The About chapter uses a wider, full-scene image of the same look as the
+// hero portrait, framed landscape rather than the square head-and-shoulders.
+const aboutImageAlt =
+  'Sergei at a sunlit wooden table by a plant-filled window, in a denim jacket and glasses, a hand at his chin, a mug and open notebook in front of him.';
+
+// Work-index records, in reading order I -> IV. Each entry carries the proof a
+// technical lead scans for: an honest build-type tier and the genuinely hard
+// capabilities (the difficulty signal, no invented score), the toolchain grouped
+// by layer (the index shows the primary 3-4; the full stack lives on the case
+// study), and the two actions (read the case study, see it live). hardParts name
+// CAPABILITIES; stack names TOOLS, so the two never read as duplicates. Stack and
+// hardParts are verified against each /work/<id> case study.
+const projects = [
+  {
+    id: 'tomo',
+    title: 'Tomo',
+    year: '2026',
+    summary:
+      'A calm, Japanese-aware spaced-repetition app: an FSRS v5 scheduler and an invisible AI teacher in one tool.',
+    buildType: 'Solo · Full-stack system',
+    hardParts: ['Postgres RLS', 'Offline-first sync', 'Circuit breaker'],
+    stack: [
+      { category: 'Front-end', items: ['Next.js', 'React', 'TypeScript'] },
+      { category: 'Back-end', items: ['Express', 'Node', 'Zod'] },
+      { category: 'Data', items: ['Supabase', 'Redis', 'RLS'] },
+      { category: 'AI', items: ['OpenAI', 'ts-tomo'] },
+    ],
+    href: '/work/tomo',
+    liveHref: 'https://www.tomo-srs.com/',
+    liveLabel: 'Live site',
+    image: '/images/tomo-card.svg',
+    alt: "Tomo's kitsune brand mark, a cream fox curled on an Inari-vermillion field.",
+    screenshot: tomoScreen,
+    screenshotAlt:
+      'The Tomo app: a Japanese spaced-repetition review card mid-session, on its warm vermillion brand.',
+  },
+  {
+    id: 'vr-data-visualization',
+    title: 'Spatial Data Explorer',
+    year: '2025',
+    summary:
+      'A capstone Meta Quest app for urban planners to explore layered geospatial data in 3D.',
+    buildType: 'Lead · VR application',
+    hardParts: ['Hand-tracked UI', 'ArcGIS streaming', 'Layer system'],
+    stack: [
+      { category: 'Engine', items: ['Unity', 'C#'] },
+      { category: 'Platform', items: ['Meta XR', 'Quest'] },
+      { category: 'Data', items: ['ArcGIS Maps SDK'] },
+    ],
+    href: '/work/vr-data-visualization',
+    // Private Meta Quest build; no public URL. Walkthrough on request.
+    liveNote: 'Private build',
+    image: '/images/vr-data-visualization-card.svg',
+    alt: 'Spatial Data Explorer card: stacked isometric map planes carrying data points, in light marks on a blue field.',
+    screenshot: vrScreen,
+    screenshotAlt:
+      'The Spatial Data Explorer in the headset: a 3D view of Edmonton with the data layers on, land use in purple and road density in red over the city.',
+  },
+  {
+    id: 'telus-world-of-science',
+    title: 'Telus World of Science',
+    year: '2024',
+    summary:
+      'An AR guidebook for the science centre, with real-time wayfinding and a gamified stamp book.',
+    buildType: 'AR + 3D prototype',
+    hardParts: ['3D-modelled exhibits', 'On-device AR', 'Accessible by design'],
+    stack: [
+      { category: 'Design', items: ['Figma'] },
+      { category: 'AR', items: ['Adobe Aero'] },
+      { category: '3D', items: ['Blender'] },
+    ],
+    href: '/work/telus-world-of-science',
+    // No public app, but the interactive AR concept lives in the Figma prototype
+    // (the same link the case study surfaces).
+    liveHref:
+      'https://www.figma.com/design/Xcs00mQWvxVdPi5QHsqPp6/Telus-World-of-Science-GuidebBook?node-id=0-1&t=cIeTlHs8FHOLtQrA-1',
+    liveLabel: 'Figma prototype',
+    image: '/images/telus-world-of-science-card.svg',
+    alt: 'Telus World of Science card: a wayfinding pin framed by AR scan brackets, in light marks on a magenta field.',
+    screenshot: telusScreen,
+    screenshotAlt:
+      'The Telus AR guidebook prototype: six app screens in a row, from the welcome and stamp book to the exhibit directory, the AR scanner, and the profile.',
+  },
+  {
+    id: 'excel-society',
+    title: 'Excel Society',
+    year: '2025',
+    summary:
+      'A real client build: a responsive site and staff-run CMS for a community nonprofit, with accessibility worked in.',
+    buildType: 'Client · Web build + CMS',
+    hardParts: ['Faceted filtering', 'Custom filter JS', 'Editable content model'],
+    stack: [
+      { category: 'Build', items: ['Webflow'] },
+      { category: 'Content', items: ['CMS collections'] },
+      { category: 'Filtering', items: ['Finsweet', 'Custom JS'] },
+      { category: 'Quality', items: ['WCAG audit'] },
+    ],
+    href: '/work/excel-society',
+    // The Webflow build is live; link it straight from the index as proof the
+    // client site actually shipped.
+    liveHref: 'https://excel-society---group-3-e036a5.webflow.io/',
+    liveLabel: 'Live site',
+    image: '/images/excel-society-card.svg',
+    alt: 'Excel Society card: the white brand mark, a stylised X figure with a raised arm, on a deep blue field.',
+    screenshot: excelScreen,
+    screenshotAlt:
+      'The Excel Society site I built: the shipped responsive nonprofit homepage, in its navy brand.',
+  },
+];
+---
+
+<BaseLayout title="Sergei Borja · Portfolio 2026">
+  <HomeNav email="sergei.borja0701@gmail.com" />
+
+  <Hero
+    name="Sergei Borja"
+    positioning="I build web software end to end and treat the interface as part of the engineering, not a coat of paint on top. Engineer first, designer enough to tell the difference."
+    email="sergei.borja0701@gmail.com"
+    linkedIn="https://www.linkedin.com/in/sergei-borja/"
+    linkedInLabel="LinkedIn"
+    github="https://github.com/wonderlust101"
+    githubLabel="GitHub"
+    location="Edmonton, AB"
+    chapterIndex="01"
+    chapterTotal="04"
+    chapterName="Hero"
+    portraitSrc={portraitSrc}
+    portraitAlt="Sergei Borja in a denim jacket and glasses, a hand at his chin, considering something off-frame."
+    portraitFig="Fig. 00"
+  />
+
+  <Colophon
+    portraitSrc={portraitSrc}
+    portraitAlt={portraitAlt}
+    initials="S·B"
+    backHref="#top"
+  />
+
+  <Works
+    id="work"
+    chapterIndex="02"
+    chapterTotal="04"
+    chapterName="Work"
+    meta="Web · AR · VR"
+    display="II / Work"
+    lede="Four projects: a full-stack Japanese learning app built end to end, plus a VR capstone, an AR guidebook, and a nonprofit web build. One deep engineering build and three research-led products spanning web, AR, and VR, each built end-to-end and held to a WCAG-aware bar."
+    projects={projects}
+  />
+
+  <About
+    id="about"
+    chapterIndex="03"
+    chapterTotal="04"
+    chapterName="About"
+    meta="MacEwan · 2025"
+    statement="I build software that's considered in how it works and how it feels to use."
+    portraitSrc={aboutImageSrc}
+    portraitAlt={aboutImageAlt}
+    bio="I'm a full-stack developer who went through a design program too, so I think about how a thing is built and how it feels to use. CS degree plus a Digital Experience Design minor from MacEwan, both finished December 2025. Mostly I want what I build to be quick, accessible, and easy to use."
+    entries={[
+      {
+        term: 'Education',
+        detail:
+          'B.Sc. Computer Science, Digital Experience Design minor. MacEwan University, December 2025.',
+      },
+      {
+        term: 'Engineering',
+        detail: 'React, TypeScript, JavaScript, Node, Express, SQL, Git.',
+      },
+      {
+        term: 'Web',
+        detail: 'HTML, CSS, Astro, Next.js, Webflow, REST APIs.',
+      },
+      {
+        term: 'Design',
+        detail: 'UX research, Figma, design systems, accessibility audits, WCAG AA+.',
+      },
+      {
+        term: 'Based',
+        detail: 'Edmonton, Alberta. Remote, hybrid, or on-site.',
+      },
+    ]}
+  />
+
+  <Contact
+    id="contact"
+    chapterIndex="04"
+    chapterTotal="04"
+    chapterName="Contact"
+    meta="Open for hire"
+    wordmark="Say hello."
+    email="sergei.borja0701@gmail.com"
+    linkedIn="https://www.linkedin.com/in/sergei-borja/"
+    linkedInLabel="LinkedIn"
+    github="https://github.com/wonderlust101"
+    githubLabel="GitHub"
+    resume="/sergei-borja-resume.pdf"
+    resumeLabel="Resume"
+    availability="Open to entry-level and internship roles. Edmonton, Alberta, remote, hybrid, or on-site, all on the table."
+    issue="Portfolio Vol. 01 · 2026"
+    typeSans="Schibsted Grotesk"
+    typeMono="Spline Sans Mono"
+    tooling="Astro and GSAP, paired with Claude Code"
+    backHref="#top"
+  />
+</BaseLayout>

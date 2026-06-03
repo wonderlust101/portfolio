@@ -1,0 +1,895 @@
+---
+/**
+ * Hero — "The Opening Spread". The home page's title page.
+ *
+ * Reads like the opening spread of a studio monograph: a top register of mono
+ * metadata (availability, place + a live local clock), the name set in the
+ * display cut filling the column edge-to-edge on one line, a portrait plated in
+ * the bottom-right corner above the scroll cue, the positioning lead, and a
+ * bottom register carrying the contact CTA, the proof links, and that scroll cue.
+ * Loudness is scale, plating, and reveal, never colour, so DESIGN.md's Monochrome
+ * Index Rule holds: warm greige paper, warm ink, and the single graded portrait
+ * as the only warmth.
+ *
+ * The reveal is three-level (see src/lib/hero-titlepage.ts): each name word
+ * rises out of a baseline mask developing soft-blur → sharp (inner), the
+ * portrait plate develops in on a bottom-up clip-wipe alongside it (plate), and
+ * the supporting chrome rises in after (outer). The wordmark is never
+ * scaled-X or weight-morphed: it is the display type, clean, fitted to its
+ * column (font-size only, capped via --name-fit-max); the real name lives in the
+ * <h1 aria-label> for assistive tech.
+ *
+ * The frontispiece plate (src/components/-scoped below):
+ *   - Wide: anchored to the hero's bottom-right corner, out of flow, so the
+ *     wordmark fills the whole column at full scale. Stacked above the scroll cue
+ *     (portrait, caption, then "SCROLL"); no overlap with the type.
+ *   - Narrow: stacked above the wordmark (the literal monograph order:
+ *     portrait, then title), kept small so the contact foot stays in the fold.
+ *   - The portrait carries a light warm-bias grade so its one colour settles
+ *     onto the warm-monochrome index instead of puncturing it.
+ *   - The slot is swappable; with no portraitSrc the plate is simply omitted.
+ *
+ * Three audiences, one composition:
+ *   - The real <h1 aria-label="…"> carries the name for screen readers and SEO;
+ *     the rendered name lines are aria-hidden so SR reads the name, not fragments.
+ *     The plate img carries descriptive alt; its mono caption is decorative.
+ *   - The rule, the plate reveal, and the rising chrome animate only when motion
+ *     is allowed.
+ *   - Reduced-motion / no-JS visitors get the static crisp composition at full
+ *     strength immediately; the motion module never runs for them.
+ *
+ * Non-blocking: the email CTA is a real focusable link from first paint, scroll
+ * is never locked, and the first scroll or keyboard focus snaps the reveal to
+ * its end. [data-hero] + the 100svh height are the contract Colophon.astro
+ * watches; keep both.
+ */
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+
+interface Props {
+  name: string;
+  positioning: string;
+  email: string;
+  linkedIn: string;
+  linkedInLabel: string;
+  github: string;
+  githubLabel: string;
+  location?: string;
+  /** Chapter folio, inked. e.g. "01". */
+  chapterIndex?: string;
+  /** Total chapters. e.g. "04". */
+  chapterTotal?: string;
+  /** Chapter name. e.g. "Hero". */
+  chapterName?: string;
+  /** Portrait shown as the frontispiece plate. Omit to ship the empty slot. */
+  portraitSrc?: ImageMetadata;
+  /** Descriptive, in-voice alt for the portrait. */
+  portraitAlt?: string;
+  /** Mono plate label, monograph "figure" style. e.g. "Fig. 00". */
+  portraitFig?: string;
+}
+
+const {
+  name,
+  positioning,
+  email,
+  linkedIn,
+  linkedInLabel,
+  github,
+  githubLabel,
+  location = 'Edmonton, AB',
+  chapterIndex = '01',
+  chapterTotal = '04',
+  chapterName = 'Hero',
+  portraitSrc,
+  portraitAlt = 'Portrait of Sergei Borja',
+  portraitFig = 'Fig. 00',
+} = Astro.props;
+
+// The name sits on one line; each word is its own mask so the reveal can rise
+// them in sequence (left to right).
+const words = name.trim().split(/\s+/);
+
+// Screen readers get a clean phrasing; the visual "/" and "·" separators are
+// decorative and would otherwise be announced verbatim.
+const chapterAria = `Chapter ${Number(chapterIndex)} of ${Number(chapterTotal)}: ${chapterName}`;
+
+// Email is the primary action (PRODUCT.md); LinkedIn + GitHub are the proof
+// cluster, grouped tight as a single "find me" unit.
+const proofLinks = [
+  { label: linkedInLabel, href: linkedIn },
+  { label: githubLabel, href: github },
+];
+---
+
+<section class="hero" data-hero data-hero-pre aria-labelledby="hero-name">
+  <canvas class="hero__field" data-hero-field data-parallax="22" aria-hidden="true"></canvas>
+  <div class="hero__inner">
+    <header class="hero__meta">
+      <p class="hero__chapter" data-anim aria-label={chapterAria}>
+        <span aria-hidden="true">
+          <span class="hero__chapter-folio">{chapterIndex}</span>
+          <span>/</span>
+          <span>{chapterTotal}</span>
+          <span>·</span>
+          <span>{chapterName}</span>
+        </span>
+      </p>
+      <p class="hero__place" data-anim data-localtime={location}>{location}</p>
+    </header>
+
+    <div class="hero__stage" data-has-plate={portraitSrc ? 'true' : undefined}>
+      <h1 class="hero__name" id="hero-name" aria-label={name}>
+        {
+          words.map((word) => (
+            <span class="hero__line" aria-hidden="true">
+              <span class="hero__line-inner" data-hero-line>
+                {word}
+              </span>
+            </span>
+          ))
+        }
+      </h1>
+
+      {
+        portraitSrc && (
+          <figure class="hero__plate" data-hero-plate>
+            <div class="hero__plate-media">
+              <Image
+                class="hero__plate-img"
+                src={portraitSrc}
+                alt={portraitAlt}
+                widths={[288, 576]}
+                sizes="(min-width: 64rem) 18rem, 40vw"
+                format="webp"
+                quality={80}
+                loading="eager"
+                decoding="async"
+                fetchpriority="high"
+              />
+              <span class="hero__plate-frame" aria-hidden="true" />
+            </div>
+            <figcaption class="hero__plate-cap" aria-hidden="true">
+              <span class="hero__plate-fig">{portraitFig}</span>
+              <span class="hero__plate-dot">·</span>
+              <span>The author</span>
+            </figcaption>
+          </figure>
+        )
+      }
+    </div>
+
+    <footer class="hero__foot">
+      <div class="hero__cluster">
+        <p class="hero__lead" data-anim>{positioning}</p>
+        <div class="hero__actions">
+        <a class="hero__cta" href={`mailto:${email}`} title={email} data-anim>
+          <span class="hero__cta-text">Say hello</span>
+          <svg
+            class="hero__cta-arrow"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M5 12h14"></path>
+            <path d="m13 6 6 6-6 6"></path>
+          </svg>
+        </a>
+
+        <ul class="hero__links" role="list" data-anim>
+          {
+            proofLinks.map((link) => (
+              <li>
+                <a class="hero__link" href={link.href} target="_blank" rel="noopener noreferrer">
+                  <span class="hero__link-text">{link.label}</span>
+                  <span class="hero__link-arrow" aria-hidden="true">&#8599;</span>
+                  <span class="hero__sr"> (opens in a new tab)</span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+        </div>
+      </div>
+
+      <a class="hero__scroll" href="#work" data-anim>
+        <span class="hero__scroll-text">Scroll</span>
+        <span class="hero__scroll-line" aria-hidden="true"></span>
+        <svg
+          class="hero__scroll-arrow"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="m6 9 6 6 6-6"></path>
+        </svg>
+        <span class="hero__sr">to the work</span>
+      </a>
+    </footer>
+  </div>
+</section>
+
+<style>
+  .hero {
+    position: relative;
+    min-height: 100svh;
+    display: flex;
+    background: var(--color-bg);
+    color: var(--color-fg);
+    overflow: clip;
+    isolation: isolate;
+  }
+
+  /* "Living paper" — the topographic contour field. Sits on the paper, behind
+     all content. Faded in once WebGL has painted its first frame so it never
+     pops; if WebGL/JS is unavailable it stays invisible and the paper shows
+     through untouched. See src/lib/hero-field.ts. */
+  .hero__field {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 1400ms var(--ease-out-expo);
+  }
+  .hero__field.is-ready {
+    opacity: 1;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hero__field {
+      transition: none;
+    }
+  }
+
+  .hero__inner {
+    position: relative;
+    z-index: 1;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    padding-top: max(env(safe-area-inset-top), clamp(1.25rem, 3vw, 2.25rem));
+    padding-bottom: max(env(safe-area-inset-bottom), clamp(1.5rem, 3vw, 2.5rem));
+    padding-left: max(env(safe-area-inset-left), var(--gutter));
+    padding-right: max(env(safe-area-inset-right), var(--gutter));
+  }
+
+  /* ── Top register: availability (left) + place / live clock (right) ──────── */
+  .hero__meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.5rem var(--space-md);
+  }
+  .hero__place,
+  .hero__chapter {
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: var(--text-eyebrow);
+    font-weight: var(--weight-label);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-eyebrow);
+    color: var(--color-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  /* Chapter marker — matches ChapterMasthead: muted row, inked folio number,
+     so the hero reads as "01 / 04 · Hero" in the same hand as Work/About/Contact. */
+  .hero__chapter > span {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.5em;
+  }
+  .hero__chapter-folio {
+    color: var(--color-fg);
+  }
+
+  /* ── Stage: the wordmark and the plated portrait ──────────────────────────── */
+  .hero__stage {
+    position: relative;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    min-height: 0;
+    gap: clamp(1.1rem, 3.5vw, 1.8rem);
+    padding-block: clamp(1rem, 4vh, 2.5rem);
+  }
+  .hero__name {
+    margin: 0;
+    width: 100%;
+    align-self: stretch;
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    column-gap: 0.16em;
+    white-space: nowrap;
+    font-family: var(--font-display);
+    /* Bolder than the body display weight (500), but eased back from a full
+       800: a confident semibold masthead, not a heavy slab. */
+    font-variation-settings: 'wght' 640;
+    font-weight: 640;
+    color: var(--color-fg);
+    /* Single line, fitted edge-to-edge across the column by hero-titlepage.ts
+       (font-size only, never scaleX, so the letterforms are never distorted).
+       The clamp is the no-JS / pre-fit fallback; JS measures and overrides it. */
+    font-size: clamp(2rem, 13vw, 9rem);
+    line-height: 1;
+    letter-spacing: var(--tracking-display);
+  }
+  /* Each word is a clip box it rises into from below. Symmetric vertical slack
+     (padding pulled back by an equal negative margin) keeps the advance tight
+     while giving ascenders headroom and descenders (g, j) room below the
+     baseline, so neither clips at rest. */
+  .hero__line {
+    display: inline-block;
+    overflow: hidden;
+    padding-top: 0.12em;
+    padding-bottom: 0.26em;
+    margin-top: -0.12em;
+    margin-bottom: -0.26em;
+  }
+  .hero__line-inner {
+    display: block;
+    will-change: transform, filter;
+  }
+
+  /* ── Frontispiece plate — the portrait, plated opposite the wordmark ──────── */
+  .hero__plate {
+    order: -1; /* narrow: the portrait sits above the title (monograph order) */
+    margin: 0;
+    width: clamp(6.5rem, 26vw, 9.5rem);
+    align-self: flex-start;
+  }
+  .hero__plate-media {
+    position: relative;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    background: var(--color-bg-sunken);
+    border: 1px solid var(--color-hairline);
+    border-radius: var(--radius-figure);
+    /* One earned cast shadow: this is a primary image that lifts off the paper
+       and crosses the wordmark, not ambient card elevation (cf. About). */
+    box-shadow:
+      0 30px 60px -26px oklch(30% 0.025 50 / 0.32),
+      0 10px 24px -12px oklch(30% 0.025 50 / 0.18);
+  }
+  .hero__plate-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 26%; /* hold the face in the 4:5 crop */
+    /* Light warm-bias grade: desaturate and warm the photo so its green
+       backdrop settles toward the paper hue. Still a real photograph, not a
+       duotone (DESIGN.md: one colour spot, the author, on the mono index). */
+    filter: saturate(0.82) sepia(0.12) contrast(1.04) brightness(1.02);
+    transition: transform 640ms var(--ease-out-quart);
+  }
+  /* Warm wash finishing the grade: nudges residual hues toward the brand warm. */
+  .hero__plate-media::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: oklch(82% 0.045 80);
+    mix-blend-mode: color;
+    opacity: 0.16;
+  }
+  /* A 1px inset frame echoing the drawn editorial edge (cf. About portrait). */
+  .hero__plate-frame {
+    position: absolute;
+    inset: 0.5rem;
+    z-index: 2;
+    border: 1px solid oklch(97.5% 0.01 70 / 0.5);
+    mix-blend-mode: soft-light;
+    pointer-events: none;
+  }
+  .hero__plate-cap {
+    display: flex;
+    align-items: baseline;
+    gap: 0.45em;
+    margin-top: 0.65rem;
+    font-family: var(--font-body);
+    font-size: var(--text-label);
+    font-weight: var(--weight-label);
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+    color: var(--color-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .hero__plate-fig {
+    color: var(--color-fg);
+  }
+  .hero__plate-dot {
+    color: var(--color-hairline);
+  }
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .hero__plate:hover .hero__plate-img {
+      transform: scale(1.04);
+    }
+  }
+
+  /* The positioning copy now sits under the contact row as the closing body
+     text. Stepped below the masthead so the bold full-width name leads. */
+  .hero__lead {
+    margin: 0;
+    max-width: 52ch;
+    font-family: var(--font-body);
+    font-size: clamp(1.4rem, 2vw, 1.85rem);
+    line-height: var(--leading-lead);
+    letter-spacing: var(--tracking-lead);
+    font-variation-settings: var(--axis-lead);
+    color: var(--color-fg);
+    text-wrap: pretty;
+  }
+
+  /* ── Bottom register: contact cluster (left), scroll cue (right) ──────────── */
+  .hero__foot {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: clamp(1.6rem, 3.5vw, 2.5rem);
+  }
+  /* Left column: the contact controls on one row, then the positioning copy
+     beneath them. Generous gap so the controls and the body read as two beats. */
+  .hero__cluster {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: clamp(1.4rem, 3vw, 2.1rem);
+  }
+  /* The contact controls sit on one row: the primary CTA pill, then the
+     secondary channels. The pill carries primacy by treatment, not size, so the
+     channels can share the controls' single small-mono tier beside it. */
+  .hero__actions {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: clamp(1rem, 2vw, 1.6rem);
+  }
+
+  /* Primary CTA — ink pill on paper. */
+  .hero__cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6em;
+    min-height: 48px;
+    padding: 0.85em 1.6em;
+    border-radius: var(--radius-pill);
+    background: var(--color-fg);
+    color: var(--color-bg);
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    text-decoration: none;
+    touch-action: manipulation;
+    transition:
+      transform 480ms var(--ease-out-expo),
+      background-color 260ms var(--ease-out-quart),
+      box-shadow 360ms var(--ease-out-quart);
+  }
+  .hero__cta-arrow {
+    width: 1.05em;
+    height: 1.05em;
+    flex: none;
+    transition: transform 320ms var(--ease-out-expo);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .hero__cta:hover {
+      background: var(--color-fg-lifted);
+      transform: translateY(-2px);
+      box-shadow: 0 14px 30px -16px color-mix(in oklch, var(--color-fg) 70%, transparent);
+    }
+    .hero__cta:hover .hero__cta-arrow {
+      transform: translateX(0.3em);
+    }
+  }
+  .hero__cta:active {
+    transform: translateY(1px) scale(0.985);
+    transition-duration: 90ms;
+  }
+
+  /* Secondary channels — mono, sitting in the same row beside the CTA pill as a
+     tight pair. Underline wipes in on hover/focus. */
+  .hero__links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.3em clamp(0.9rem, 1.4vw, 1.25rem);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .hero__link {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    min-height: 44px;
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--color-fg);
+    text-decoration: none;
+    transition: transform 360ms var(--ease-out-expo);
+  }
+  .hero__link-text {
+    position: relative;
+    padding-bottom: 0.22em;
+  }
+  .hero__link-text::before,
+  .hero__link-text::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1px;
+  }
+  .hero__link-text::before {
+    background: var(--color-hairline);
+  }
+  .hero__link-text::after {
+    background: var(--color-fg);
+    transform: scaleX(0);
+    transform-origin: right center;
+    transition: transform 420ms var(--ease-out-expo);
+  }
+  .hero__link:hover .hero__link-text::after,
+  .hero__link:focus-visible .hero__link-text::after {
+    transform: scaleX(1);
+    transform-origin: left center;
+  }
+  .hero__link-arrow {
+    font-size: 0.9em;
+    transition: transform 300ms var(--ease-out-expo);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .hero__link:hover .hero__link-arrow,
+    .hero__link:focus-visible .hero__link-arrow {
+      transform: translate(0.16em, -0.16em);
+    }
+  }
+  .hero__link:active {
+    transform: translateY(1px);
+    transition-duration: 90ms;
+  }
+
+  .hero__sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  /* Scroll cue — the lone wayfinding element, a real link to the work. Inked
+     (not muted) so it reads clearly; the line carries a travelling highlight and
+     the chevron bobs under motion, both static otherwise. */
+  .hero__scroll {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.7em;
+    min-height: 44px;
+    font-family: var(--font-body);
+    font-size: var(--text-eyebrow);
+    font-weight: var(--weight-label);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-eyebrow);
+    color: var(--color-fg);
+    text-decoration: none;
+    transition: opacity 260ms var(--ease-out-quart);
+  }
+  .hero__scroll:hover,
+  .hero__scroll:focus-visible {
+    opacity: 0.65;
+  }
+  .hero__scroll-line {
+    position: relative;
+    width: clamp(2.75rem, 5vw, 4.25rem);
+    height: 2px;
+    overflow: hidden;
+    background: var(--color-hairline);
+  }
+  .hero__scroll-line::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    width: 45%;
+    background: var(--color-fg);
+    transform: translateX(-130%);
+  }
+  .hero__scroll-arrow {
+    width: 1.15em;
+    height: 1.15em;
+    flex: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .hero__scroll-line::after {
+      animation: hero-scroll-run 2.2s var(--ease-in-out) infinite;
+    }
+    .hero__scroll-arrow {
+      animation: hero-scroll-bob 1.8s var(--ease-in-out) infinite;
+    }
+  }
+  @keyframes hero-scroll-run {
+    0% {
+      transform: translateX(-130%);
+    }
+    55%,
+    100% {
+      transform: translateX(330%);
+    }
+  }
+  @keyframes hero-scroll-bob {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(0.28em);
+    }
+  }
+
+  /* ── Wide: big full-width wordmark, portrait in the bottom-right corner ────── */
+  @media (min-width: 64rem) {
+    /* The wordmark reclaims the whole column and fills it edge-to-edge on one
+       line at full display scale (no cap → fitName fills the name). The portrait
+       is dropped into the bottom-right corner, out of flow, stacked above the
+       scroll cue: the stage drops its positioning context so the plate resolves
+       against .hero__inner (the full-height frame) and lands in the true corner,
+       clear of the centred wordmark above it. */
+    .hero__stage[data-has-plate] {
+      position: static;
+      /* Lift the wordmark toward the top of the stage so the lower-right is free
+         for the corner plate stacked above the scroll cue; the higher the name,
+         the more room fitPlate() has to grow the portrait. A small top offset
+         keeps it off the meta row without spending that room. */
+      justify-content: flex-start;
+      padding-top: clamp(1rem, 3vh, 2.5rem);
+    }
+    .hero__stage[data-has-plate] .hero__plate {
+      position: absolute;
+      /* Align the plate's right edge to the same side gutter as the wordmark,
+         scroll cue and meta (the plate is positioned against .hero__inner's
+         padding box, so right:0 would sit flush to the viewport edge). */
+      right: max(env(safe-area-inset-right), var(--gutter));
+      /* Sit clear above the scroll cue beneath (its top sits ~5.25rem off the
+         inner's bottom edge, padding + 44px tap target), so the corner reads as
+         one flush-right column: portrait, caption, then "SCROLL". */
+      bottom: clamp(6.5rem, 8vh, 8rem);
+      order: 0;
+      /* No-JS fallback width; fitPlate() (Hero script) overrides this with the
+         largest width that fits between the wordmark and the scroll cue. */
+      width: min(clamp(13rem, 18vw, 18rem), 30svh);
+      align-self: auto;
+      z-index: 2;
+    }
+  }
+
+  /* Wide: the contact cluster (left) and the scroll cue (right) share one
+     bottom edge, so the register reads as a single baseline-aligned row rather
+     than scattered items. */
+  @media (min-width: 48rem) {
+    .hero__foot {
+      flex-direction: row;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: var(--space-lg);
+    }
+  }
+
+  /* Very narrow (320–360px): shrink the mono meta a touch and tighten its
+     tracking so the chapter marker and the place / live-clock never crowd, and
+     wrap cleanly if a longer clock string ever needs the second line. */
+  @media (max-width: 23rem) {
+    .hero__chapter,
+    .hero__place {
+      font-size: 0.66rem;
+      letter-spacing: 0.05em;
+    }
+    .hero__meta {
+      gap: 0.35rem 0.85rem;
+    }
+  }
+
+  /* ── Pre-reveal state (motion only); JS removes [data-hero-pre] ───────────── */
+  .hero[data-hero-pre] [data-anim] {
+    opacity: 0;
+  }
+  .hero[data-hero-pre] .hero__line-inner {
+    transform: translateY(125%);
+    filter: blur(11px);
+    opacity: 0;
+  }
+  .hero[data-hero-pre] .hero__plate {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero[data-hero-pre] [data-anim],
+    .hero[data-hero-pre] .hero__line-inner,
+    .hero[data-hero-pre] .hero__plate {
+      opacity: 1;
+      transform: none;
+      filter: none;
+    }
+    .hero__scroll-line::after {
+      animation: none;
+      display: none;
+    }
+  }
+</style>
+
+<noscript>
+  <style>
+    .hero[data-hero-pre] [data-anim],
+    .hero[data-hero-pre] .hero__line-inner,
+    .hero[data-hero-pre] .hero__plate {
+      opacity: 1 !important;
+      transform: none !important;
+      filter: none !important;
+    }
+  </style>
+</noscript>
+
+<script>
+  import { gsap } from '../lib/gsap';
+  import { createTitlePage, type TitlePage } from '../lib/hero-titlepage';
+  import { createHeroField } from '../lib/hero-field';
+  import { createHeroParallax, type HeroParallax } from '../lib/hero-parallax';
+
+  const hero = document.querySelector<HTMLElement>('[data-hero]');
+  if (hero) {
+    // Living-paper backdrop. Isolated from the title-page reveal: any WebGL
+    // failure leaves the paper bare and the rest of the hero untouched.
+    const fieldEl = hero.querySelector<HTMLCanvasElement>('[data-hero-field]');
+    if (fieldEl) {
+      try {
+        createHeroField(hero, fieldEl);
+      } catch {
+        fieldEl.remove();
+      }
+    }
+
+    const nameEl = hero.querySelector<HTMLElement>('.hero__name');
+    const scrollEl = hero.querySelector<HTMLElement>('.hero__scroll');
+    const plateEl = hero.querySelector<HTMLElement>('[data-hero-plate]');
+    const lineEls = gsap.utils.toArray<HTMLElement>(hero.querySelectorAll('[data-hero-line]'));
+    const chromeEls = gsap.utils.toArray<HTMLElement>(hero.querySelectorAll('[data-anim]'));
+
+    // Fit the wordmark edge-to-edge across the column on one line: scale
+    // font-size only (never scaleX), so the letterforms are never distorted.
+    // Runs regardless of motion preference; it is layout, not animation. The
+    // CSS clamp is the no-JS fallback. justify-content: space-between absorbs
+    // any sub-pixel slack into the inter-word space, so the fill stays exact.
+    const fitName = (): void => {
+      if (!nameEl) return;
+      nameEl.style.fontSize = '';
+      const target = nameEl.clientWidth;
+      if (target <= 0) return;
+      const base = parseFloat(getComputedStyle(nameEl).fontSize);
+      nameEl.style.width = 'max-content';
+      const natural = nameEl.scrollWidth;
+      nameEl.style.width = '';
+      // 0.998 guards against sub-pixel overflow clipping at the right edge.
+      if (natural > 0) nameEl.style.fontSize = `${(base * target * 0.998) / natural}px`;
+    };
+
+    // Size the corner portrait to exactly fill the space between the wordmark and
+    // the scroll cue, capped, so it stays as big as possible without ever clipping
+    // the name's tail. Pure CSS can't express this: the full-width wordmark's
+    // height tracks viewport *width* while the free space below it tracks viewport
+    // *height*, so the two collide on short-but-wide windows. Only the wide
+    // (absolutely-plated) layout is fitted; the narrow stacked layout keeps its
+    // CSS size. Must run after fitName(), since the name's height sets the band.
+    const innerEl = hero.querySelector<HTMLElement>('.hero__inner');
+    const capEl = plateEl?.querySelector<HTMLElement>('.hero__plate-cap') ?? null;
+    const fitPlate = (): void => {
+      if (!plateEl || !nameEl || !innerEl) return;
+      if (getComputedStyle(plateEl).position !== 'absolute') {
+        plateEl.style.width = '';
+        return;
+      }
+      const rootPx = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      const innerRect = innerEl.getBoundingClientRect();
+      // bottom resolves the clamp() to px: the plate's bottom edge is anchored
+      // there, clear of the scroll cue, regardless of width.
+      const bottomOffset = parseFloat(getComputedStyle(plateEl).bottom) || 0;
+      const plateBottomY = innerRect.bottom - bottomOffset;
+      const nameBottom = nameEl.getBoundingClientRect().bottom;
+      const capBlock = capEl
+        ? capEl.getBoundingClientRect().height + (parseFloat(getComputedStyle(capEl).marginTop) || 0)
+        : 0;
+      // Free band for the image: from 1rem under the name down to the plate's
+      // anchored bottom, less the caption. Image is 4:5, so width = height / 1.25.
+      const availImageH = plateBottomY - (nameBottom + 1 * rootPx) - capBlock;
+      const width = Math.max(11 * rootPx, Math.min(availImageH / 1.25, 18 * rootPx));
+      plateEl.style.width = `${width}px`;
+    };
+
+    let rafId = 0;
+    const scheduleFit = (): void => {
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = 0;
+        fitName();
+        fitPlate();
+      });
+    };
+
+    fitName();
+    fitPlate();
+    // The webfont swap changes metrics; refit (and let ScrollTrigger re-measure).
+    if (document.fonts?.ready)
+      void document.fonts.ready.then(() => {
+        fitName();
+        fitPlate();
+      });
+    window.addEventListener('resize', scheduleFit, { passive: true });
+
+    const revealStatic = (): void => {
+      hero.removeAttribute('data-hero-pre');
+    };
+
+    const mm = gsap.matchMedia();
+    mm.add(
+      {
+        motion: '(prefers-reduced-motion: no-preference)',
+        reduce: '(prefers-reduced-motion: reduce)',
+      },
+      (context) => {
+        const { reduce } = context.conditions as { motion: boolean; reduce: boolean };
+
+        // Reduced motion (or a missing landmark): static crisp composition, now.
+        if (reduce || !nameEl || !lineEls.length) {
+          revealStatic();
+          return;
+        }
+
+        let page: TitlePage | null = null;
+        try {
+          page = createTitlePage(hero, { nameEl, lineEls, chromeEls, scrollEl, plateEl });
+        } catch {
+          revealStatic();
+          gsap.set([...lineEls, ...chromeEls, nameEl, plateEl], { clearProps: 'all' });
+        }
+
+        // The living-paper field drifts down as the hero scrolls out, so the
+        // opening spread gains depth the moment the reader starts scrolling.
+        let parallax: HeroParallax | null = null;
+        try {
+          parallax = createHeroParallax(hero);
+        } catch {
+          parallax = null;
+        }
+
+        return () => {
+          page?.destroy();
+          parallax?.destroy();
+        };
+      },
+    );
+  }
+</script>

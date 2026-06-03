@@ -1,0 +1,304 @@
+---
+// Self-hosted variable fonts (was render-blocking Google Fonts). Astro bundles,
+// hashes, and serves the woff2 locally with font-display: swap, so there's no
+// third-party request on the critical path. Family names carry the "Variable"
+// suffix Fontsource registers; the tokens in global.css match.
+import '@fontsource-variable/fraunces';
+import '@fontsource-variable/schibsted-grotesk';
+import '@fontsource-variable/spline-sans-mono';
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  description?: string;
+  /**
+   * Per-route social share image, served from public/og/. Absolute-ised against
+   * `site` below for og:image / twitter:image. Case studies pass their own; the
+   * home default is the cover card.
+   */
+  ogImage?: string;
+  /**
+   * Skip-link target + label. Defaults to the home page's work index; case
+   * studies override it to point at their own first content landmark, since
+   * `#work` does not exist on a `/work/*` route.
+   */
+  skipTo?: string;
+  skipLabel?: string;
+}
+
+const {
+  title,
+  description = 'Sergei Borja — full-stack developer (React, TypeScript) with a UX design minor and real accessibility work. Building for web, AR, and VR. Edmonton, AB.',
+  ogImage = '/og/home.png',
+  skipTo = '#work',
+  skipLabel = 'Skip to work',
+} = Astro.props;
+
+// Absolute URLs for canonical + social cards. `site` is set in astro.config.mjs,
+// so Astro.site is defined; URL() resolves the current path and the OG image
+// against it. Tolerant if site is ever unset (falls back to the bare path).
+const canonicalURL = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : Astro.url.pathname;
+const ogImageURL = Astro.site ? new URL(ogImage, Astro.site).href : ogImage;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    {/* Light-baseline by design: the index runs on warm greige paper. Dark is
+        used only as in-page section theming (.spread--ink sets its own
+        color-scheme locally), so the document opts out of OS forced/auto dark
+        here and keeps form controls and scrollbars in register with the paper.
+        theme-color carries the greige into the mobile browser chrome (hex,
+        since oklch in theme-color isn't reliable on Safari); it is the sRGB of
+        --color-bg, oklch(93% 0.005 95). */}
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#e9e7e1" />
+    <meta name="generator" content={Astro.generator} />
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalURL} />
+
+    {/* Open Graph + Twitter: a link pasted into LinkedIn, Slack, or iMessage
+        gets a titled, described, large-image card instead of a bare URL. The
+        share image is a per-route card under public/og/ (1200×630). */}
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonicalURL} />
+    <meta property="og:site_name" content="Sergei Borja" />
+    <meta property="og:image" content={ogImageURL} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={title} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImageURL} />
+
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    {/* Raster fallback for browsers without SVG-favicon support. */}
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon.ico" />
+
+    <title>{title}</title>
+
+    {/* Page-transition arrival half. Runs synchronously before first paint so
+        the incoming page is masked with no flash. If the previous page stashed a
+        wipe (PageTransition.astro), re-create the panel already covering, in the
+        destination's hue, then sweep it out to reveal this page. Inline + in
+        <head> by necessity: a bundled module script runs after paint and would
+        flash the new page before masking it. Reduced motion and a stale or
+        absent stash both no-op straight through to a plain page. */}
+    <script is:inline>
+      (function () {
+        try {
+          var raw = sessionStorage.getItem('pt:enter');
+          if (!raw) return;
+          sessionStorage.removeItem('pt:enter');
+          if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+          var data = JSON.parse(raw);
+          if (!data || Date.now() - data.t > 4000) return;
+
+          var panel = document.createElement('div');
+          panel.id = 'pt-wipe';
+          panel.className = 'pt--armed';
+          panel.setAttribute('aria-hidden', 'true');
+          if (data.accent) panel.style.setProperty('--pt-accent', data.accent);
+          if (data.ink) panel.style.setProperty('--pt-ink', data.ink);
+          document.documentElement.appendChild(panel);
+
+          var reveal = function () {
+            requestAnimationFrame(function () {
+              panel.classList.remove('pt--armed');
+              panel.classList.add('pt--reveal');
+            });
+            panel.addEventListener(
+              'transitionend',
+              function () {
+                if (panel.parentNode) panel.parentNode.removeChild(panel);
+              },
+              { once: true },
+            );
+            // Safety removal if transitionend never fires.
+            setTimeout(function () {
+              if (panel.parentNode) panel.parentNode.removeChild(panel);
+            }, 1200);
+          };
+
+          if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', reveal, { once: true });
+          } else {
+            reveal();
+          }
+        } catch (e) {
+          /* never let the transition break navigation */
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href={skipTo}>{skipLabel}</a>
+    <main id="top">
+      <slot />
+    </main>
+    <div class="grain" aria-hidden="true"></div>
+
+    {/* Page-transition departure half. Intercepts qualifying same-origin link
+        clicks, sweeps a full-bleed panel across to cover the outgoing page in
+        the DESTINATION's signature hue (resolved from projects.ts), stashes that
+        hue, then performs a real navigation; the inline <head> script above
+        reveals it on the next page. A real reload (not SPA routing) keeps every
+        component's GSAP setup re-initialising cleanly with no ScrollTrigger
+        leaks; the wipe masks the reload. Reduced motion skips it entirely.
+
+        See the #pt-wipe rules in global.css for the panel styling. */}
+    <script>
+      import { routeAccent } from '../lib/projects';
+
+      const STASH_KEY = 'pt:enter';
+      const COVER_MS = 420;
+      const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+      let inflight = false;
+
+      /** A left-click, unmodified, same-origin, navigable link, or null. */
+      function navigableLink(event: MouseEvent): { anchor: HTMLAnchorElement; url: URL } | null {
+        if (event.defaultPrevented) return null;
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+          return null;
+        }
+        const target = event.target as Element | null;
+        const anchor = target?.closest?.('a[href]') as HTMLAnchorElement | null;
+        if (!anchor) return null;
+        if (anchor.target && anchor.target !== '_self') return null;
+        if (anchor.hasAttribute('download')) return null;
+
+        const url = new URL(anchor.href, location.href);
+        if (url.origin !== location.origin) return null;
+        if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+        // In-page anchor (same path + search, only the hash differs): let the
+        // browser scroll without a wipe.
+        if (url.pathname === location.pathname && url.search === location.search && url.hash) {
+          return null;
+        }
+        // Exact same URL: nothing to transition to.
+        if (url.href === location.href) return null;
+
+        return { anchor, url };
+      }
+
+      /** Sweep the panel across to cover the page, then run `done`. */
+      function cover(accent: string, ink: string, done: () => void): void {
+        let panel = document.getElementById('pt-wipe');
+        if (!panel) {
+          panel = document.createElement('div');
+          panel.id = 'pt-wipe';
+          panel.setAttribute('aria-hidden', 'true');
+          document.documentElement.appendChild(panel);
+        }
+        panel.style.setProperty('--pt-accent', accent);
+        panel.style.setProperty('--pt-ink', ink);
+        // Reset to the off-left start with no transition, force a reflow so the
+        // class swap animates from there.
+        panel.classList.remove('pt--reveal', 'pt--armed', 'pt--cover');
+        void panel.offsetWidth;
+        panel.classList.add('pt--cover');
+
+        let fired = false;
+        const go = () => {
+          if (fired) return;
+          fired = true;
+          done();
+        };
+        panel.addEventListener('transitionend', go, { once: true });
+        // Safety: navigate even if transitionend never lands.
+        window.setTimeout(go, COVER_MS + 120);
+      }
+
+      document.addEventListener('click', (event) => {
+        const hit = navigableLink(event);
+        if (!hit) return;
+        // Reduced motion: don't intercept, navigate normally.
+        if (reduce.matches) return;
+        if (inflight) {
+          event.preventDefault();
+          return;
+        }
+
+        event.preventDefault();
+        inflight = true;
+
+        const { accent, ink } = routeAccent(hit.url.pathname);
+        try {
+          sessionStorage.setItem(STASH_KEY, JSON.stringify({ accent, ink, t: Date.now() }));
+        } catch {
+          /* Private mode / storage full: reveal is skipped, cover still plays. */
+        }
+
+        cover(accent, ink, () => {
+          location.href = hit.anchor.href;
+        });
+      });
+
+      // bfcache restore can bring this page back with the panel frozen
+      // mid-cover; clear it and re-arm so the page is interactive again.
+      window.addEventListener('pageshow', (event) => {
+        inflight = false;
+        if (event.persisted) {
+          document.getElementById('pt-wipe')?.remove();
+        }
+      });
+    </script>
+
+    <script>
+      /* Living local time. Any [data-localtime] element renders its city
+         label server-side and gets the real Edmonton clock appended here,
+         so a no-JS visitor still sees a clean "Edmonton, AB" and never a
+         frozen or empty time. A moon glyph rides along after ~22:00 local:
+         the quiet "it's late where Sergei is" detail (DESIGN.md warmth
+         through a choice a template would never make). Not motion, so it
+         runs regardless of prefers-reduced-motion. */
+      const nodes = document.querySelectorAll<HTMLElement>('[data-localtime]');
+      if (nodes.length) {
+        const tz = 'America/Edmonton';
+        const fmt = new Intl.DateTimeFormat('en-CA', {
+          timeZone: tz,
+          hour: 'numeric',
+          minute: '2-digit',
+          hour12: true,
+        });
+        const hourFmt = new Intl.DateTimeFormat('en-CA', {
+          timeZone: tz,
+          hour: 'numeric',
+          hour12: false,
+        });
+        const paint = () => {
+          const now = new Date();
+          const time = fmt.format(now);
+          const hour = Number(hourFmt.format(now).replace(/[^0-9]/g, ''));
+          const night = hour >= 22 || hour < 6;
+          for (const node of nodes) {
+            const label = node.dataset.localtime || '';
+            node.textContent = `${label} · ${time}`;
+            // The moon glyph is a decorative "it's late where Sergei is" mark;
+            // keep it out of the accessibility tree so a screen reader reads the
+            // place and time, not "crescent moon".
+            if (night) {
+              const moon = document.createElement('span');
+              moon.setAttribute('aria-hidden', 'true');
+              moon.textContent = ' ☾';
+              node.appendChild(moon);
+            }
+          }
+        };
+        paint();
+        // Re-sync at the top of the next minute, then every minute.
+        const ms = 60000 - (Date.now() % 60000);
+        window.setTimeout(() => {
+          paint();
+          window.setInterval(paint, 60000);
+        }, ms);
+      }
+    </script>
+  </body>
+</html>

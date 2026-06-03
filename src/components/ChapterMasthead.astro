@@ -1,0 +1,192 @@
+---
+/**
+ * ChapterMasthead — the shared chapter opener for every index section
+ * (Work, About, Contact). One source of truth, so the three sections read as
+ * chapters of a single issue rather than a modular set: identical label row,
+ * an inked "you are here" folio number, a right-side meta fact, and a hairline
+ * rule that draws the chapter boundary.
+ *
+ * Per DESIGN.md (Monochrome Index Rule): warm-paper neutrals only. The single
+ * ink mark is the current folio number (--color-fg against muted siblings).
+ * The optional status dot is a solid --color-fg mark; it echoes the Hero's
+ * "Open for hire" mark so the document opens and closes on the same dot.
+ *
+ * The entrance reveal is owned by each section's own GSAP timeline (the
+ * masthead is the first beat of every section's entrance, and the rule draws
+ * in via scaleX). This component only ships the pre-state, reduced-motion,
+ * and no-JS fallbacks, keyed off the [data-pre] attribute the parent section
+ * carries until its timeline fires.
+ */
+interface Props {
+  /** Current chapter folio, inked. e.g. "02". */
+  index: string;
+  /** Total chapters. e.g. "04". */
+  total: string;
+  /** Chapter name. e.g. "Work". */
+  name: string;
+  /** Right-side meta fact. e.g. "Web · AR · VR". */
+  meta: string;
+  /** Lead the meta with the warm status dot (Contact's Hero echo). */
+  metaDot?: boolean;
+}
+
+const { index, total, name, meta, metaDot = false } = Astro.props;
+
+// Screen readers get clean phrasings; the visual glyph separators (/ and ·)
+// are decorative and would otherwise be announced as "slash" / "middle dot".
+const labelAria = `Chapter ${Number(index)} of ${Number(total)}: ${name}`;
+const metaAria = meta.replace(/\s*·\s*/g, ', ');
+---
+
+<header class="chapter" data-chapter-masthead>
+  <div class="chapter__row">
+    <p class="chapter__label" aria-label={labelAria}>
+      <span aria-hidden="true">
+        <span class="chapter__folio">{index}</span>
+        <span class="chapter__sep">/</span>
+        <span class="chapter__total">{total}</span>
+        <span class="chapter__sep">·</span>
+        <span class="chapter__name">{name}</span>
+      </span>
+    </p>
+    <p class="chapter__meta" aria-label={metaAria}>
+      {metaDot && <span class="chapter__meta-dot" aria-hidden="true"></span>}
+      <span aria-hidden="true">{meta}</span>
+    </p>
+  </div>
+  <span class="chapter__rule" data-chapter-rule aria-hidden="true"></span>
+</header>
+
+<style>
+  .chapter {
+    /* No inline padding: the masthead inherits its parent section's gutter so
+       the rule spans the same gutter-to-gutter measure in every section. */
+    margin-bottom: clamp(2.5rem, 6vw, 4.5rem);
+  }
+
+  .chapter__row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.6rem var(--space-md);
+    margin-bottom: clamp(0.9rem, 2vw, 1.45rem);
+    font-family: var(--font-body);
+    font-size: var(--text-eyebrow);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-eyebrow);
+    font-weight: var(--weight-label);
+    color: var(--color-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .chapter__label,
+  .chapter__meta {
+    margin: 0;
+  }
+
+  .chapter__label > span {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.5em;
+  }
+
+  /* The inked "you are here" folio: the single ink mark on the masthead.
+     inline-block + a left transform-origin lets each chapter's folio
+     scale-settle as its section enters, so Work / About / Contact read as
+     pages turning in one issue, the through-line that extends the hero's
+     hand-off to Work. */
+  .chapter__folio {
+    color: var(--color-fg);
+    display: inline-block;
+    transform-origin: left center;
+  }
+
+  .chapter__meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55em;
+  }
+
+  /* Status dot (Contact only), sized to the cap height of the label. */
+  .chapter__meta-dot {
+    width: 0.46em;
+    height: 0.46em;
+    border-radius: 50%;
+    background: var(--color-fg);
+    flex: none;
+  }
+
+  .chapter__rule {
+    display: block;
+    height: 1px;
+    background: var(--color-hairline);
+    /* Default visible; the section timeline collapses then draws it. Leaving
+       it visible here is what keeps no-JS and reduced-motion correct. */
+    transform: scaleX(1);
+    transform-origin: left center;
+    will-change: transform;
+  }
+
+  /* Pre-reveal: the parent section carries [data-pre] until its entrance
+     timeline fires, then removes it. Hide the whole masthead until then; the
+     timeline fades + rises the row and draws the rule. */
+  :global([data-pre]) .chapter {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global([data-pre]) .chapter {
+      opacity: 1;
+    }
+  }
+</style>
+
+<noscript>
+  <style>
+    /* No script, no timeline: the pre-state must never leave the masthead
+       hidden. Global attribute selector so it matches across scoping. */
+    [data-pre] [data-chapter-masthead] {
+      opacity: 1 !important;
+    }
+  </style>
+</noscript>
+
+<script>
+  import { gsap } from '../lib/gsap';
+
+  /* Cross-section folio hand-off. Each chapter's folio number lands with a
+     scale-settle as its section scrolls into view, so the three index
+     chapters read as pages turning rather than three unrelated reveals.
+     The parent section owns the masthead's opacity/y reveal; this only
+     adds a transform on the folio, which composes on top. Motion-gated and
+     fires once per masthead; reduced motion leaves the folio at rest. */
+  const mastheads = gsap.utils.toArray<HTMLElement>('[data-chapter-masthead]');
+
+  for (const masthead of mastheads) {
+    const folio = masthead.querySelector<HTMLElement>('.chapter__folio');
+    if (!folio) continue;
+
+    const mm = gsap.matchMedia();
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+      const tween = gsap.fromTo(
+        folio,
+        { scale: 1.85, yPercent: 6 },
+        {
+          scale: 1,
+          yPercent: 0,
+          duration: 0.9,
+          ease: 'expo.out',
+          // Fires just after the parent section has revealed the masthead
+          // (those timelines trigger at top 72-78%), so the settle always
+          // plays on a visible folio rather than behind the opacity reveal.
+          scrollTrigger: { trigger: masthead, start: 'top 68%', once: true },
+        },
+      );
+      return () => {
+        tween.scrollTrigger?.kill();
+        tween.kill();
+      };
+    });
+  }
+</script>

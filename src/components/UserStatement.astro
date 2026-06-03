@@ -1,0 +1,78 @@
+---
+/*
+ * UserStatement — the "As a [role], I want [X] so that [Y]" research thesis that
+ * opens each case study's Research section. Set as one continuous statement on
+ * bare paper: the grammar (As… / I want… / so that…) carries the structure, so
+ * no Role/Goal/Outcome label column is needed. The single emphasis is the want
+ * clause, which carries the project's one colour event (the One-Accent-Per-
+ * Project rule's "one key line") and a half-step of extra weight. Role and
+ * outcome stay in ink as its frame. Emphasis is colour + weight, never a size
+ * jump, so the block reads as a confident pull-quote rather than the old small →
+ * BIG → small spec sheet.
+ *
+ * The hue arrives through --accent, cascaded from the page, deepened ~20% toward
+ * ink (--thesis) so the want clause reads as type on the warm paper at WCAG AA
+ * on every project hue (verified 5.7–8.6:1 across the three accents, including
+ * the mid-lightness VR blue).
+ *
+ * Semantics: a <blockquote> holding one <p>. The eyebrow above it (the page's
+ * own .{study}-subhead "User statement") frames it as a quoted research artifact;
+ * a screen reader announces the statement as a single natural sentence rather
+ * than the old fragmented "Role: …, Goal: …, Outcome: …". Any reveal hook
+ * (data-reveal, data-es-statement) is forwarded to the root so each page's
+ * scroll choreography keeps working on the unchanged outer element.
+ *
+ * Fields hold the user's verbatim words; concatenated with single spaces they
+ * reconstruct the original statement exactly. Don't rewrite the content here.
+ */
+interface Props {
+  /** "As a volunteer," — the role clause, with its leading "As" and trailing comma. */
+  role: string;
+  /** "I want to quickly find relevant information…" — the goal clause, the thesis. */
+  want: string;
+  /** "so that I can stay engaged…" — the outcome clause, with its own connector. */
+  outcome: string;
+}
+
+const { role, want, outcome, ...rest } = Astro.props;
+---
+
+<blockquote class="ustate" {...rest}>
+  <p class="ustate__line">{role} <span class="ustate__thesis">{want}</span> {outcome}</p>
+</blockquote>
+
+<style>
+  .ustate {
+    /* Deepen the accent ~20% toward ink so the want clause reads as type on the
+       warm paper at AA on every project hue, the mid-lightness VR blue included.
+       Still obviously the project's colour, just weighted enough to read. */
+    --thesis: color-mix(in oklab, var(--accent) 80%, var(--color-fg));
+
+    /* Reset the UA blockquote indent; this sits straight on the paper, aligned
+       to the eyebrow above it. Top margin tucks it under that label; the larger
+       bottom margin opens the breath down to the next block. */
+    margin: clamp(0.5rem, 1.5vw, 1rem) 0 clamp(2rem, 5vw, 3.25rem);
+  }
+
+  .ustate__line {
+    /* Reading measure at the upper end of the comfortable band, so even the
+       longest statement (VR, ~180 chars) settles into two or three wide lines.
+       balance evens the rag so no line is left a widow. */
+    max-width: 65ch;
+    font-family: var(--font-body);
+    font-size: var(--text-lead);
+    line-height: 1.3;
+    letter-spacing: var(--tracking-lead);
+    font-variation-settings: 'wght' 400;
+    color: var(--color-fg);
+    text-wrap: balance;
+  }
+
+  /* The want clause: the thesis. The project's single colour event, half a step
+     heavier than its frame. No size change, so hierarchy comes from hue + weight
+     and the block keeps one even reading rhythm. */
+  .ustate__thesis {
+    color: var(--thesis);
+    font-variation-settings: 'wght' 500;
+  }
+</style>

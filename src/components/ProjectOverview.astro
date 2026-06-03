@@ -1,0 +1,241 @@
+---
+/**
+ * ProjectOverview — the prose voice each study was missing.
+ *
+ * The study opens hero (display + hook) then CaseStudyIntro (the mono spec
+ * ledger). Both are short by design; neither describes the project in plain
+ * sentences. This block, seated in the same .cs-details band directly under the
+ * ledger, is the one place the work is told in reading prose: what it was and
+ * who it was with, then what this candidate actually did. It carries the old
+ * portfolio's project description + role paragraphs, rewritten to the
+ * warm-monochrome voice.
+ *
+ * Composition: a single full-width editorial lede, NOT a two-field split. An
+ * earlier version wore its own narrow label rail, which mimicked the SectionNav
+ * rail that opens right below it and left a long dangling seam — the block read
+ * as a broken echo of the reading layout. This version drops the rail entirely:
+ * the whole .cs-details band now shares one left edge (ledger lead, then this
+ * lede), so the details region reads as one full-bleed editorial unit before
+ * the nav+column reading region begins.
+ *
+ * Rhythm, not a flat stack: a mono "Overview" eyebrow (one accent tick, the
+ * block's single signature-colour moment, echoing the section openers below);
+ * the description at lead scale as the focal movement; then a clearly spaced
+ * "My role" movement, recessive, under its own mono key; then a quiet mono
+ * collaborators credit. Scale and spacing carry the hierarchy; no rule divides
+ * the two movements.
+ *
+ * Structure is real: a <section> labelled "Project overview", a "My role"
+ * term/paragraph pair, and capped measures so long copy never sprawls.
+ */
+interface Props {
+  /** Project description: what it is, who it was for / with. Lead-scale prose. */
+  description: string;
+  /** First-person contribution paragraph. Body-scale prose. */
+  role: string;
+  /** Collaborator names for the trailing credit. Joined with commas and an ampersand. */
+  collaborators?: string[];
+  /** Key over the role paragraph. */
+  roleLabel?: string;
+}
+
+const {
+  description,
+  role,
+  collaborators = [],
+  roleLabel = 'My role',
+} = Astro.props;
+
+// "Andre" · "Andre & Amaka" · "Andre, Amaka & Anika"
+const credit =
+  collaborators.length === 0
+    ? ''
+    : collaborators.length === 1
+      ? collaborators[0]
+      : `${collaborators.slice(0, -1).join(', ')} & ${collaborators[collaborators.length - 1]}`;
+---
+
+<section class="cso" aria-label="Project overview" data-cso data-pre>
+  <p class="cso__eyebrow">Overview</p>
+
+  <p class="cso__desc">{description}</p>
+
+  <div class="cso__role">
+    <p class="cso__role-key">{roleLabel}</p>
+    <p class="cso__role-text">{role}</p>
+  </div>
+
+  {credit && (
+    <p class="cso__credit">
+      <span class="cso__credit-key">With</span> {credit}
+    </p>
+  )}
+</section>
+
+<style>
+  /* Opens with a hairline seam and a gap down from the ledger, so it reads as a
+     new movement within the same band rather than a separate region. Full-width
+     at the band's gutter — the same left edge as the ledger above, so the whole
+     .cs-details region reads as one editorial unit. No rail, no inner seam. */
+  .cso {
+    margin-block-start: clamp(2.5rem, 6vw, 4rem);
+    padding-block-start: clamp(2.25rem, 5vw, 3.5rem);
+    border-top: 1px solid var(--color-hairline);
+  }
+
+  /* The eyebrow carries the block's single accent: a short tick before the mono
+     label, tying it to the accent rules on the section openers below. */
+  .cso__eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 0.7em;
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: var(--text-label);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-label);
+    font-weight: var(--weight-label);
+    color: var(--color-fg);
+  }
+  .cso__eyebrow::before {
+    content: '';
+    flex: none;
+    width: 1.6rem;
+    height: 2px;
+    background: var(--accent);
+  }
+
+  /* Description: lead-scale reading prose, the focal movement, one notch under
+     the hero lead so the hero stays the louder opener. Ink, capped measure,
+     balanced wrap. */
+  .cso__desc {
+    margin: clamp(1.1rem, 2.5vw, 1.6rem) 0 0;
+    max-width: 60ch;
+    font-family: var(--font-body);
+    font-size: clamp(1.15rem, 1.6vw, 1.45rem);
+    line-height: 1.45;
+    letter-spacing: -0.01em;
+    font-variation-settings: 'wght' 400;
+    color: var(--color-fg);
+    text-wrap: pretty;
+  }
+
+  /* Role: the first-person contribution, a recessive second movement, set off by
+     space (not a rule) and marked by its own mono key. */
+  .cso__role {
+    margin-block-start: clamp(2rem, 4.5vw, 3rem);
+    display: grid;
+    gap: clamp(0.55rem, 1.4vw, 0.8rem);
+  }
+  .cso__role-key {
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: var(--text-label);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-label);
+    font-weight: var(--weight-label);
+    color: var(--color-muted);
+  }
+  .cso__role-text {
+    margin: 0;
+    max-width: 65ch;
+    font-size: var(--text-md);
+    line-height: var(--leading-body);
+    color: var(--color-fg-lifted);
+    text-wrap: pretty;
+  }
+
+  /* Collaborators credit: a quiet trailing mono line, machine-plain like the
+     ledger keys. Warm-monochrome — metadata, not an accent moment. */
+  .cso__credit {
+    margin: clamp(1.5rem, 3.5vw, 2.25rem) 0 0;
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    line-height: 1.5;
+    letter-spacing: 0.005em;
+    color: var(--color-fg-lifted);
+  }
+  .cso__credit-key {
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-label);
+    font-size: var(--text-label);
+    font-weight: var(--weight-label);
+    color: var(--color-muted);
+  }
+
+  /* Reveal pre-state (motion only); the script removes [data-pre] on enter. */
+  .cso[data-pre] .cso__eyebrow,
+  .cso[data-pre] .cso__desc,
+  .cso[data-pre] .cso__role,
+  .cso[data-pre] .cso__credit {
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cso[data-pre] .cso__eyebrow,
+    .cso[data-pre] .cso__desc,
+    .cso[data-pre] .cso__role,
+    .cso[data-pre] .cso__credit {
+      opacity: 1;
+    }
+  }
+</style>
+
+<noscript>
+  <style>
+    .cso[data-pre] .cso__eyebrow,
+    .cso[data-pre] .cso__desc,
+    .cso[data-pre] .cso__role,
+    .cso[data-pre] .cso__credit {
+      opacity: 1 !important;
+    }
+  </style>
+</noscript>
+
+<script>
+  /* Overview reveal: eyebrow, description, role, then credit rise in reading
+     order, so the eye is walked down the lede and into the role. One
+     ScrollTrigger per block (one per page). Mirrors CaseStudyIntro's gating:
+     reduced motion and no-JS get the static block. */
+  import { gsap, ScrollTrigger } from '../lib/gsap';
+
+  type Cleanup = () => void;
+  const teardowns: Cleanup[] = [];
+
+  for (const root of gsap.utils.toArray<HTMLElement>('[data-cso]')) {
+    const tiers = gsap.utils.toArray<HTMLElement>(
+      root.querySelectorAll(
+        '.cso__eyebrow, .cso__desc, .cso__role, .cso__credit',
+      ),
+    );
+
+    const mm = gsap.matchMedia();
+
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+      gsap.set(tiers, { opacity: 0, y: 14 });
+
+      const st = ScrollTrigger.create({
+        trigger: root,
+        start: 'top 85%',
+        once: true,
+        onEnter: () => {
+          root.removeAttribute('data-pre');
+          gsap
+            .timeline({ defaults: { ease: 'expo.out' } })
+            .to(tiers, { opacity: 1, y: 0, duration: 0.75, stagger: 0.08 });
+        },
+      });
+      return () => st.kill();
+    });
+
+    mm.add('(prefers-reduced-motion: reduce)', () => {
+      root.removeAttribute('data-pre');
+      gsap.set(tiers, { opacity: 1, y: 0 });
+    });
+
+    teardowns.push(() => mm.kill());
+  }
+
+  window.addEventListener('beforeunload', () => {
+    for (const t of teardowns) t();
+  });
+</script>

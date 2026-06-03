@@ -1,0 +1,879 @@
+---
+/**
+ * Contact — the closing section (chapter 04 / 04) and the document's last
+ * spread. It is the bookend to the Hero: the page opens on the giant
+ * wordmark of the name and closes on an equally large invitation set in the
+ * same rare display cut, revealed with the same variable-font vocabulary
+ * (weight morph + staggered rise). DESIGN.md's Wide-Heavy
+ * Rarity Rule is updated to sanction this one closing use.
+ *
+ * Beats, top to bottom:
+ *   1. Chapter label   04 / 04 · Contact, matching every other section.
+ *   2. Wordmark        "Say hello." at near-hero display scale. The trailing
+ *                      period inks solid foreground, echoing the hero's OPEN
+ *                      FOR HIRE dot and COVER tick.
+ *   3. Actions         the email at headline scale as the primary affordance,
+ *                      a separate copy-to-clipboard button (link navigates,
+ *                      button copies, so the mailto semantics stay clean),
+ *                      LinkedIn + GitHub as secondary links, and a one-line
+ *                      availability note.
+ *   4. Colophon        the literal sign-off: a Hand-Set Issue credit line and
+ *                      a back-to-top link (useful on mobile, where the fixed
+ *                      Colophon mark is hidden).
+ *
+ * Index stays monochrome warm-paper; colour only ever ignites on hover/focus
+ * (plus the static warm period). Everything is reduced-motion gated with a
+ * clean static fallback, and the copy button is progressively enhanced: it
+ * ships hidden and is only revealed once JS wires it, so no-JS visitors never
+ * meet a dead control.
+ */
+
+import ChapterMasthead from './ChapterMasthead.astro';
+
+interface Props {
+  id: string;
+  chapterIndex: string;
+  chapterTotal: string;
+  chapterName: string;
+  meta: string;
+  wordmark: string;
+  email: string;
+  linkedIn: string;
+  linkedInLabel: string;
+  github: string;
+  githubLabel: string;
+  /** Optional résumé PDF. Surfaced as a third secondary link when present. */
+  resume?: string;
+  resumeLabel?: string;
+  availability: string;
+  /**
+   * Colophon, split into the parts a real book colophon names so the line can
+   * set each typeface in the face it credits (see .contact__type below). SR
+   * reads the spans inline as one clean sentence; the face-swap is visual only.
+   */
+  issue: string;
+  typeSans: string;
+  typeMono: string;
+  tooling: string;
+  backHref?: string;
+}
+
+const {
+  id,
+  chapterIndex,
+  chapterTotal,
+  chapterName,
+  meta,
+  wordmark,
+  email,
+  linkedIn,
+  linkedInLabel,
+  github,
+  githubLabel,
+  resume,
+  resumeLabel = 'Resume',
+  availability,
+  issue,
+  typeSans,
+  typeMono,
+  tooling,
+  backHref = '#top',
+} = Astro.props;
+
+const links = [
+  { label: linkedInLabel, href: linkedIn, file: false },
+  { label: githubLabel, href: github, file: false },
+  ...(resume ? [{ label: resumeLabel, href: resume, file: true }] : []),
+];
+---
+
+<section
+  id={id}
+  class="contact spread--ink home-band"
+  data-contact
+  data-pre
+  aria-labelledby={`${id}-heading`}
+>
+  <div class="contact__head">
+    <ChapterMasthead
+      index={chapterIndex}
+      total={chapterTotal}
+      name={chapterName}
+      meta={meta}
+      metaDot
+    />
+
+    <div class="contact__inner">
+    <h2
+      id={`${id}-heading`}
+      class="contact__wordmark"
+      data-contact-wordmark
+      aria-label={wordmark}
+    >
+      <span class="contact__wordmark-inner" data-wordmark-inner>{wordmark}</span>
+    </h2>
+
+    <div class="contact__actions">
+      <div class="contact__email-row" data-anim="c-email">
+        <a
+          class="contact__email"
+          href={`mailto:${email}`}
+          data-mag="0.4"
+          data-mag-cap="14"
+        >
+          <span class="contact__email-inner" data-mag-inner>{email}</span>
+        </a>
+        <button
+          class="contact__copy"
+          type="button"
+          data-copy={email}
+          data-copied="false"
+          data-mag="0.22"
+          data-mag-cap="8"
+          aria-label="Copy email address to clipboard"
+          hidden
+        >
+          <span class="contact__copy-label" data-copy-label>Copy</span>
+          <span class="contact__copy-tick" aria-hidden="true">✓</span>
+        </button>
+      </div>
+
+      <ul class="contact__links" role="list" data-anim="c-links">
+        {links.map((link) => (
+          <li>
+            <a
+              class="contact__link"
+              href={link.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-mag="0.22"
+              data-mag-cap="8"
+            >
+              {link.label}
+              <span class="contact__link-arrow" aria-hidden="true">↗</span>
+              <span class="contact__sr">{link.file ? ' (PDF, opens in a new tab)' : ' (opens in a new tab)'}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+
+      <p class="contact__availability" data-anim="c-avail">{availability}</p>
+    </div>
+    </div>
+  </div>
+
+  <footer class="contact__colophon" data-anim="c-colophon">
+    <p class="contact__credit">{issue}. Set in <span
+        class="contact__type contact__type--sans">{typeSans}</span> and <span
+        class="contact__type contact__type--mono">{typeMono}</span>. Built with {tooling}.</p>
+    <a class="contact__top" href={backHref} data-mag="0.2" data-mag-cap="7">
+      Back to top<span class="contact__top-arrow" aria-hidden="true">↑</span>
+    </a>
+  </footer>
+
+  <p class="contact__sr" role="status" aria-live="polite" data-copy-status></p>
+</section>
+
+<style>
+  /* Weight axis animated by GSAP (Schibsted Grotesk ships wght only).
+     Registering as <number> makes it interpolate inside font-variation-settings
+     without flicker, the same pattern the Hero and About use. */
+  @property --contact-wght { syntax: '<number>'; inherits: true; initial-value: 560; }
+
+  .contact {
+    --contact-wght: 560;
+
+    position: relative;
+    /* The closing bookend keeps real presence without claiming a near-full
+       screen: enough height to seat the giant wordmark, not so much that
+       space-between opens a dead band between the availability line and the
+       colophon on tall viewports. */
+    min-height: 62svh;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: clamp(2.25rem, 5vw, 3.5rem);
+    padding-block: clamp(2.75rem, 6vw, 4.5rem);
+    padding-inline: var(--gutter);
+    background: var(--color-bg);
+    /* Closing bookend: keep the top corners rounded (home-band), square the
+       bottom so the band sits flush at the foot of the page. */
+    border-radius: var(--radius-section) var(--radius-section) 0 0;
+  }
+
+  /* Head group: keeps the chapter masthead bound to the wordmark as one
+     unit at the top, so the flex space-between only pushes the colophon to
+     the foot. The masthead's own margin sets the gap to the wordmark. */
+  .contact__head {
+    width: 100%;
+  }
+
+  .contact__inner {
+    display: grid;
+    gap: clamp(2rem, 5vw, 3.25rem);
+    max-width: var(--content-max);
+    width: 100%;
+  }
+
+  /* --- The bookend wordmark ----------------------------------------- */
+
+  .contact__wordmark {
+    margin: 0;
+    color: var(--color-fg);
+    font-family: var(--font-display);
+    /* One notch under the hero's display so the close answers the open
+       without cloning it. Bounded to ~3x min so it never shouts on wide. */
+    font-size: clamp(3.25rem, 12vw, 10rem);
+    line-height: 0.9;
+    letter-spacing: -0.028em;
+    font-variation-settings: 'wght' var(--contact-wght);
+    text-wrap: balance;
+    text-rendering: geometricPrecision;
+    font-feature-settings: 'kern' 1, 'calt' 1;
+  }
+
+  .contact__wordmark-inner {
+    display: inline;
+  }
+
+  /* Per-character wrappers injected by JS. No overflow clipping: the tight
+     0.9 line-height makes the line-box shorter than the cap-height, so a
+     clip wipe would shave ascenders. The reveal uses translate + scaleY +
+     opacity instead, exactly like the Hero name. */
+  .contact__wordmark :global(.char) {
+    display: inline-block;
+  }
+  .contact__wordmark :global(.char__inner) {
+    display: inline-block;
+    will-change: transform, opacity;
+    transform-origin: 50% 100%;
+  }
+  .contact__wordmark :global(.char--space) {
+    width: 0.26em;
+  }
+  /* The trailing period: a solid foreground mark echoing the hero's OPEN
+     FOR HIRE dot and COVER · 2026 tick. Decorative, never a state or
+     meaning signal, so it doesn't violate "colour is never the only
+     signal." */
+  .contact__wordmark :global(.char--period .char__inner) {
+    color: var(--color-fg);
+  }
+
+  /* --- Actions ------------------------------------------------------- */
+
+  .contact__actions {
+    display: grid;
+    gap: clamp(1.5rem, 3.5vw, 2.25rem);
+    max-width: 52rem;
+  }
+
+  .contact__email-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.6em 1.1em;
+  }
+
+  .contact__email {
+    font-family: var(--font-display);
+    font-size: clamp(1.15rem, 4vw, 2.25rem);
+    font-variation-settings: 'wght' 460;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    color: var(--color-fg);
+    text-decoration: underline;
+    text-decoration-color: var(--color-hairline);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.18em;
+    /* Long address can never push past the viewport on narrow screens. */
+    overflow-wrap: anywhere;
+    transition:
+      text-decoration-color 200ms var(--ease-out-quart),
+      color 200ms var(--ease-out-quart);
+  }
+  .contact__email:hover,
+  .contact__email:focus-visible {
+    text-decoration-color: var(--color-fg);
+    color: var(--color-fg-lifted);
+  }
+
+  /* The email text rides a touch further than its link box under the
+     magnetic pull (JS sets a smaller offset here), giving the primary
+     action a subtle parallax depth. inline-block so the transform lands. */
+  .contact__email-inner {
+    display: inline-block;
+  }
+
+  .contact__copy {
+    display: inline-flex;
+    align-items: center;
+    margin: 0;
+    padding: 0.55em 0.85em;
+    min-height: 44px;
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+    background: transparent;
+    border: 1px solid var(--color-hairline);
+    border-radius: 2px;
+    cursor: pointer;
+    transition:
+      color 200ms var(--ease-out-quart),
+      border-color 200ms var(--ease-out-quart);
+  }
+  .contact__copy:hover,
+  .contact__copy:focus-visible {
+    color: var(--color-fg);
+    border-color: var(--color-fg);
+  }
+  .contact__copy[data-copied='true'] {
+    color: var(--color-fg);
+    border-color: var(--color-fg);
+  }
+
+  .contact__copy-tick {
+    /* Hidden until the copy lands. The label text also flips to "Copied",
+       so the confirmation is never carried by colour alone. At rest the tick
+       claims no width and no gap, so "Copy" sits snug inside the button
+       instead of leaving a dead column on the right; it unfurls only on the
+       deliberate copy click, the one moment a small width shift reads as
+       intent rather than jank. */
+    display: inline-flex;
+    overflow: hidden;
+    max-width: 0;
+    margin-left: 0;
+    opacity: 0;
+    color: var(--color-fg);
+    transition:
+      opacity 160ms var(--ease-out-quart),
+      max-width 200ms var(--ease-out-quart),
+      margin-left 200ms var(--ease-out-quart);
+  }
+  .contact__copy[data-copied='true'] .contact__copy-tick {
+    max-width: 1.2em;
+    margin-left: 0.4em;
+    opacity: 1;
+  }
+
+  /* --- Secondary links ---------------------------------------------- */
+
+  .contact__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5em 2em;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .contact__link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3em;
+    min-height: 44px;
+    font-size: var(--text-md);
+    font-weight: 500;
+    color: var(--color-fg);
+    text-decoration: none;
+    border-bottom: 1px solid var(--color-hairline);
+    transition:
+      border-bottom-color 200ms var(--ease-out-quart),
+      color 200ms var(--ease-out-quart);
+  }
+  .contact__link:hover,
+  .contact__link:focus-visible {
+    border-bottom-color: var(--color-fg);
+  }
+  .contact__link-arrow {
+    font-size: 0.85em;
+    transition: transform 240ms var(--ease-out-quart);
+  }
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .contact__link:hover .contact__link-arrow {
+      transform: translate(0.12em, -0.12em);
+    }
+  }
+
+  .contact__availability {
+    margin: 0;
+    max-width: 52ch;
+    font-size: var(--text-md);
+    /* Light-on-dark compensation per typography.md. */
+    line-height: 1.6;
+    letter-spacing: 0.005em;
+    color: var(--color-muted);
+    text-wrap: pretty;
+  }
+
+  /* --- Colophon (the sign-off) -------------------------------------- */
+
+  .contact__colophon {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.75rem var(--space-lg);
+    /* Full-bleed: break out of the section's inline gutter so the rule and
+       the credit / back-to-top span the full viewport width, then re-pad by
+       the gutter so the text stays aligned with the wordmark and email. */
+    margin-inline: calc(-1 * var(--gutter));
+    padding-inline: var(--gutter);
+    padding-top: clamp(1.5rem, 4vw, 2.5rem);
+    border-top: 1px solid var(--color-hairline);
+  }
+
+  .contact__credit {
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: var(--text-label);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-label);
+    color: var(--color-muted);
+    font-weight: var(--weight-label);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* The colophon's quiet joke: a typeface credit set in the typeface it
+     names. The line is mono by default, so swapping "Schibsted Grotesk" to
+     the display sans makes the credit demonstrate the two-voice system it
+     describes — the kind of detail the design-aware audience catches and a
+     template never bothers with. Mono stays mono; the contrast carries it. */
+  @property --type-wght {
+    syntax: '<number>';
+    inherits: false;
+    initial-value: 500;
+  }
+
+  .contact__type {
+    --type-wght: 500;
+    font-variation-settings: 'wght' var(--type-wght);
+  }
+  .contact__type--sans {
+    font-family: var(--font-body);
+    /* The sans reads slightly tighter than the mono's label tracking; ease it
+       back so the specimen sits flush in the line rather than gapping. */
+    letter-spacing: 0.04em;
+  }
+  .contact__type--mono {
+    font-family: var(--font-body);
+  }
+
+  /* Hover swells each name along the one real variable axis (the fonts ship
+     wght only) and lifts it out of the muted credit into full ink — a foundry
+     specimen that leans in when inspected. The morph runs through a registered
+     @property, the same axis vocabulary the wordmark opens and closes on, so
+     it interpolates smoothly. Hover-only and motion-gated; reduced motion and
+     touch get the static face-swap, which is the part that actually matters. */
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .contact__type {
+      transition:
+        --type-wght 320ms var(--ease-out-quart),
+        color 320ms var(--ease-out-quart);
+    }
+    .contact__type:hover {
+      --type-wght: 680;
+      color: var(--color-fg);
+    }
+  }
+
+  .contact__top {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45em;
+    min-height: 44px;
+    font-family: var(--font-body);
+    font-size: var(--text-label);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-label);
+    font-weight: var(--weight-label);
+    color: var(--color-fg);
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+    transition: border-bottom-color 200ms var(--ease-out-quart);
+  }
+  .contact__top:hover,
+  .contact__top:focus-visible {
+    border-bottom-color: var(--color-fg);
+  }
+  .contact__top-arrow {
+    transition: transform 240ms var(--ease-out-quart);
+  }
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .contact__top:hover .contact__top-arrow {
+      transform: translateY(-3px);
+    }
+  }
+
+  /* Shared designed focus ring for every interactive element here, matching
+     the monochrome focus treatment used across the index. */
+  .contact__email:focus-visible,
+  .contact__copy:focus-visible,
+  .contact__link:focus-visible,
+  .contact__top:focus-visible {
+    outline: 2px solid var(--color-fg);
+    outline-offset: 4px;
+    border-radius: 2px;
+  }
+
+  /* Visually-hidden helper for screen-reader-only text and the live region. */
+  .contact__sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  /* --- Pre-reveal state (motion only) ------------------------------- */
+
+  :global(.contact[data-pre]) [data-anim],
+  :global(.contact[data-pre]) [data-wordmark-inner],
+  :global(.contact[data-pre]) .contact__wordmark :global(.char__inner) {
+    opacity: 0;
+  }
+
+  /* Static fallbacks: when motion is reduced the choreography never runs, so
+     the pre-state must not leave anything hidden. */
+  @media (prefers-reduced-motion: reduce) {
+    :global(.contact[data-pre]) [data-anim],
+    :global(.contact[data-pre]) [data-wordmark-inner],
+    :global(.contact[data-pre]) .contact__wordmark :global(.char__inner) {
+      opacity: 1;
+    }
+  }
+
+  /* --- Narrow viewports --------------------------------------------- */
+
+  @media (max-width: 560px) {
+    .contact__colophon {
+      justify-content: flex-start;
+      gap: 0.85rem;
+    }
+  }
+</style>
+
+<noscript>
+  <style>
+    .contact[data-pre] [data-anim],
+    .contact[data-pre] [data-wordmark-inner],
+    .contact[data-pre] .contact__wordmark .char__inner { opacity: 1 !important; }
+  </style>
+</noscript>
+
+<script>
+  import { gsap } from '../lib/gsap';
+
+  type Cleanup = () => void;
+
+  /* Split the wordmark into per-character spans so the reveal can stagger and
+     the parent axis-morph reads glyph by glyph, the Hero name pattern. Spaces
+     keep word spacing; a trailing period is tagged so CSS can ink it warm. */
+  const splitToChars = (host: HTMLElement): HTMLElement[] => {
+    const inner = host.querySelector<HTMLElement>('[data-wordmark-inner]');
+    if (!inner) return [];
+    const text = host.getAttribute('aria-label') ?? inner.textContent ?? '';
+    const fragment = document.createDocumentFragment();
+    const inners: HTMLElement[] = [];
+    for (const ch of Array.from(text)) {
+      if (ch === ' ') {
+        const space = document.createElement('span');
+        space.className = 'char char--space';
+        space.setAttribute('aria-hidden', 'true');
+        fragment.appendChild(space);
+        continue;
+      }
+      const wrap = document.createElement('span');
+      wrap.className = ch === '.' ? 'char char--period' : 'char';
+      wrap.setAttribute('aria-hidden', 'true');
+      const innerSpan = document.createElement('span');
+      innerSpan.className = 'char__inner';
+      innerSpan.textContent = ch;
+      wrap.appendChild(innerSpan);
+      fragment.appendChild(wrap);
+      inners.push(innerSpan);
+    }
+    inner.replaceChildren(fragment);
+    inner.style.opacity = '1';
+    return inners;
+  };
+
+  /* Copy-to-clipboard: progressive enhancement. The button ships hidden and
+     is only revealed here, so a no-JS visitor never sees a dead control. */
+  const fallbackCopy = (text: string): boolean => {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch {
+      return false;
+    }
+  };
+
+  const initCopy = (root: HTMLElement): Cleanup => {
+    const btn = root.querySelector<HTMLButtonElement>('[data-copy]');
+    const status = root.querySelector<HTMLElement>('[data-copy-status]');
+    const label = btn?.querySelector<HTMLElement>('[data-copy-label]');
+    if (!btn) return () => {};
+
+    btn.hidden = false;
+    let timer = 0;
+
+    const onClick = async () => {
+      const text = btn.dataset.copy ?? '';
+      let ok = false;
+      try {
+        await navigator.clipboard.writeText(text);
+        ok = true;
+      } catch {
+        ok = fallbackCopy(text);
+      }
+      window.clearTimeout(timer);
+      if (!ok) {
+        // Don't fail silently: surface the address in the (sr-only) status line
+        // so a screen-reader user still gets it, and the button doesn't lie.
+        if (status) status.textContent = `Couldn't copy automatically. The address is ${text}.`;
+        timer = window.setTimeout(() => {
+          if (status) status.textContent = '';
+        }, 6000);
+        return;
+      }
+      btn.dataset.copied = 'true';
+      if (label) label.textContent = 'Copied';
+      if (status) status.textContent = 'Email address copied to clipboard.';
+      timer = window.setTimeout(() => {
+        btn.dataset.copied = 'false';
+        if (label) label.textContent = 'Copy';
+        if (status) status.textContent = '';
+      }, 2200);
+    };
+
+    btn.addEventListener('click', onClick);
+    return () => {
+      window.clearTimeout(timer);
+      btn.removeEventListener('click', onClick);
+    };
+  };
+
+  /* Magnetic affordance: interactive elements lean toward the pointer with a
+     spring-free expo glide (gsap.quickTo). The email is the primary action so
+     it pulls hardest and its text parallaxes a little further than its box.
+     Gated to fine-pointer + motion-allowed; touch and reduced-motion never
+     see it, and focus rings are untouched (the lean is hover-only). */
+  const initMagnetic = (root: HTMLElement): Cleanup => {
+    const mm = gsap.matchMedia();
+
+    mm.add(
+      '(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)',
+      () => {
+        const targets = gsap.utils.toArray<HTMLElement>(
+          root.querySelectorAll('[data-mag]'),
+        );
+        const teardown: Cleanup[] = [];
+
+        for (const el of targets) {
+          const strength = parseFloat(el.dataset.mag ?? '0.3');
+          const cap = parseFloat(el.dataset.magCap ?? '10');
+          const clampMove = gsap.utils.clamp(-cap, cap);
+          const innerEl = el.querySelector<HTMLElement>('[data-mag-inner]');
+
+          // Cache the resting rect on hover-in rather than reading layout on
+          // every pointermove; measuring from the resting centre also keeps the
+          // lean from chasing its own transform.
+          let rect = el.getBoundingClientRect();
+          const onEnter = () => {
+            rect = el.getBoundingClientRect();
+          };
+
+          const xTo = gsap.quickTo(el, 'x', { duration: 0.5, ease: 'expo.out' });
+          const yTo = gsap.quickTo(el, 'y', { duration: 0.5, ease: 'expo.out' });
+          const ixTo = innerEl
+            ? gsap.quickTo(innerEl, 'x', { duration: 0.6, ease: 'expo.out' })
+            : null;
+          const iyTo = innerEl
+            ? gsap.quickTo(innerEl, 'y', { duration: 0.6, ease: 'expo.out' })
+            : null;
+
+          const onMove = (e: PointerEvent) => {
+            const mx = clampMove((e.clientX - (rect.left + rect.width / 2)) * strength);
+            const my = clampMove((e.clientY - (rect.top + rect.height / 2)) * strength);
+            xTo(mx);
+            yTo(my);
+            ixTo?.(mx * 0.4);
+            iyTo?.(my * 0.4);
+          };
+          const onLeave = () => {
+            xTo(0);
+            yTo(0);
+            ixTo?.(0);
+            iyTo?.(0);
+          };
+
+          el.addEventListener('pointerenter', onEnter);
+          el.addEventListener('pointermove', onMove);
+          el.addEventListener('pointerleave', onLeave);
+          teardown.push(() => {
+            el.removeEventListener('pointerenter', onEnter);
+            el.removeEventListener('pointermove', onMove);
+            el.removeEventListener('pointerleave', onLeave);
+            gsap.set(innerEl ? [el, innerEl] : el, { x: 0, y: 0 });
+          });
+        }
+
+        return () => {
+          for (const fn of teardown) fn();
+        };
+      },
+    );
+
+    return () => mm.kill();
+  };
+
+  const initContact = (root: HTMLElement): Cleanup | undefined => {
+    const wordmark = root.querySelector<HTMLElement>('[data-contact-wordmark]');
+    if (!wordmark) return;
+
+    const cleanupCopy = initCopy(root);
+    const cleanupMagnetic = initMagnetic(root);
+
+    const masthead = root.querySelector<HTMLElement>('[data-chapter-masthead]');
+    const rule = root.querySelector<HTMLElement>('[data-chapter-rule]');
+    const email = root.querySelector<HTMLElement>('[data-anim="c-email"]');
+    const avail = root.querySelector<HTMLElement>('[data-anim="c-avail"]');
+    const colophon = root.querySelector<HTMLElement>('[data-anim="c-colophon"]');
+    const linkItems = gsap.utils.toArray<HTMLElement>(
+      root.querySelectorAll('[data-anim="c-links"] > li'),
+    );
+    const chars = splitToChars(wordmark);
+
+    const mm = gsap.matchMedia();
+
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+      gsap.set(masthead, { opacity: 0, y: 10 });
+      gsap.set(rule, { scaleX: 0, transformOrigin: 'left center' });
+      gsap.set(chars, {
+        opacity: 0,
+        yPercent: 40,
+        scaleY: 0.86,
+        transformOrigin: '50% 100%',
+      });
+      gsap.set(email, { opacity: 0, y: 18 });
+      gsap.set(linkItems, { opacity: 0, y: 14 });
+      gsap.set(avail, { opacity: 0, y: 14 });
+      gsap.set(colophon, { opacity: 0, y: 12 });
+
+      const tl = gsap.timeline({
+        defaults: { ease: 'expo.out' },
+        scrollTrigger: {
+          trigger: root,
+          start: 'top 75%',
+          once: true,
+          onEnter: () => root.removeAttribute('data-pre'),
+        },
+      });
+
+      tl
+        .to(masthead, { opacity: 1, y: 0, duration: 0.6 }, 0)
+        .to(rule, { scaleX: 1, duration: 0.9, ease: 'expo.out' }, 0.1)
+        // Wordmark: per-character rise + scaleY, with the parent weight axis
+        // settling (wght 620 → 560) at the same time, so the close uses the
+        // same vocabulary the hero opened with, in answer.
+        .to(
+          chars,
+          {
+            opacity: 1,
+            yPercent: 0,
+            scaleY: 1,
+            duration: 0.95,
+            stagger: { each: 0.04, from: 'start' },
+          },
+          0.1,
+        )
+        .fromTo(
+          wordmark,
+          { '--contact-wght': 620 },
+          {
+            '--contact-wght': 560,
+            duration: 1.1,
+            ease: 'expo.out',
+          },
+          0.1,
+        )
+        .to(email, { opacity: 1, y: 0, duration: 0.7 }, 0.5)
+        .to(linkItems, { opacity: 1, y: 0, duration: 0.6, stagger: 0.08 }, 0.6)
+        .to(avail, { opacity: 1, y: 0, duration: 0.6 }, 0.7)
+        .to(colophon, { opacity: 1, y: 0, duration: 0.6 }, 0.82);
+
+      return () => {
+        tl.scrollTrigger?.kill();
+        tl.kill();
+      };
+    });
+
+    mm.add('(prefers-reduced-motion: reduce)', () => {
+      root.removeAttribute('data-pre');
+      gsap.set([masthead, email, avail, colophon], { opacity: 1, y: 0 });
+      gsap.set(rule, { scaleX: 1 });
+      gsap.set(linkItems, { opacity: 1, y: 0 });
+      gsap.set(chars, { opacity: 1, yPercent: 0, scaleY: 1 });
+    });
+
+    return () => {
+      cleanupCopy();
+      cleanupMagnetic();
+      mm.kill();
+    };
+  };
+
+  /* The sign-off behind the sign-off: a note for whoever opens devtools, which
+     on a hiring portfolio is the most technical slice of the audience. It
+     surfaces the email as a second contact channel and stays in the brand's
+     dry, warm register. Email read from the copy button so there's one source
+     of truth; logged once. The same "detail a template would never make"
+     family as the moon glyph on the local clock. */
+  const signOff = () => {
+    const email =
+      document.querySelector<HTMLElement>('[data-copy]')?.dataset.copy ??
+      'sergei.borja0701@gmail.com';
+    const heading =
+      'color:#16140f;font:600 13px/1.6 "Schibsted Grotesk",system-ui,sans-serif';
+    const body =
+      'color:#6b645c;font:400 12px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace';
+    const mark =
+      'color:#16140f;font:600 12px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace';
+    console.log(
+      '%cYou opened the console. Curiosity noted.\n' +
+        '%cBuilt with Astro + GSAP, paired with Claude Code. No template. Every animation respects reduced-motion.\n' +
+        '%cOpen to work → ' +
+        email,
+      heading,
+      body,
+      mark,
+    );
+  };
+  signOff();
+
+  const roots = gsap.utils.toArray<HTMLElement>('[data-contact]');
+  const teardowns: Cleanup[] = [];
+  for (const root of roots) {
+    const cleanup = initContact(root);
+    if (cleanup) teardowns.push(cleanup);
+  }
+
+  window.addEventListener('beforeunload', () => {
+    for (const t of teardowns) t();
+  });
+</script>

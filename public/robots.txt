@@ -1,0 +1,5 @@
+# https://sergei-borja.dev
+User-agent: *
+Allow: /
+
+Sitemap: https://sergei-borja.dev/sitemap.xml

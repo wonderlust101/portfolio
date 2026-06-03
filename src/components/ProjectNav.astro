@@ -1,0 +1,271 @@
+---
+/**
+ * ProjectNav — the persistent header chrome on every /work/* case study.
+ *
+ * Three jobs, all load-bearing per PRODUCT.md and the wayfinding brief:
+ *   - A way back to the work index (the monochrome "baseline" the colour
+ *     bracket returns to), plus a quiet S·B home mark that returns to the very
+ *     top of the home page.
+ *   - Direct movement between projects: the centred ProjectSwitcher (one folio
+ *     per project, from src/lib/projects.ts) lets a reader hop between studies
+ *     in one click. The current study is marked and names itself, expanding to
+ *     "folio · title".
+ *   - A contact affordance reachable in one interaction from anywhere on a long
+ *     page. Within-study section navigation stays in the body (SectionNav).
+ *
+ * It reads the page's scoped palette through the shared tokens, so the switcher's
+ * active folio wears navy on the Excel study and blueprint ink on the VR study
+ * without per-page overrides. It carries a solid backing + hairline at all
+ * times: each study opens on a full-viewport coloured hero, and a transparent
+ * or translucent bar lets that hero's large type bleed through into a muddy
+ * band, so the chrome stays opaque from the top of the page down.
+ *
+ * Height is fixed to --nav-h so the in-body section nav can stick precisely
+ * beneath it.
+ */
+import ProjectSwitcher from './ProjectSwitcher.astro';
+
+interface Props {
+  /** Current project id, marked in the switcher. */
+  current: string;
+  /** Home mark target (the very top of the home page). */
+  homeHref?: string;
+  /** Back-to-index target. */
+  backHref?: string;
+  backLabel?: string;
+  /** In-page jump to the closing contact bookend. */
+  contactHref?: string;
+  /** Resume PDF. When set, a quiet external link sits left of the contact CTA. */
+  resumeHref?: string;
+  resumeLabel?: string;
+}
+
+const {
+  current,
+  homeHref = '/',
+  backHref = '/#work',
+  backLabel = 'Work',
+  contactHref = '#say-hello',
+  resumeHref,
+  resumeLabel = 'Resume',
+} = Astro.props;
+---
+
+<nav class="pnav" aria-label="Case study">
+  <div class="pnav__lead">
+    <a class="pnav__home" href={homeHref} aria-label="Sergei Borja, home">
+      <span aria-hidden="true">S·B</span>
+    </a>
+    <a class="pnav__back" href={backHref}>
+      <span class="pnav__back-arrow" aria-hidden="true">&larr;</span>
+      <span class="pnav__back-label">{backLabel}</span>
+    </a>
+  </div>
+
+  <div class="pnav__here">
+    <ProjectSwitcher current={current} tone="accent" />
+  </div>
+
+  <div class="pnav__right">
+    {resumeHref && (
+      <a
+        class="pnav__resume"
+        href={resumeHref}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <span class="pnav__resume-label">{resumeLabel}</span>
+        <span class="pnav__resume-ext" aria-hidden="true">↗</span>
+        <span class="pnav__sr"> (PDF, opens in a new tab)</span>
+      </a>
+    )}
+    <a class="pnav__contact" href={contactHref}>
+      <span>Say hello</span>
+      <span class="pnav__contact-mark" aria-hidden="true"></span>
+    </a>
+  </div>
+</nav>
+
+<style>
+  .pnav {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: var(--space-md);
+    /* Fixed height so the in-body SectionNav can stick exactly beneath it. */
+    min-height: var(--nav-h, 3.5rem);
+    padding: 0 var(--gutter);
+    /* Solid backing + hairline at all times. The studies open on a full-viewport
+       coloured hero; a transparent or translucent bar lets that hero's large
+       type bleed through into a muddy band, so the chrome stays opaque. */
+    background: var(--color-bg);
+    border-bottom: 1px solid var(--color-hairline);
+  }
+
+  /* Left cluster: the S·B home mark and the back-to-Work link. */
+  .pnav__lead {
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    gap: clamp(0.75rem, 2vw, 1.4rem);
+  }
+
+  .pnav__home {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    font-variation-settings: 'wght' 600;
+    letter-spacing: 0.12em;
+    color: var(--color-fg);
+    text-decoration: none;
+    opacity: 0.85;
+    transition: opacity 220ms var(--ease-out-quart);
+  }
+  .pnav__home:hover,
+  .pnav__home:focus-visible {
+    opacity: 1;
+  }
+
+  .pnav__back,
+  .pnav__contact {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+    min-height: 44px;
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    letter-spacing: 0.03em;
+    color: var(--color-fg);
+    text-decoration: none;
+  }
+
+  /* Resume + contact share the trailing column so the centred switcher stays
+     put. Resume is the quiet one (text + ↗); contact keeps its open-for-hire dot. */
+  .pnav__right {
+    justify-self: end;
+    display: inline-flex;
+    align-items: center;
+    gap: clamp(0.85rem, 2vw, 1.5rem);
+  }
+
+  .pnav__resume {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    min-height: 44px;
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    letter-spacing: 0.03em;
+    color: var(--color-fg);
+    text-decoration: none;
+  }
+  .pnav__resume-label {
+    border-bottom: 1px solid transparent;
+    transition: border-color 220ms var(--ease-out-quart);
+    line-height: 1.1;
+  }
+  .pnav__resume:hover .pnav__resume-label,
+  .pnav__resume:focus-visible .pnav__resume-label {
+    border-bottom-color: currentColor;
+  }
+  .pnav__resume-ext {
+    display: inline-block;
+    font-size: 0.85em;
+    color: var(--color-muted);
+    transition:
+      transform 280ms var(--ease-out-quart),
+      color 220ms var(--ease-out-quart);
+  }
+  .pnav__resume:hover .pnav__resume-ext,
+  .pnav__resume:focus-visible .pnav__resume-ext {
+    color: var(--color-fg);
+  }
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .pnav__resume:hover .pnav__resume-ext {
+      transform: translate(0.12em, -0.12em);
+    }
+  }
+
+  .pnav__sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .pnav__back-arrow {
+    display: inline-block;
+    transition: transform 300ms var(--ease-out-quart);
+  }
+  .pnav__back-label,
+  .pnav__contact span:first-child {
+    border-bottom: 1px solid transparent;
+    transition: border-color 220ms var(--ease-out-quart);
+    line-height: 1.1;
+  }
+  .pnav__back:hover .pnav__back-label,
+  .pnav__back:focus-visible .pnav__back-label,
+  .pnav__contact:hover span:first-child,
+  .pnav__contact:focus-visible span:first-child {
+    border-bottom-color: currentColor;
+  }
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .pnav__back:hover .pnav__back-arrow {
+      transform: translateX(-0.25em);
+    }
+  }
+
+  /* The contact mark echoes the hero/contact "open for hire" dot. */
+  .pnav__contact-mark {
+    width: 0.5em;
+    height: 0.5em;
+    border-radius: 50%;
+    background: var(--color-fg);
+    flex: none;
+  }
+
+  /* Centre: the project switcher (folios from projects.ts, active expanded to folio · title). */
+  .pnav__here {
+    justify-self: center;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .pnav__home:focus-visible,
+  .pnav__back:focus-visible,
+  .pnav__contact:focus-visible,
+  .pnav__resume:focus-visible {
+    outline: 2px solid var(--color-fg);
+    outline-offset: 4px;
+    border-radius: 2px;
+  }
+
+  /* Tight headers can't seat three trailing items; the résumé is reachable
+     from the contact bookend at the foot of every study, so drop it here
+     before it crowds the contact CTA. */
+  @media (max-width: 600px) {
+    .pnav__resume { display: none; }
+  }
+
+  /* Narrow: drop the S·B home mark so the back link, switcher, and contact
+     never collide. The switcher stays, it is the point of this header. */
+  @media (max-width: 520px) {
+    .pnav__home { display: none; }
+    .pnav {
+      gap: var(--space-sm);
+    }
+  }
+</style>
+

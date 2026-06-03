@@ -1,0 +1,316 @@
+---
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+
+interface Props {
+  portraitSrc: ImageMetadata;
+  portraitAlt: string;
+  initials: string;
+  backHref: string;
+}
+
+const { portraitSrc, portraitAlt, initials, backHref } = Astro.props;
+---
+
+<aside
+  class="colophon"
+  data-colophon
+  data-state="hidden"
+  aria-label="Page progress, back to top"
+>
+  <a class="colophon__link" href={backHref}>
+    <span class="colophon__avatar" aria-hidden="true">
+      <Image
+        src={portraitSrc}
+        alt=""
+        widths={[40, 80]}
+        sizes="40px"
+        format="webp"
+        loading="lazy"
+        decoding="async"
+      />
+    </span>
+    <span class="colophon__mark">
+      <span class="colophon__initials" aria-hidden="true">{initials}</span>
+      <span class="colophon__track" aria-hidden="true">
+        <span class="colophon__progress" data-colophon-progress></span>
+      </span>
+      <span class="colophon__cap" aria-hidden="true">↑</span>
+    </span>
+    <span class="colophon__sr">Set by {portraitAlt} · back to top</span>
+  </a>
+</aside>
+
+<style>
+  /* The cover portrait demoted to a marginal colophon — a small
+     "set by" mark that holds the right edge of the page once the hero
+     has handed the giant display slot to the works section.
+
+     Position: fixed so it persists across every chapter below the
+     hero. Vertical hairline doubles as a scroll-progress mark: its
+     fill height tracks how far through the document the reader is.
+     The Monochrome Index Rule still holds — no accent colour at rest;
+     the warm photo-extracted hue ignites only on hover/focus. */
+  .colophon {
+    position: fixed;
+    /* Vertically centred on the right edge: a scroll-progress rail belongs
+       beside the content, not in the top corner. The top corner is where
+       every chapter masthead's right-side meta lands when its heading is
+       scrolled up, so a top-anchored mark collides with that meta. Centred,
+       it clears the top band and sits just outboard of the index hover
+       plates (which already reserve right: 8rem). */
+    top: 50%;
+    right: clamp(1.25rem, 2.4vw, 2rem);
+    transform: translateY(-50%);
+    z-index: 10;
+    pointer-events: none;
+    opacity: 0;
+  }
+
+  .colophon[data-state='shown'] {
+    pointer-events: auto;
+  }
+
+  /* Over the warm-dark spreads (About, the Contact bookend) the fixed mark
+     would keep its light-spread ink and all but vanish. While a dark section
+     holds the colophon's vertical band, flip its tokens to the on-ink set.
+     JS toggles data-on-dark; the colour transitions below smooth the swap. */
+  .colophon[data-on-dark='true'] {
+    --color-fg: var(--on-ink-text);
+    --color-fg-lifted: oklch(82% 0.006 90);
+    --color-muted: var(--on-ink-muted);
+    --color-hairline: var(--on-ink-hairline);
+  }
+
+  .colophon__link {
+    display: grid;
+    grid-template-columns: auto auto;
+    column-gap: 0.7rem;
+    align-items: start;
+    text-decoration: none;
+    color: var(--color-fg);
+    padding: 0.25rem;
+    margin: -0.25rem;
+    border-radius: 4px;
+  }
+
+  .colophon__link:focus-visible {
+    outline: 2px solid var(--color-fg);
+    outline-offset: 4px;
+  }
+
+  .colophon__avatar {
+    display: block;
+    width: clamp(2rem, 2.6vw, 2.5rem);
+    height: clamp(2rem, 2.6vw, 2.5rem);
+    border-radius: 999px;
+    overflow: hidden;
+    background: var(--color-bg-sunken);
+    border: 1px solid var(--color-hairline);
+    transition: border-color 220ms var(--ease-out-quart);
+  }
+
+  .colophon__link:hover .colophon__avatar,
+  .colophon__link:focus-visible .colophon__avatar {
+    border-color: var(--color-fg);
+  }
+
+  .colophon__avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 18%;
+  }
+
+  .colophon__mark {
+    display: grid;
+    gap: 0.45rem;
+    justify-items: center;
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-muted);
+    line-height: 1;
+    padding-top: 0.45rem;
+  }
+
+  .colophon__initials {
+    color: var(--color-fg);
+    /* The S·B wordmark in the display face; tight tracking to feel hand-set
+       rather than UI-default. */
+    font-family: var(--font-display);
+    font-variation-settings: "wght" 600;
+    letter-spacing: 0.14em;
+    transition: color 320ms var(--ease-out-quart);
+  }
+
+  .colophon__track {
+    position: relative;
+    width: 1px;
+    height: clamp(5rem, 12vh, 9rem);
+    background: var(--color-hairline);
+    transition: background-color 320ms var(--ease-out-quart);
+    /* The track itself is the muted hairline; .colophon__progress is
+       the inked portion riding scroll position. */
+  }
+
+  .colophon__progress {
+    position: absolute;
+    top: 0;
+    left: -0.5px;
+    width: 2px;
+    height: 100%;
+    background: var(--color-fg);
+    transform: scaleY(0);
+    transform-origin: top center;
+    /* Fill is driven by a transform (scaleY 0 → 1) under ScrollTrigger scrub,
+       not height: a composited property, so there's no per-frame layout. No CSS
+       transition — it would lag the wheel and feel rubbery. */
+  }
+
+  .colophon__link:hover .colophon__progress,
+  .colophon__link:focus-visible .colophon__progress {
+    background: var(--color-fg-lifted);
+  }
+
+  .colophon__cap {
+    color: var(--color-fg);
+    font-family: var(--font-display);
+    font-size: 0.8rem;
+    transition:
+      transform 240ms var(--ease-out-quart),
+      color 320ms var(--ease-out-quart);
+  }
+
+  .colophon__link:hover .colophon__cap,
+  .colophon__link:focus-visible .colophon__cap {
+    transform: translateY(-3px);
+  }
+
+  .colophon__sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  /* Hide on narrow viewports — the hero portrait demote already shrinks
+     to a small thumb on phone widths; a second fixed mark would crowd. */
+  @media (max-width: 640px) {
+    .colophon { display: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .colophon {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  import { gsap, ScrollTrigger } from '../lib/gsap';
+
+  const colophons = gsap.utils.toArray<HTMLElement>('[data-colophon]');
+
+  for (const col of colophons) {
+    const progress = col.querySelector<HTMLElement>('[data-colophon-progress]');
+    const hero = document.querySelector<HTMLElement>('[data-hero]');
+    if (!progress) continue;
+
+    // Dark-spread awareness. Runs regardless of reduced motion (it observes,
+    // it doesn't animate): while a warm-dark section holds the colophon's
+    // vertical centre, flip its tokens to the on-ink set so the mark reads.
+    const darkSections = gsap.utils.toArray<HTMLElement>('.spread--ink');
+    if (darkSections.length) {
+      let active = 0;
+      const syncDark = () => {
+        col.dataset.onDark = active > 0 ? 'true' : 'false';
+      };
+      syncDark();
+      for (const sec of darkSections) {
+        ScrollTrigger.create({
+          trigger: sec,
+          start: 'top center',
+          end: 'bottom center',
+          onToggle: (self) => {
+            active += self.isActive ? 1 : -1;
+            syncDark();
+          },
+        });
+      }
+    }
+
+    const mm = gsap.matchMedia();
+
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+      // Reveal: the colophon arrives as the hero's bottom edge crosses
+      // the viewport — the exact moment the cover wordmark hands its
+      // display slot to II / Work. Scrubbed opacity makes the handoff
+      // feel like one continuous motion rather than two discrete events.
+      const revealTrigger = hero
+        ? ScrollTrigger.create({
+            trigger: hero,
+            start: 'bottom 70%',
+            end: 'bottom 10%',
+            scrub: 0.4,
+            // Opacity only: the CSS translateY(-50%) owns vertical centring,
+            // so the scrub must not touch transform or it would wipe it.
+            animation: gsap
+              .timeline()
+              .fromTo(col, { opacity: 0 }, { opacity: 1, ease: 'none' }, 0),
+            onUpdate: (self) => {
+              col.dataset.state = self.progress > 0.55 ? 'shown' : 'hidden';
+            },
+          })
+        : null;
+
+      // Scroll-progress mark. scaleY tracks document scroll position 0 → 1.
+      // Writing a transform each frame is composited (no layout invalidation)
+      // and matches the wheel without rubberbanding.
+      const progressTrigger = ScrollTrigger.create({
+        trigger: document.documentElement,
+        start: 'top top',
+        end: 'bottom bottom',
+        onUpdate: (self) => {
+          progress.style.transform = `scaleY(${self.progress.toFixed(4)})`;
+        },
+      });
+
+      return () => {
+        revealTrigger?.kill();
+        progressTrigger.kill();
+      };
+    });
+
+    mm.add('(prefers-reduced-motion: reduce)', () => {
+      // No scrub animation — toggle visibility hard once past the hero
+      // and hold the progress fill at 100% as a static present-state
+      // mark. The colophon is decorative under reduced motion; the
+      // back-to-top link still works.
+      gsap.set(col, { opacity: 1 });
+
+      const toggle = () => {
+        const bottom = hero ? hero.getBoundingClientRect().bottom : 0;
+        const shown = bottom < window.innerHeight * 0.5;
+        col.dataset.state = shown ? 'shown' : 'hidden';
+        col.style.opacity = shown ? '1' : '0';
+      };
+      toggle();
+      progress.style.transform = 'scaleY(1)';
+      window.addEventListener('scroll', toggle, { passive: true });
+      window.addEventListener('resize', toggle);
+
+      return () => {
+        window.removeEventListener('scroll', toggle);
+        window.removeEventListener('resize', toggle);
+      };
+    });
+  }
+</script>

@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900" role="img" aria-label="Telus World of Science: a wayfinding pin framed by AR scan brackets.">
+  <defs>
+    <radialGradient id="twHl" cx="0.36" cy="0.3" r="0.9">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.12"/>
+      <stop offset="0.62" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <style>
+      .tw-bg     { fill: oklch(50% 0.18 320); }
+      .tw-mk     { fill: oklch(97% 0.012 320); }
+      .tw-bg-cut { fill: oklch(50% 0.18 320); }
+      .tw-ring   { fill: none; stroke: oklch(97% 0.012 320); stroke-opacity: 0.2; stroke-width: 7; }
+      .tw-frame  { fill: none; stroke: oklch(97% 0.012 320); stroke-opacity: 0.9; stroke-width: 14;
+                   stroke-linecap: round; stroke-linejoin: round; }
+    </style>
+  </defs>
+
+  <rect class="tw-bg" width="1200" height="900"/>
+  <rect width="1200" height="900" fill="url(#twHl)"/>
+
+  <!-- faint concentric scan rings: the AR target settling on a location -->
+  <circle class="tw-ring" cx="600" cy="430" r="205"/>
+  <circle class="tw-ring" cx="600" cy="430" r="150"/>
+
+  <!-- AR corner brackets: the four L-marks of a scan reticle -->
+  <g class="tw-frame">
+    <path d="M375 344 V280 H439"/>
+    <path d="M761 280 H825 V344"/>
+    <path d="M375 556 V620 H439"/>
+    <path d="M761 620 H825 V556"/>
+  </g>
+
+  <!-- wayfinding pin: head + point, with a punched-out centre -->
+  <path class="tw-mk" d="M600 338
+    a76 76 0 0 1 76 76
+    c0 54 -76 132 -76 132
+    c0 0 -76 -78 -76 -132
+    a76 76 0 0 1 76 -76 Z"/>
+  <circle class="tw-bg-cut" cx="600" cy="414" r="31"/>
+</svg>

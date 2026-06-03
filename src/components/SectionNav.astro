@@ -1,0 +1,442 @@
+---
+/**
+ * SectionNav — the in-body section navigator for case studies.
+ *
+ * It lives inside .cs__body (between the header and the Contact bookend), not
+ * in the header chrome, and is sticky within that container. Because .cs__body
+ * starts under the sticky ProjectNav and ends right before the Contact section,
+ * the nav naturally "starts under the header and ends before the contact": it
+ * pins as you read and scrolls away with the body before the bookend.
+ *
+ *   - Wide screens (>=1080px): a sticky sidebar in the body's left grid column.
+ *     Section names always visible, current one inked via scrollspy, a vertical
+ *     line beside them filled to reading progress.
+ *   - Narrow screens: a sticky "On this page" bar pinned just under the header
+ *     that opens a section list.
+ *
+ * Progressive enhancement (avoids the brittle <details> + ::details-content
+ * force-open): the panel is a plain, visible anchor list by default, so with no
+ * JS the wide sidebar and the narrow list both work and jump (scroll-margin-top
+ * clears the sticky bars). On load JS marks the root `.is-enhanced`, which turns
+ * the narrow panel into a collapsible dropdown behind a real `aria-expanded`
+ * toggle, and adds the active state + progress fill. No spatial motion, so it is
+ * reduced-motion safe.
+ */
+interface Section {
+  id: string;
+  label: string;
+}
+interface Props {
+  sections: Section[];
+}
+const { sections } = Astro.props;
+const first = sections[0]?.label ?? '';
+---
+
+<aside class="snav" data-snav>
+  <div class="snav__bar">
+    <button
+      class="snav__toggle"
+      type="button"
+      data-snav-toggle
+      aria-expanded="false"
+      aria-controls="snav-panel"
+      hidden
+    >
+      <span class="snav__toggle-eyebrow">On this page</span>
+      <span class="snav__toggle-current" data-snav-current>{first}</span>
+      <span class="snav__chev" aria-hidden="true"></span>
+    </button>
+  </div>
+
+  <nav class="snav__panel" id="snav-panel" aria-label="On this page" data-snav-panel>
+    <p class="snav__title" aria-hidden="true">On this page</p>
+    <div class="snav__inner">
+      <span class="snav__line" aria-hidden="true"></span>
+      <span class="snav__fill" data-snav-fill aria-hidden="true"></span>
+      <ol class="snav__list">
+        {sections.map((s) => (
+          <li class="snav__item">
+            <a class="snav__link" href={`#${s.id}`} data-snav-link data-target={s.id}>
+              <span class="snav__dot" aria-hidden="true"></span>
+              <span class="snav__label">{s.label}</span>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </nav>
+</aside>
+
+<style>
+  @property --snav-w {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 400;
+  }
+
+  /* ============================================================
+     Base = narrow screens: a sticky in-body bar pinned under the header.
+     ============================================================ */
+  .snav {
+    position: sticky;
+    top: var(--nav-h, 3.5rem);
+    z-index: 30;
+    background: var(--color-bg);
+    border-bottom: 1px solid var(--color-hairline);
+  }
+
+  .snav__toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+    width: 100%;
+    min-height: 2.9rem;
+    padding-inline: var(--gutter);
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+    text-align: left;
+    font-family: var(--font-body);
+    color: var(--color-fg);
+  }
+  .snav__toggle[hidden] { display: none; }
+  .snav__toggle-eyebrow {
+    font-family: var(--font-body);
+    font-size: var(--text-label);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-label);
+    font-weight: var(--weight-label);
+    color: var(--color-muted);
+  }
+  .snav__toggle-current {
+    font-size: var(--text-sm);
+    color: var(--accent-strong, var(--color-fg));
+    font-variation-settings: 'wght' 600;
+  }
+  .snav__chev {
+    margin-left: auto;
+    width: 0.5em;
+    height: 0.5em;
+    border-right: 1.5px solid var(--color-muted);
+    border-bottom: 1.5px solid var(--color-muted);
+    transform: rotate(45deg) translateY(-0.1em);
+    transition: transform 240ms var(--ease-out-quart);
+  }
+  .snav__toggle[aria-expanded='true'] .snav__chev {
+    transform: rotate(-135deg) translateY(-0.05em);
+  }
+  .snav__toggle:focus-visible {
+    outline: 2px solid var(--color-fg);
+    outline-offset: -3px;
+  }
+
+  /* Panel: by default (no JS) a visible in-flow list. */
+  .snav__panel {
+    padding: 0.25rem var(--gutter) 1rem;
+  }
+  /* Enhanced (JS on): the narrow panel becomes a collapsible dropdown. */
+  .snav.is-enhanced .snav__panel {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 5;
+    display: none;
+    background: var(--color-bg);
+    border-bottom: 1px solid var(--color-hairline);
+    box-shadow: 0 1rem 2rem oklch(20% 0.02 50 / 0.16);
+    max-height: 70svh;
+    overflow-y: auto;
+  }
+  .snav.is-enhanced .snav__panel[data-open] { display: block; }
+  .snav.is-enhanced .snav__title { display: none; } /* the toggle carries it */
+
+  .snav__title {
+    margin: 0 0 0.6rem 0.1rem;
+    font-family: var(--font-body);
+    font-size: var(--text-label);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-label);
+    font-weight: var(--weight-label);
+    color: var(--color-muted);
+  }
+  .snav__inner { position: relative; }
+  .snav__line,
+  .snav__fill { display: none; } /* progress rail is a wide-screen affordance */
+
+  .snav__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+  }
+  .snav__link {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    min-height: 44px;
+    text-decoration: none;
+    color: var(--color-muted);
+  }
+  .snav__dot {
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    border: 1px solid var(--color-hairline);
+    background: var(--color-bg);
+    transition:
+      background-color 0.3s var(--ease-out-quart),
+      border-color 0.3s var(--ease-out-quart),
+      transform 0.3s var(--ease-out-quart);
+  }
+  .snav__label {
+    --snav-w: 400;
+    font-family: var(--font-body);
+    font-size: var(--text-md);
+    line-height: 1.15;
+    color: var(--color-muted);
+    font-variation-settings: 'wght' var(--snav-w);
+    transition:
+      color 0.3s var(--ease-out-quart),
+      --snav-w 0.3s var(--ease-out-quart),
+      transform 0.3s var(--ease-out-quart);
+  }
+  .snav__link:hover .snav__label,
+  .snav__link:focus-visible .snav__label { color: var(--color-fg-lifted); }
+  .snav__link:hover .snav__dot,
+  .snav__link:focus-visible .snav__dot { border-color: var(--color-fg); }
+
+  /* The active section wears the project accent: a filled accent dot and the
+     readable accent cut for its label. --accent carries fills (the dot), and
+     --accent-strong carries accent-coloured text that clears AA on the warm
+     paper (see each work page's palette block). Both fall back to --color-fg
+     so the nav stays legible if ever rendered outside a project palette. */
+  .snav__link.is-active { color: var(--accent-strong, var(--color-fg)); }
+  .snav__link.is-active .snav__dot {
+    background: var(--accent, var(--color-fg));
+    border-color: var(--accent, var(--color-fg));
+    transform: scale(1.15);
+  }
+  .snav__link.is-active .snav__label {
+    color: var(--accent-strong, var(--color-fg));
+    --snav-w: 600;
+  }
+  .snav__link:focus-visible {
+    outline: 2px solid var(--color-fg);
+    outline-offset: 2px;
+    border-radius: 3px;
+  }
+
+  /* ============================================================
+     Wide screens: a sticky sidebar in the body's left grid column. The bar is
+     removed and the panel is the always-visible list with a progress rail.
+     Declared last so these win over the narrow rules at equal specificity.
+     ============================================================ */
+  @media (min-width: 1080px) {
+    .snav {
+      position: sticky;
+      top: calc(var(--nav-h, 3.5rem) + 1.25rem);
+      align-self: start;
+      z-index: 20;
+      background: transparent;
+      border-bottom: none;
+      padding-left: var(--gutter);
+      padding-top: 0.25rem;
+    }
+    .snav__bar { display: none; }
+
+    .snav__panel,
+    .snav.is-enhanced .snav__panel {
+      position: static;
+      display: block;
+      padding: 0;
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      max-height: none;
+      overflow: visible;
+    }
+    .snav__title,
+    .snav.is-enhanced .snav__title {
+      display: block;
+      margin: 0 0 0.9rem 0.1rem;
+      font-size: var(--text-xs);
+      letter-spacing: 0.16em;
+    }
+
+    .snav__line,
+    .snav__fill {
+      display: block;
+      position: absolute;
+      left: 0.5rem;
+      top: 0.8rem;
+      width: 1px;
+    }
+    .snav__line {
+      bottom: 0.8rem;
+      transform: translateX(-0.5px);
+      background: var(--color-hairline);
+    }
+    .snav__fill {
+      width: 2px;
+      transform: translateX(-1px);
+      height: calc(var(--snav-progress, 0) * (100% - 1.6rem));
+      background: var(--accent, var(--color-fg));
+    }
+
+    .snav__list { gap: 0.85rem; }
+    .snav__link {
+      display: grid;
+      grid-template-columns: 1rem 1fr;
+      gap: 0.6rem;
+      min-height: 1.6rem;
+    }
+    .snav__dot { justify-self: center; }
+    .snav__label {
+      font-size: var(--text-sm);
+      white-space: nowrap;
+    }
+    .snav__link.is-active .snav__label { transform: translateX(0.15rem); }
+  }
+</style>
+
+<noscript>
+  <style>
+    /* No JS: the progress fill never updates, so hide it (the line remains). */
+    .snav__fill { display: none !important; }
+  </style>
+</noscript>
+
+<script>
+  /* Scrollspy + reading progress + the narrow-screen disclosure. Plain DOM: an
+     IntersectionObserver for the active section and an rAF-throttled scroll read
+     for the fill. The active label is mirrored into the collapsed bar so it
+     always names where you are. */
+  const root = document.querySelector<HTMLElement>('[data-snav]');
+  if (root) {
+    const toggle = root.querySelector<HTMLButtonElement>('[data-snav-toggle]');
+    const panel = root.querySelector<HTMLElement>('[data-snav-panel]');
+    const currentEl = root.querySelector<HTMLElement>('[data-snav-current]');
+    const fill = root.querySelector<HTMLElement>('[data-snav-fill]');
+    const links = Array.from(root.querySelectorAll<HTMLAnchorElement>('[data-snav-link]'));
+    const targets = links
+      .map((l) => document.getElementById(l.dataset.target ?? ''))
+      .filter((el): el is HTMLElement => !!el);
+    const labelById = new Map(
+      links.map((l) => [
+        l.dataset.target ?? '',
+        l.querySelector('.snav__label')?.textContent ?? '',
+      ]),
+    );
+
+    root.classList.add('is-enhanced');
+
+    // --- Active section -------------------------------------------------
+    let activeId: string | null = null;
+    const setActive = (id: string | null) => {
+      if (!id || id === activeId) return;
+      activeId = id;
+      for (const l of links) {
+        const on = l.dataset.target === id;
+        l.classList.toggle('is-active', on);
+        if (on) l.setAttribute('aria-current', 'true');
+        else l.removeAttribute('aria-current');
+      }
+      if (currentEl) currentEl.textContent = labelById.get(id) ?? '';
+    };
+
+    // Track every section's current band-intersection, not just the ones that
+    // changed in this callback. IntersectionObserver only reports the entries
+    // whose state flipped, so picking the topmost from `entries` alone could
+    // drop a section that is still in the band but didn't change this tick —
+    // leaving the wrong item inked. Recomputing the topmost from the full set
+    // keeps the active section correct through fast scrolls and overlaps.
+    const inBand = new Map<Element, boolean>();
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) inBand.set(e.target, e.isIntersecting);
+        let top: Element | null = null;
+        let topY = Infinity;
+        for (const [el, on] of inBand) {
+          if (!on) continue;
+          const y = el.getBoundingClientRect().top;
+          if (y < topY) {
+            topY = y;
+            top = el;
+          }
+        }
+        if (top) setActive(top.id);
+      },
+      { rootMargin: '-40% 0px -55% 0px', threshold: 0 },
+    );
+    for (const t of targets) io.observe(t);
+    if (targets[0]) setActive(targets[0].id);
+
+    // --- Reading progress fill ----------------------------------------
+    // Progress spans the *reading region* — the top of the first section to the
+    // bottom of the last — not the whole document. The page keeps going past
+    // the final section into the prev/next handoff and the Contact bookend, but
+    // the rail only represents the section list and is sticky within that
+    // region. Measuring the whole document pinned the fill near ~75%: it could
+    // only reach 100% once the nav had already scrolled out of view. Referenced
+    // to the active band (~42% down the viewport, matching the scrollspy) so the
+    // fill and the inked section advance together and both complete on the last
+    // section.
+    const BAND = 0.42;
+    let ticking = false;
+    const paint = () => {
+      ticking = false;
+      if (!targets.length) return;
+      const start = targets[0].getBoundingClientRect().top + window.scrollY;
+      const end = targets[targets.length - 1].getBoundingClientRect().bottom + window.scrollY;
+      const span = end - start;
+      const line = window.scrollY + window.innerHeight * BAND;
+      const p = span > 0 ? Math.min(1, Math.max(0, (line - start) / span)) : 0;
+      fill?.style.setProperty('--snav-progress', p.toFixed(4));
+    };
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(paint);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    paint();
+
+    // --- Narrow-screen disclosure -------------------------------------
+    if (toggle && panel) {
+      toggle.hidden = false;
+      const setOpen = (open: boolean) => {
+        toggle.setAttribute('aria-expanded', String(open));
+        if (open) panel.setAttribute('data-open', '');
+        else panel.removeAttribute('data-open');
+      };
+      setOpen(false);
+      toggle.addEventListener('click', () => {
+        setOpen(toggle.getAttribute('aria-expanded') !== 'true');
+      });
+      for (const l of links) l.addEventListener('click', () => setOpen(false));
+      root.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
+          setOpen(false);
+          toggle.focus();
+        }
+      });
+      document.addEventListener('click', (e) => {
+        if (toggle.getAttribute('aria-expanded') === 'true' && !root.contains(e.target as Node)) {
+          setOpen(false);
+        }
+      });
+    }
+
+    window.addEventListener('beforeunload', () => {
+      io.disconnect();
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    });
+  }
+</script>

@@ -1,0 +1,1080 @@
+---
+/**
+ * Works section — chapter intro + image-forward Work index.
+ *
+ * The chapter intro (masthead + giant "II / Work" + lede) is preserved:
+ * it is the typographic destination of the hero's exit choreography.
+ *
+ * The Index is the showcase, a "gallery-wall" stack. Each case study is one
+ * full entry: a dominant project graphic on the left, a quiet proof panel
+ * on the right (mono index marker, title, one-line description, then the
+ * honest-signal credit block — role in ink, stack muted — and a year +
+ * "Read case study" affordance). Entries stack vertically with generous
+ * separation; each graphic is a bespoke domain motif on the project's
+ * signature hue (Tomo wears its logo), carrying the colour and the breadth
+ * (web / AR / VR) at a glance, the panel carries the proof. No invented
+ * metrics: the role,
+ * stack, and description are the signal (replacing the reference layout's
+ * hero number, which is both an absolute-ban template and a credibility trap
+ * on student work).
+ *
+ * One layer, progressively enhanced:
+ *   - The title is the primary case-study link; its ::after stretches over
+ *     the whole entry so the photo and panel are one click target. Projects
+ *     with a shipped deployment (e.g. the Excel Society Webflow build) carry
+ *     a second, independent "Live site" link lifted above that overlay (an
+ *     anchor cannot nest inside another).
+ *   - The photograph is decorative (aria-hidden); the primary link's
+ *     accessible name is just the project title.
+ *   - JS runs the scroll reveals (chapter intro + per-entry) and a scrubbed
+ *     image parallax; the hover lift is CSS-only, gated to fine pointers +
+ *     motion. Parallax and reveal are gated behind matchMedia; reduced motion
+ *     and no-JS get the complete static layout.
+ *
+ * Per DESIGN.md: index chrome stays monochrome warm-neutral on the warm-dark
+ * spread. Colour lives only inside the graphic tiles (that IS the work). Titles
+ * use the Title cut (~wght 560), not the rare display cut. Easing is
+ * exponential ease-out; only transforms / opacity animate, never layout.
+ */
+
+import ChapterMasthead from './ChapterMasthead.astro';
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+// Per-project signature hues live in the nav spine; reuse them for the tile
+// frame + sigil so the index hue matches each case study and the page-transition
+// wipe (one source of truth, no third copy).
+import { projects as navProjects } from '../lib/projects';
+
+interface StackLayer {
+  /** Layer name shown as the ledger key (Front-end, Back-end, Data...). */
+  category: string;
+  /** Technologies in that layer; rendered as a middot run of chips. */
+  items: string[];
+}
+
+interface Project {
+  id: string;
+  title: string;
+  year: string;
+  summary: string;
+  /** Honest depth tier (e.g. "Solo · Full-stack system"): the difficulty signal. */
+  buildType: string;
+  /** The genuinely hard capabilities, as a muted mono run. No invented metric. */
+  hardParts: string[];
+  /** Toolchain grouped by layer; the index shows the primary 3-4 layers. */
+  stack: StackLayer[];
+  href: string;
+  /** Live deployment or external artifact (live site, Figma prototype). */
+  liveHref?: string;
+  liveLabel?: string;
+  /** Shown in place of the secondary pill when there is no public link. */
+  liveNote?: string;
+  /** Bespoke motif tile (always present): the corner sigil when a real
+      screenshot exists, or the whole tile when one does not (VR, Telus). */
+  image: string;
+  alt: string;
+  /** Real product screen. When present it fills the tile edge-to-edge, the
+      motif demotes to a corner sigil, and the hue moves to a hairline frame. */
+  screenshot?: ImageMetadata;
+  /** In-voice alt for the real screen (it is evidence, not decoration). */
+  screenshotAlt?: string;
+}
+
+interface Props {
+  id: string;
+  chapterIndex: string;
+  chapterTotal: string;
+  chapterName: string;
+  meta: string;
+  display: string;
+  lede: string;
+  projects: Project[];
+}
+
+const { id, chapterIndex, chapterTotal, chapterName, meta, display, lede, projects } =
+  Astro.props;
+
+// The tile frame + sigil wear the project's signature hue (from the nav spine).
+// Falls back to ink so an off-list project never breaks the monochrome index.
+const accentFor = (pid: string): string =>
+  navProjects.find((n) => n.id === pid)?.accent ?? 'var(--color-fg)';
+---
+
+<section
+  id={id}
+  class="works spread--ink home-band"
+  data-works
+  data-pre
+  aria-labelledby={`${id}-heading`}
+>
+  <div class="works__chapter-wrap">
+    <ChapterMasthead
+      index={chapterIndex}
+      total={chapterTotal}
+      name={chapterName}
+      meta={meta}
+    />
+
+    <h2
+      id={`${id}-heading`}
+      class="works__display"
+      data-works-display
+      aria-label={display}
+    >
+      <span class="works__display-inner" data-display-inner>{display}</span>
+    </h2>
+
+    <p class="works__lede" data-works-lede>{lede}</p>
+  </div>
+
+  <div class="index" data-index>
+    <ol class="index__list" data-index-list role="list">
+      {projects.map((p, i) => {
+        const accent = accentFor(p.id);
+        return (
+          <li class="entry" data-row data-row-index={i} style={`--entry-accent: ${accent};`}>
+            {p.screenshot ? (
+              /* Real product screen fills the tile (edge-to-edge); the hue moves
+                 to a hairline frame + a brand sigil chip. The screen carries
+                 alt (it is evidence), so the figure is NOT aria-hidden. */
+              <figure class="entry__media entry__media--shot" data-media>
+                <div class="entry__media-track" data-parallax>
+                  <Image
+                    src={p.screenshot}
+                    alt={p.screenshotAlt ?? `${p.title}, screenshot`}
+                    class="entry__media-img"
+                    widths={[480, 720, 960, 1280, 1600, 1920]}
+                    sizes="(min-width: 860px) 42vw, 92vw"
+                    format="webp"
+                    quality={82}
+                    loading={i === 0 ? 'eager' : 'lazy'}
+                    decoding="async"
+                  />
+                </div>
+                <span class="entry__frame" aria-hidden="true"></span>
+                <span class="entry__sigil" aria-hidden="true">
+                  <img src={p.image} alt="" width="80" height="80" loading="lazy" decoding="async" />
+                </span>
+              </figure>
+            ) : (
+              /* No public screen yet (VR private build, Telus Figma): the motif
+                 tile carries the entry, decorative as before. */
+              <figure class="entry__media" data-media aria-hidden="true">
+                <div class="entry__media-track" data-parallax>
+                  <img
+                    src={p.image}
+                    alt=""
+                    class="entry__media-img"
+                    width="1200"
+                    height="900"
+                    loading={i === 0 ? 'eager' : 'lazy'}
+                    decoding="async"
+                  />
+                </div>
+              </figure>
+            )}
+
+            <div class="entry__panel" data-panel>
+              {/* The year as a quiet dateline kicker. The per-entry WK 01/04
+                  ticker is retired: the chapter masthead (02 / 04) and the
+                  II / Work display carry the section's one numbering voice. */}
+              <div class="entry__meta">
+                <span class="entry__year">{p.year}</span>
+              </div>
+
+              <h3 class="entry__title">{p.title}</h3>
+
+              <p class="entry__summary">{p.summary}</p>
+
+              {/* The difficulty signal: an honest build-type tier in ink, then
+                  the genuinely hard capabilities as a muted mono run. No gauge,
+                  no invented score; the substance is the difficulty cue. */}
+              <div class="entry__depth">
+                <p class="entry__buildtype">{p.buildType}</p>
+                <ul class="entry__hardparts" role="list" aria-label="Engineering highlights">
+                  {p.hardParts.map((h) => (
+                    <li class="entry__hardpart">{h}</li>
+                  ))}
+                </ul>
+              </div>
+
+              {/* The toolchain, grouped by layer: a mono ledger that reads as a
+                  spec sheet, collapsed by default so the resting panel stays
+                  calm. An ARIA button + region disclosure (not native <details>)
+                  so the grid-template-rows expand DESIGN.md prescribes animates
+                  in both directions; collapsed in CSS, expanded by <noscript>
+                  for no-JS. The script wires the toggle + aria-expanded. */}
+              <div class="entry__stack" data-stack>
+                <button
+                  type="button"
+                  class="entry__stack-summary"
+                  aria-expanded="false"
+                  aria-controls={`work-stack-${p.id}`}
+                >
+                  <span class="entry__stack-label">Stack</span>
+                  <svg
+                    class="entry__stack-chevron"
+                    viewBox="0 0 16 16"
+                    width="13"
+                    height="13"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.6"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M4 6l4 4 4-4" />
+                  </svg>
+                </button>
+                <div class="entry__stack-region" id={`work-stack-${p.id}`}>
+                  <div class="entry__stack-inner">
+                    <dl class="entry__stack-list" aria-label="Tech stack by layer">
+                      {p.stack.map((layer) => (
+                        <div class="entry__layer">
+                          <dt class="entry__layer-key">{layer.category}</dt>
+                          <dd class="entry__layer-items">
+                            <ul class="entry__run" role="list">
+                              {layer.items.map((it) => (
+                                <li class="entry__chip">{it}</li>
+                              ))}
+                            </ul>
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </div>
+                </div>
+              </div>
+
+              {/* Two explicit actions, the entry's only links: a filled primary
+                  to the case study, an outline secondary to the live work (or a
+                  quiet note where there is no public build). No card overlay. */}
+              <div class="entry__cta">
+                <div class="entry__pills">
+                  <a
+                    class="entry__pill entry__pill--primary"
+                    href={p.href}
+                    aria-label={`Read the ${p.title} case study`}
+                  >
+                    <span>Read case study</span>
+                    <span class="entry__pill-arrow" aria-hidden="true">→</span>
+                  </a>
+                  {p.liveHref ? (
+                    <a
+                      class="entry__pill entry__pill--ghost"
+                      href={p.liveHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`${p.liveLabel ?? 'Live site'}: ${p.title} (opens in a new tab)`}
+                    >
+                      <span>{p.liveLabel ?? 'Live site'}</span>
+                      <span class="entry__pill-ext" aria-hidden="true">↗</span>
+                    </a>
+                  ) : (
+                    p.liveNote && <span class="entry__note">{p.liveNote}</span>
+                  )}
+                </div>
+              </div>
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+  </div>
+</section>
+
+<style>
+  @property --works-wght { syntax: '<number>'; inherits: true; initial-value: 500; }
+
+  /* ============================================================
+     Chapter intro: preserved layout + animation hooks.
+     ============================================================ */
+
+  .works {
+    position: relative;
+    padding-block: clamp(5rem, 12vw, 10rem) clamp(4rem, 10vw, 8rem);
+    background: var(--color-bg);
+  }
+
+  .works__chapter-wrap {
+    padding-inline: var(--gutter);
+    padding-bottom: clamp(2.5rem, 7vw, 5rem);
+  }
+
+  .works__display {
+    margin: 0;
+    color: var(--color-fg);
+    font-family: var(--font-display);
+    /* Matched to the Contact "Say hello." wordmark so the work opener and
+       the closing wordmark sit at the same display scale. */
+    font-size: clamp(3.25rem, 12vw, 10rem);
+    line-height: 0.9;
+    letter-spacing: -0.042em;
+    font-variation-settings: 'wght' var(--works-wght);
+    overflow-x: clip;
+    overflow-y: visible;
+    text-rendering: geometricPrecision;
+    font-feature-settings: 'kern' 1, 'calt' 1;
+    user-select: none;
+  }
+
+  .works__display-inner { display: inline-block; }
+  .works__display :global(.char) { display: inline-block; position: relative; }
+  .works__display :global(.char__inner) {
+    display: inline-block;
+    will-change: transform, opacity;
+    transform-origin: 50% 100%;
+  }
+  .works__display :global(.char--space) { width: 0.22em; }
+
+  .works__lede {
+    margin: clamp(1.5rem, 3vw, 2.5rem) 0 0;
+    font-family: var(--font-body);
+    font-size: var(--text-lead);
+    line-height: var(--leading-lead);
+    font-weight: 300;
+    font-variation-settings: var(--axis-lead);
+    letter-spacing: var(--tracking-lead);
+    max-width: 38ch;
+    color: var(--color-fg);
+  }
+
+  :global(.works[data-pre]) [data-display-inner],
+  :global(.works[data-pre]) .works__display :global(.char__inner),
+  :global(.works[data-pre]) [data-works-lede] {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(.works[data-pre]) [data-display-inner],
+    :global(.works[data-pre]) .works__display :global(.char__inner),
+    :global(.works[data-pre]) [data-works-lede] {
+      opacity: 1;
+    }
+  }
+
+  /* ============================================================
+     Image-forward Work index: a vertical stack of project entries,
+     each a dominant photograph + a quiet proof panel.
+     ============================================================ */
+
+  .index {
+    padding-inline: var(--gutter);
+  }
+
+  /* Reserve a right-hand band wherever the Colophon's fixed "back to top"
+     mark floats (it sits at top:50%, right ~2rem, ~2.5rem wide, above 640px).
+     This both keeps the panel's right-aligned read affordance clear of the
+     mark and gives the proof column the right margin the reference has. */
+  @media (min-width: 641px) {
+    .index {
+      padding-right: clamp(2.5rem, 4vw, 4rem);
+    }
+  }
+
+  .index__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    /* Generous separation between entries, split around a hairline divider:
+       the gap is the breathing room above each rule, the entry's padding-top
+       is the room below it, so the line sits centred in the whitespace. */
+    gap: clamp(3rem, 6.5vw, 6rem);
+  }
+
+  /* Entry = the grid. Photo dominates (left), panel proves (right, top-aligned
+     so the marker sits level with the image top). */
+  .entry {
+    position: relative;
+    /* Own stacking context so the photo's GSAP transform (its own context) and
+       the panel order predictably against each other. */
+    isolation: isolate;
+    margin: 0;
+    display: grid;
+    /* Media column narrowed (was 1.55fr originally) so the photograph reads
+       thinner; the panel reclaims the freed width rather than leaving a void.
+       Paired with the media's aspect-ratio below, which is tightened in step
+       so the narrower image keeps the same height it had at 16/9. */
+    grid-template-columns: minmax(0, 0.86fr) minmax(14rem, 0.8fr);
+    column-gap: clamp(1.5rem, 3vw, 3rem);
+    align-items: start;
+    color: var(--color-fg);
+  }
+
+  /* Hairline divider between entries: a single full-width rule centred in the
+     inter-entry whitespace (gap above, padding below). On-ink hairline via the
+     spread remap. Never a side-stripe; a full top border only. */
+  .entry:not(:first-child) {
+    border-top: 1px solid var(--color-hairline);
+    padding-top: clamp(3rem, 6.5vw, 6rem);
+  }
+
+  /* ---- Photograph. The only colour on the section (the work itself).
+     Three transform layers, one per concern, so none fight over a single
+     inline transform: the FIGURE carries the one-shot reveal scale, the
+     TRACK carries the scroll parallax (scrub), the IMG carries the hover
+     lift. ---------------------------------------------------------------- */
+  .entry__media {
+    grid-column: 1;
+    /* z-index:0 keeps the transformed figure (its GSAP transform forms a
+       stacking context) painting below the panel, never over its controls. */
+    position: relative;
+    z-index: 0;
+    margin: 0;
+    /* Tightened from 16/9 to 5/4 to match the narrower media column above:
+       the ~30% loss of width (vs the original 1.55fr/16-9 box) is offset by
+       the taller ratio, so the rendered height stays essentially equal to the
+       original. The two values move together. Source images are 4:3,
+       object-fit: cover crops cleanly. */
+    aspect-ratio: 5 / 4;
+    overflow: hidden;
+    border-radius: var(--radius-figure);
+    background: var(--color-bg-sunken);
+  }
+  /* The track is taller than the frame so it can slide vertically without
+     ever exposing an edge; JS animates its yPercent on scroll (counter-drift).
+     Reduced motion / no-JS leave it centred and static. */
+  .entry__media-track {
+    position: relative;
+    width: 100%;
+    height: 150%;
+    top: -25%;
+    will-change: transform;
+  }
+  /* Real-screen tiles show in full: drop the parallax overhang (it would crop a
+     landscape screenshot on the sides). The image then fits the 5/4 frame
+     exactly. The reveal scale + hover zoom still give the tile life; only the
+     scroll-drift is dropped for shots (see the script). */
+  .entry__media--shot .entry__media-track {
+    height: 100%;
+    top: 0;
+  }
+  .entry__media-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    transform: scale(1.001);
+    transition:
+      transform 0.7s var(--ease-out-expo),
+      filter 0.7s var(--ease-out-expo);
+  }
+
+  /* ---- Real-screen tile. The bright screenshot is the work; the project hue
+     no longer fills the tile, it contains the screen as a hairline frame and
+     marks the corner as a small brand sigil chip. Hue stays contained to the
+     tile (frame + chip); the panel and every label stay monochrome, so the
+     Monochrome Index Rule holds in spirit (colour = the work). --------- */
+  .entry__frame {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    border: 1.5px solid var(--entry-accent, var(--color-fg));
+    border-radius: var(--radius-figure);
+    pointer-events: none;
+  }
+  /* The motif, demoted: the old full-bleed tile shrunk to a corner mark in its
+     own hue field, so the brand survives the switch to a real screenshot. */
+  .entry__sigil {
+    position: absolute;
+    z-index: 3;
+    right: 0.6rem;
+    bottom: 0.6rem;
+    width: clamp(2.1rem, 3.4vw, 2.9rem);
+    aspect-ratio: 1;
+    border-radius: 7px;
+    overflow: hidden;
+    border: 1px solid color-mix(in oklab, var(--entry-accent) 60%, transparent);
+    box-shadow: 0 6px 16px -9px oklch(16% 0.02 60 / 0.55);
+    pointer-events: none;
+  }
+  .entry__sigil img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* ---- Proof panel. Title and summary in the sans voice, then the depth
+     signal, the stack ledger, and the action pills in the mono/engineering
+     voice. The whole-entry link overlay is gone, so the panel is free to rise
+     on reveal (no containing-block constraint on a transform here). */
+  .entry__panel {
+    grid-column: 2;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  /* The year, a quiet mono dateline kicker above the title (the per-entry
+     numbering ticker is gone; the chapter masthead carries the one count). */
+  .entry__meta {
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+  }
+
+
+  /* Title: the Title cut (DESIGN.md §3), not the rare display cut reserved for
+     the hero name and contact bookend. A plain heading now, not a link: the two
+     pills below carry navigation, so the whole-entry overlay is gone. */
+  .entry__title {
+    /* Tight under the year kicker so the two read as one unit; lifted in size
+       and weight so the title, not the tile, anchors the entry. */
+    margin-top: clamp(0.45rem, 1vw, 0.75rem);
+    font-family: var(--font-display);
+    font-size: clamp(1.85rem, 2.9vw, 2.9rem);
+    line-height: 1.02;
+    letter-spacing: -0.022em;
+    font-variation-settings: 'wght' 580;
+    color: var(--color-fg);
+    text-wrap: balance;
+  }
+
+  /* One-line description: what the piece is, in body voice, muted. Capped
+     well under the 65ch measure since it sits in a narrow column. */
+  .entry__summary {
+    margin-top: clamp(0.7rem, 1.4vw, 1.05rem);
+    max-width: 46ch;
+    font-size: var(--text-md);
+    /* Light-on-dark perceived-weight compensation (typography.md). */
+    line-height: 1.55;
+    /* The description is the clear second element after the title: lifted above
+       the muted metadata so it reads brighter than the build-type label below. */
+    color: var(--color-fg-lifted);
+    text-wrap: pretty;
+  }
+
+  /* ---- The difficulty signal. An honest build-type tier in ink (the glance
+     read), then the genuinely hard capabilities as a muted mono run. The one
+     emphasised mono line in the panel; the substance is the difficulty cue, no
+     gauge, no invented score (PRODUCT.md: no invented metrics). ------------ */
+  .entry__depth {
+    margin-top: clamp(1.4rem, 2.8vw, 2.1rem);
+  }
+  .entry__buildtype {
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: clamp(0.8rem, 1vw, 0.9rem);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--color-fg);
+  }
+  .entry__hardparts {
+    margin: 0.55em 0 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.3em 0;
+    font-family: var(--font-body);
+    font-size: var(--text-label);
+    letter-spacing: var(--tracking-label);
+    /* The capabilities are the difficulty evidence: lifted to read at least as
+       bright as the stack tool names, a clear step under the ink build-type. */
+    color: var(--color-fg-lifted);
+  }
+  .entry__hardpart {
+    display: inline-flex;
+    align-items: baseline;
+  }
+  .entry__hardpart:not(:last-child)::after {
+    content: '·';
+    margin: 0 0.7em;
+    color: var(--color-hairline);
+  }
+
+  /* ---- The toolchain, grouped by layer, behind a collapsed-by-default
+     disclosure so the resting panel stays calm. The toggle is a quiet mono
+     control sitting tight under the depth signal (part of the same technical
+     group); the grouped ledger expands below it. ------------------------- */
+  .entry__stack {
+    /* Tight under the depth block: the toggle reads as the foot of the
+       technical group, not a separate movement. */
+    margin-top: clamp(0.7rem, 1.5vw, 1rem);
+  }
+
+  /* The toggle: a mono control, muted at rest, brightening on intent. Default
+     <button> chrome stripped; a ::before expands the tap target to ~44px
+     without inflating the visual height. */
+  .entry__stack-summary {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55em;
+    margin: 0;
+    /* A bordered, faintly-filled mono chip (rhyming with the folio ticker) so
+       the control reads as obviously interactive, not as quiet text. */
+    padding: 0.6em 0.9em;
+    border: 1px solid var(--color-hairline);
+    border-radius: 6px;
+    background: color-mix(in oklab, var(--color-fg) 5%, transparent);
+    cursor: pointer;
+    font-family: var(--font-body);
+    font-size: var(--text-label);
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+    font-weight: var(--weight-label);
+    color: var(--color-fg-lifted);
+    transition:
+      color 200ms var(--ease-out-quart),
+      border-color 200ms var(--ease-out-quart),
+      background-color 200ms var(--ease-out-quart);
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* Keep the tap target >=44px around the compact chip. */
+  .entry__stack-summary::before {
+    content: '';
+    position: absolute;
+    inset: -0.35rem -0.2rem;
+  }
+  .entry__stack-summary:hover {
+    color: var(--color-fg);
+    border-color: var(--color-fg);
+    background: color-mix(in oklab, var(--color-fg) 11%, transparent);
+  }
+  .entry__stack-summary:focus-visible {
+    outline: 2px solid var(--color-fg);
+    outline-offset: 3px;
+    color: var(--color-fg);
+    border-color: var(--color-fg);
+  }
+  .entry__stack-chevron {
+    display: inline-flex;
+    transition: transform 320ms var(--ease-out-expo);
+  }
+  .entry__stack[data-open] .entry__stack-chevron {
+    transform: rotate(180deg);
+  }
+
+  /* The expanding region: grid-template-rows 0fr -> 1fr (DESIGN.md's prescribed
+     collapse/expand), so open AND close animate from pure CSS. The inner clips
+     to the row track. The global reduced-motion rule collapses the transition
+     to instant. */
+  .entry__stack-region {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 360ms var(--ease-out-expo);
+  }
+  .entry__stack[data-open] .entry__stack-region {
+    grid-template-rows: 1fr;
+  }
+  .entry__stack-inner {
+    overflow: hidden;
+    min-height: 0;
+    /* Hidden from the a11y tree + tab order while collapsed (grid-rows alone
+       leaves zero-height content readable to screen readers, contradicting
+       aria-expanded). Visibility flips to visible immediately on open, and back
+       to hidden only at the end of the close, so content never vanishes
+       mid-animation. */
+    visibility: hidden;
+    transition: visibility 360ms var(--ease-out-expo);
+  }
+  .entry__stack[data-open] .entry__stack-inner {
+    visibility: visible;
+  }
+
+  /* The ledger, revealed inside the region. Two-column rows, the key auto-sized
+     to the longest layer so every run aligns. Padded down from the toggle so
+     the first layer has air when open. */
+  .entry__stack-list {
+    margin: 0;
+    padding-top: clamp(0.75rem, 1.6vw, 1.05rem);
+    display: grid;
+    gap: 0.5em;
+  }
+  .entry__layer {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 0.35em 1.1em;
+    align-items: baseline;
+  }
+  .entry__layer-key {
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: var(--text-label);
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+    font-weight: var(--weight-label);
+    color: var(--color-muted);
+  }
+  .entry__layer-items {
+    margin: 0;
+  }
+  /* The run: technologies as a wrapping mono line, middot-separated. A real
+     <ul> so a screen reader hears a list; the dots are decorative. Lifted a
+     touch above the muted keys so value reads brighter than label. */
+  .entry__run {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.3em 0;
+    font-family: var(--font-body);
+    font-size: var(--text-label);
+    letter-spacing: var(--tracking-label);
+    color: var(--color-fg-lifted);
+    font-variant-numeric: tabular-nums;
+  }
+  .entry__chip {
+    display: inline-flex;
+    align-items: baseline;
+  }
+  .entry__chip:not(:last-child)::after {
+    content: '·';
+    margin: 0 0.6em;
+    color: var(--color-hairline);
+  }
+
+  /* ---- The actions. The pills are the entry's only links; a clear gap sets
+     them off as the act-now zone after the content. */
+  .entry__cta {
+    margin-top: clamp(1.6rem, 3.2vw, 2.4rem);
+  }
+  /* Year: a dateline in the top meta row (mono, muted, never shrinks). */
+  .entry__year {
+    flex: none;
+    font-family: var(--font-body);
+    font-size: var(--text-label);
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+    font-weight: var(--weight-label);
+    color: var(--color-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .entry__pills {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.7rem 0.85rem;
+  }
+  /* Pills follow the case-study CaseStudyIntro mechanics (filled primary,
+     outline secondary, fill on interaction), recoloured monochrome for the
+     index: --accent resolves to ink here, so the filled pill is light-on-dark
+     on this warm-dark spread. 44px min target. */
+  .entry__pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+    min-height: 44px;
+    padding: 0.55em 1.25em;
+    border-radius: var(--radius-pill);
+    border: 1.5px solid var(--color-fg);
+    font-family: var(--font-body);
+    font-size: var(--text-md);
+    font-weight: 600;
+    letter-spacing: -0.005em;
+    text-decoration: none;
+    color: var(--color-fg);
+    background: transparent;
+    transition:
+      background-color 220ms var(--ease-out-quart),
+      color 220ms var(--ease-out-quart),
+      transform 280ms var(--ease-out-expo);
+  }
+  .entry__pill--primary {
+    background: var(--color-fg);
+    color: var(--color-bg);
+  }
+  .entry__pill-arrow,
+  .entry__pill-ext {
+    display: inline-block;
+    transition: transform 280ms var(--ease-out-expo);
+  }
+  .entry__pill--ghost:hover,
+  .entry__pill--ghost:focus-visible {
+    background: var(--color-fg);
+    color: var(--color-bg);
+  }
+  .entry__pill:focus-visible {
+    outline: 2px solid var(--color-fg);
+    outline-offset: 3px;
+  }
+
+  /* The honest stand-in where a project has no public link (the VR capstone).
+     A quiet mono note, not a button. */
+  .entry__note {
+    font-family: var(--font-body);
+    font-size: var(--text-label);
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+    font-weight: var(--weight-label);
+    color: var(--color-muted);
+  }
+
+  /* Visually-hidden text for the external-link new-tab cue. */
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  /* ---- Hover / focus: restrained, state-only (DESIGN.md Flat-By-Default).
+     The photo gains a slight zoom + lift, the arrow advances. Gated to fine
+     pointers + motion so touch and reduced-motion get a static, complete
+     layout with no hover-only behaviour. ------------------------------- */
+  @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+    /* Hovering the entry gives the photograph a faint, ambient zoom; it is not
+       a click affordance (only the pills navigate), just liveliness. */
+    .entry:hover .entry__media-img,
+    .entry:focus-within .entry__media-img {
+      transform: scale(1.035);
+      filter: brightness(1.05);
+    }
+    /* The pills lift, and their glyphs advance, on intent. */
+    .entry__pill:hover {
+      transform: translateY(-2px);
+    }
+    .entry__pill--primary:hover .entry__pill-arrow {
+      transform: translateX(0.3em);
+    }
+    .entry__pill--ghost:hover .entry__pill-ext {
+      transform: translate(0.15em, -0.15em);
+    }
+  }
+
+  /* Keyboard parity: the same glyph advance on focus, the motion cue a keyboard
+     user gets without hover. Cheap transforms; reduced motion collapses them. */
+  .entry__pill--primary:focus-visible .entry__pill-arrow {
+    transform: translateX(0.3em);
+  }
+  .entry__pill--ghost:focus-visible .entry__pill-ext {
+    transform: translate(0.15em, -0.15em);
+  }
+
+  /* ---- Intro pre-state for the entries (motion only). --------------- */
+  :global(.works[data-pre]) [data-row] { opacity: 0; }
+  @media (prefers-reduced-motion: reduce) {
+    :global(.works[data-pre]) [data-row] { opacity: 1; }
+  }
+
+  /* ---- Narrow viewports: photo over panel, single column. ----------- */
+  @media (max-width: 860px) {
+    .index__list {
+      gap: clamp(2.5rem, 9vw, 4rem);
+    }
+    .entry {
+      grid-template-columns: 1fr;
+      row-gap: clamp(1.25rem, 4vw, 1.9rem);
+    }
+    .entry:not(:first-child) {
+      padding-top: clamp(2.5rem, 9vw, 4rem);
+    }
+    .entry__media {
+      grid-column: 1;
+      aspect-ratio: 16 / 10;
+    }
+    .entry__panel {
+      grid-column: 1;
+    }
+    .entry__summary {
+      max-width: 80ch;
+    }
+  }
+</style>
+
+<noscript>
+  <style>
+    .works[data-pre] [data-display-inner],
+    .works[data-pre] [data-works-lede],
+    .works[data-pre] [data-row] { opacity: 1 !important; }
+    /* No JS: the stack toggle can't work, so reveal the full ledger and hide the
+       dead control. The data stays available; only the de-crowd is lost. */
+    .entry__stack-summary { display: none !important; }
+    .entry__stack-region { grid-template-rows: 1fr !important; }
+    .entry__stack-inner { visibility: visible !important; }
+  </style>
+</noscript>
+
+<script>
+  import { gsap } from '../lib/gsap';
+
+  type Cleanup = () => void;
+
+  /* =============================================================
+     Chapter intro: letter-stagger + weight-axis settle reveal.
+     ============================================================= */
+
+  const splitToChars = (host: HTMLElement, innerSelector: string): HTMLElement[] => {
+    const inner = host.querySelector<HTMLElement>(innerSelector);
+    if (!inner) return [];
+    const text = inner.textContent ?? '';
+    const fragment = document.createDocumentFragment();
+    const spans: HTMLElement[] = [];
+    for (const ch of Array.from(text)) {
+      if (ch === ' ') {
+        const sp = document.createElement('span');
+        sp.className = 'char char--space';
+        sp.setAttribute('aria-hidden', 'true');
+        fragment.appendChild(sp);
+        continue;
+      }
+      const wrap = document.createElement('span');
+      wrap.className = 'char';
+      wrap.setAttribute('aria-hidden', 'true');
+      const inn = document.createElement('span');
+      inn.className = 'char__inner';
+      inn.textContent = ch;
+      wrap.appendChild(inn);
+      fragment.appendChild(wrap);
+      spans.push(inn);
+    }
+    inner.replaceChildren(fragment);
+    inner.style.opacity = '1';
+    return spans;
+  };
+
+  const initChapterIntro = (root: HTMLElement): Cleanup | undefined => {
+    const display = root.querySelector<HTMLElement>('[data-works-display]');
+    const masthead = root.querySelector<HTMLElement>('[data-chapter-masthead]');
+    const rule = root.querySelector<HTMLElement>('[data-chapter-rule]');
+    const lede = root.querySelector<HTMLElement>('[data-works-lede]');
+    if (!display) return;
+
+    const chars = splitToChars(display, '[data-display-inner]');
+    const rows = gsap.utils.toArray<HTMLElement>(root.querySelectorAll('[data-row]'));
+    // Each entry reveals on its OWN trigger: the entries are tall (one near
+    // full-viewport image apiece), so a single shared stagger would fire the
+    // lower ones long before they scroll into view. Opacity rides the <li>;
+    // the photo (figure) and panel carry their own transforms.
+    const media = rows.map((r) => r.querySelector<HTMLElement>('[data-media]')!);
+    const tracks = rows.map((r) => r.querySelector<HTMLElement>('[data-parallax]')!);
+    // Each panel reveals as a staggered rise of its own tiers (marker, title,
+    // summary, the depth signal, the stack ledger, the action pills), matching
+    // CaseStudyIntro / ProjectOverview. Retiring the whole-entry link overlay
+    // freed the panel to use a transform here (it is no longer a containing
+    // block for a stretched ::after).
+    const panelTiers = rows.map((r) =>
+      gsap.utils.toArray<HTMLElement>(r.querySelectorAll('[data-panel] > *')),
+    );
+    const mm = gsap.matchMedia();
+
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+      gsap.set(chars, { opacity: 0, yPercent: 38, scaleY: 0.86, transformOrigin: '50% 100%' });
+      gsap.set(masthead, { opacity: 0, y: 10 });
+      gsap.set(rule, { scaleX: 0, transformOrigin: 'left center' });
+      gsap.set(lede, { opacity: 0, y: 16 });
+      gsap.set(rows, { opacity: 0 });
+      // The figure carries only the one-shot scale settle now; the vertical
+      // travel belongs to the parallax track below.
+      gsap.set(media, { scale: 1.06, transformOrigin: '50% 50%' });
+      // The panel tiers rise in reading order on their row's trigger.
+      panelTiers.forEach((tiers) => gsap.set(tiers, { opacity: 0, y: 18 }));
+
+      const intro = gsap.timeline({
+        defaults: { ease: 'expo.out' },
+        scrollTrigger: {
+          trigger: display,
+          start: 'top 78%',
+          once: true,
+          onEnter: () => root.removeAttribute('data-pre'),
+        },
+      });
+
+      intro
+        .to(masthead, { opacity: 1, y: 0, duration: 0.7 }, 0)
+        .to(rule, { scaleX: 1, duration: 0.9, ease: 'expo.out' }, 0.12)
+        .to(chars, { opacity: 1, yPercent: 0, scaleY: 1, duration: 1, stagger: { each: 0.04, from: 'start' } }, 0.05)
+        .fromTo(
+          display,
+          { '--works-wght': 620 },
+          { '--works-wght': 500, duration: 1.2, ease: 'expo.out' },
+          0.05,
+        )
+        .to(lede, { opacity: 1, y: 0, duration: 0.75 }, 0.55);
+
+      rows.forEach((row, i) => {
+        const tl = gsap.timeline({
+          scrollTrigger: { trigger: row, start: 'top 82%', once: true },
+        });
+        tl.to(row, { opacity: 1, duration: 0.7, ease: 'expo.out' }, 0)
+          .to(media[i], { scale: 1, duration: 1.15, ease: 'expo.out' }, 0)
+          .to(
+            panelTiers[i],
+            { opacity: 1, y: 0, duration: 0.8, stagger: 0.06, ease: 'expo.out' },
+            0.12,
+          );
+
+        // Counter-drift: the track drifts vertically as the entry crosses the
+        // viewport, scrubbed to scroll. The drift runs OPPOSITE to scroll,
+        // exaggerated: scrolling down drives the image up within the frame
+        // (y +18% → -18%), a pronounced counter-motion. The track overhangs the
+        // frame by 25% each side, so the ±18% travel never exposes an edge.
+        // Linear ease: motion is tied to scroll position, not eased on its own.
+        // Motif tiles keep the counter-drift. Real-screen tiles skip it: their
+        // overhang is removed so the screenshot shows in full, leaving nothing
+        // to slide (sliding would expose an edge).
+        if (!media[i].classList.contains('entry__media--shot')) {
+          gsap.fromTo(
+            tracks[i],
+            { yPercent: 18 },
+            {
+              yPercent: -18,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: row,
+                start: 'top bottom',
+                end: 'bottom top',
+                scrub: true,
+              },
+            },
+          );
+        }
+      });
+    });
+
+    mm.add('(prefers-reduced-motion: reduce)', () => {
+      root.removeAttribute('data-pre');
+      gsap.set(chars, { opacity: 1, yPercent: 0, scaleY: 1 });
+      gsap.set([masthead, lede], { opacity: 1, y: 0 });
+      gsap.set(rule, { scaleX: 1 });
+      gsap.set(rows, { opacity: 1 });
+      gsap.set(media, { scale: 1 });
+      gsap.set(tracks, { yPercent: 0, scale: 1 });
+      panelTiers.forEach((tiers) => gsap.set(tiers, { opacity: 1, y: 0 }));
+    });
+
+    return () => mm.kill();
+  };
+
+  /* =============================================================
+     Boot.
+     ============================================================= */
+
+  const worksRoots = gsap.utils.toArray<HTMLElement>('[data-works]');
+  const teardowns: Cleanup[] = [];
+
+  for (const root of worksRoots) {
+    const introCleanup = initChapterIntro(root);
+    if (introCleanup) teardowns.push(introCleanup);
+  }
+
+  /* Stack disclosure: progressive enhancement. The region is collapsed by
+     default in CSS; <noscript> expands it for no-JS. Here the toggle flips
+     data-open (CSS animates grid-template-rows) and keeps aria-expanded in
+     sync. Native <button> handles keyboard; reduced motion gets the instant
+     toggle via the global transition collapse. */
+  for (const stack of document.querySelectorAll<HTMLElement>('[data-stack]')) {
+    const btn = stack.querySelector<HTMLButtonElement>('.entry__stack-summary');
+    if (!btn) continue;
+    btn.addEventListener('click', () => {
+      const open = stack.toggleAttribute('data-open');
+      btn.setAttribute('aria-expanded', String(open));
+    });
+  }
+
+  window.addEventListener('beforeunload', () => {
+    for (const t of teardowns) t();
+  });
+</script>

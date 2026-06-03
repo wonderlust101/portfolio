@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Static sitemap: 5 stable routes. URLs match the canonical tags Astro emits
+     (directory build format → trailing slashes). If the project count grows a
+     lot, switch to the @astrojs/sitemap integration for auto-generation. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://sergei-borja.dev/</loc>
+    <lastmod>2026-06-02</lastmod>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://sergei-borja.dev/work/tomo/</loc>
+    <lastmod>2026-06-02</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://sergei-borja.dev/work/vr-data-visualization/</loc>
+    <lastmod>2026-06-02</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://sergei-borja.dev/work/telus-world-of-science/</loc>
+    <lastmod>2026-06-02</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://sergei-borja.dev/work/excel-society/</loc>
+    <lastmod>2026-06-02</lastmod>
+    <priority>0.8</priority>
+  </url>
+</urlset>

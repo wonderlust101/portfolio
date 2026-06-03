@@ -1,0 +1,176 @@
+---
+/**
+ * ProjectSwitcher — the per-project folio index in the case-study header.
+ *
+ * The persistent way to jump straight to any project: a reader can hop Excel
+ * Society → Spatial Data Explorer in one click instead of stepping through the
+ * sequential handoff. Reads the canonical order from src/lib/projects.ts.
+ *
+ * The siblings stay compact folios (their full titles ride along as accessible
+ * names + native tooltips, so "I / III" is never the only signal). The current
+ * project, by contrast, names itself: it expands from a bare folio to
+ * "folio · title" (e.g. "II · Telus World of Science"), the folio in the page's
+ * one signature accent when `tone="accent"` (DESIGN.md One-Accent-Per-Project),
+ * the title in ink. It is a non-interactive marker (`aria-current="page"`),
+ * since you are already there. Below small-laptop width the title collapses back
+ * to the accented folio so the header never crowds. No motion of its own;
+ * reduced-motion safe.
+ */
+import { projects } from '../lib/projects';
+
+interface Props {
+  /** Active project id, expanded to "folio · title" and marked current. */
+  current?: string;
+  /** 'accent' lets the active folio take --accent (case studies); 'mono' keeps it neutral. */
+  tone?: 'mono' | 'accent';
+}
+
+const { current, tone = 'accent' } = Astro.props;
+---
+
+<nav class="pswitch" data-tone={tone} aria-label="Projects">
+  <ul class="pswitch__list">
+    {projects.map((p) => {
+      const isCurrent = p.id === current;
+      return (
+        <li class="pswitch__item">
+          {isCurrent ? (
+            <span class="pswitch__node pswitch__node--current" aria-current="page">
+              <span class="pswitch__folio" aria-hidden="true">{p.number}</span>
+              <span class="pswitch__cdot" aria-hidden="true">·</span>
+              <span class="pswitch__title" aria-hidden="true">{p.title}</span>
+              <span class="pswitch__sr">{p.title}, current project</span>
+            </span>
+          ) : (
+            <a class="pswitch__node pswitch__link" href={p.href} title={p.title}>
+              <span class="pswitch__folio" aria-hidden="true">{p.number}</span>
+              <span class="pswitch__sr">{p.title}</span>
+            </a>
+          )}
+        </li>
+      );
+    })}
+  </ul>
+</nav>
+
+<style>
+  .pswitch__list {
+    display: inline-flex;
+    align-items: center;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-family: var(--font-body);
+    font-size: var(--text-label);
+    font-weight: var(--weight-label);
+    letter-spacing: var(--tracking-label);
+    font-variant-numeric: tabular-nums;
+    text-transform: uppercase;
+  }
+
+  /* A hairline middot between folios; the inter-folio rhythm of the index
+     stamp, never a divider rule. */
+  .pswitch__item:not(:first-child)::before {
+    content: '·';
+    color: var(--color-hairline);
+    padding-inline: 0.5em;
+    font-weight: 500;
+  }
+
+  .pswitch__node {
+    display: inline-flex;
+    align-items: center;
+    /* 44px touch target without inflating the visible folio: the box is padded,
+       the glyph stays small. */
+    min-height: 44px;
+    padding-inline: 0.15em;
+    text-decoration: none;
+    color: var(--color-muted);
+    transition: color 240ms var(--ease-out-quart);
+  }
+
+  .pswitch__folio {
+    position: relative;
+    line-height: 1;
+    padding-bottom: 0.2em;
+  }
+  /* Underline that wipes in on interaction (a baseline rule, never a side
+     stripe). */
+  .pswitch__link .pswitch__folio::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1.5px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: right center;
+    transition: transform 320ms var(--ease-out-expo);
+  }
+  .pswitch__link:hover,
+  .pswitch__link:focus-visible {
+    color: var(--color-fg);
+  }
+  .pswitch__link:hover .pswitch__folio::after,
+  .pswitch__link:focus-visible .pswitch__folio::after {
+    transform: scaleX(1);
+    transform-origin: left center;
+  }
+
+  /* Current project: inked and heavier so it reads as "you are here" without
+     relying on colour alone. */
+  .pswitch__node--current {
+    color: var(--color-fg);
+    font-weight: 700;
+  }
+  /* On a case study, the active folio carries the page's one accent. */
+  .pswitch[data-tone='accent'] .pswitch__node--current .pswitch__folio {
+    color: var(--accent-strong, var(--accent));
+  }
+
+  /* The active project names itself: folio · title. The dot between them is the
+     hairline separator (distinct from the heavier accent folio); the title is
+     in ink and in the project's own case (not the folios' uppercase) so it
+     reads as a name, not another list item. */
+  .pswitch__cdot {
+    color: var(--color-hairline);
+    padding-inline: 0.4em;
+    font-weight: 500;
+  }
+  .pswitch__title {
+    color: var(--color-fg);
+    font-weight: 500;
+    text-transform: none;
+    letter-spacing: 0.005em;
+    white-space: nowrap;
+  }
+
+  .pswitch__node:focus-visible {
+    outline: 2px solid var(--color-fg);
+    outline-offset: 2px;
+    border-radius: 3px;
+  }
+
+  .pswitch__sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  /* Tighter than small-laptop: the named title shares the row with the back
+     link, résumé, and contact, so collapse it to the accented folio (the hero
+     names the project anyway). The switcher itself stays. */
+  @media (max-width: 60rem) {
+    .pswitch__cdot,
+    .pswitch__title {
+      display: none;
+    }
+  }
+</style>

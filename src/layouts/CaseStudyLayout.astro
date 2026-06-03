@@ -1,0 +1,358 @@
+---
+/**
+ * CaseStudyLayout — shared chrome for every /work/* spread.
+ *
+ * The body of each study is fully bespoke (passed via the default slot); this
+ * layout only owns the parts that must stay consistent across the three:
+ *
+ *   - ProjectNav: back-to-index + always-reachable contact (PRODUCT.md).
+ *   - The colour bracket: the wrapper carries the project's palette as scoped
+ *     token overrides (passed in `palette`), and the background washes from
+ *     the index's warm-ivory baseline into that palette on load, so arriving
+ *     at a study reads as colour igniting and returning to the index reads as
+ *     a return to baseline (DESIGN.md Per-Project Override Rule). The wash
+ *     animates background only; content is never hidden, so it is not a gated
+ *     entry (PRODUCT.md anti-reference).
+ *   - Next-project handoff + the "Say hello." Contact bookend (reused), so a
+ *     reader who scrolls a whole study lands on the same close the home page
+ *     uses and can reach out without scrolling back up.
+ *
+ * Palette is supplied per page rather than living in global tokens, keeping
+ * project colour out of the monochrome index system.
+ */
+import BaseLayout from './BaseLayout.astro';
+import ProjectNav from '../components/ProjectNav.astro';
+import Contact from '../components/Contact.astro';
+import ImageModal from '../components/ImageModal.astro';
+import { byNumber, siblings } from '../lib/projects';
+
+interface Props {
+  title: string;
+  description: string;
+  /** Project folio (roman); identifies the current project in the shared list. */
+  number: string;
+  /** Project title, kept for page-level context. */
+  navTitle: string;
+  /** Scoped palette: overrides the shared neutral tokens for this page. */
+  palette: Record<string, string>;
+}
+
+const { title, description, number, palette } = Astro.props;
+
+// Resolve the current project and its neighbours from the canonical list
+// (src/lib/projects.ts), so the switcher marks the right folio and the foot
+// offers Previous + Next without each page re-declaring its siblings. The set
+// is a small loop, so every study has both a previous and a next.
+const project = byNumber(number);
+const current = project?.id ?? '';
+const sib = project ? siblings(project.id) : null;
+
+// Shared contact identity, matched to the home page so the bookend is the
+// same invitation everywhere.
+const contact = {
+  email: 'sergei.borja0701@gmail.com',
+  linkedIn: 'https://www.linkedin.com/in/sergei-borja/',
+  github: 'https://github.com/wonderlust101',
+  resume: '/sergei-borja-resume.pdf',
+};
+
+const paletteStyle = Object.entries(palette)
+  .map(([k, v]) => `${k}:${v}`)
+  .join(';');
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  ogImage={project ? `/og/${project.id}.png` : '/og/home.png'}
+  skipTo="#case-study"
+  skipLabel="Skip to case study"
+>
+  <div class="cs" style={paletteStyle}>
+    <ProjectNav current={current} resumeHref={contact.resume} />
+
+    <div id="case-study" tabindex="-1" class="cs__content">
+      <slot />
+
+      {sib && (
+        <nav class="cs-handoff" aria-label="More projects">
+          <a class="cs-handoff__link cs-handoff__link--prev" href={sib.prev.href}>
+            <span class="cs-handoff__kicker">Previous project</span>
+            <span class="cs-handoff__title">
+              <span class="cs-handoff__arrow" aria-hidden="true">&larr;</span>
+              <span class="cs-handoff__num" aria-hidden="true">{sib.prev.number}</span>
+              <span class="cs-handoff__name">{sib.prev.title}</span>
+            </span>
+          </a>
+          <a class="cs-handoff__link cs-handoff__link--next" href={sib.next.href}>
+            <span class="cs-handoff__kicker">Next project</span>
+            <span class="cs-handoff__title">
+              <span class="cs-handoff__num" aria-hidden="true">{sib.next.number}</span>
+              <span class="cs-handoff__name">{sib.next.title}</span>
+              <span class="cs-handoff__arrow" aria-hidden="true">&rarr;</span>
+            </span>
+          </a>
+        </nav>
+      )}
+    </div>
+
+    <Contact
+      id="say-hello"
+      chapterIndex="04"
+      chapterTotal="04"
+      chapterName="Contact"
+      meta="Open for hire"
+      wordmark="Say hello."
+      email={contact.email}
+      linkedIn={contact.linkedIn}
+      linkedInLabel="LinkedIn"
+      github={contact.github}
+      githubLabel="GitHub"
+      resume={contact.resume}
+      resumeLabel="Resume"
+      availability="Open to entry-level and internship roles. Edmonton, Alberta, remote, hybrid, or on-site, all on the table."
+      issue="Portfolio Vol. 01 · 2026"
+      typeSans="Schibsted Grotesk"
+      typeMono="Spline Sans Mono"
+      tooling="Astro and GSAP"
+      backHref="#top"
+    />
+
+    <ImageModal />
+  </div>
+</BaseLayout>
+
+<style>
+  .cs {
+    /* The wrapper wears the page palette (tokens overridden inline above),
+       so ProjectNav, the next-project handoff, and the Contact bookend all
+       inherit project colour without per-component work. */
+    background-color: var(--color-bg);
+    color: var(--color-fg);
+    min-height: 100svh;
+    /* Width of the body's left column that holds the in-flow SectionNav
+       sidebar on wide screens. */
+    --rail: clamp(11rem, 14vw, 13.5rem);
+    /* Header height; the in-body section nav sticks just under it and section
+       jump targets clear it. */
+    --nav-h: 3.5rem;
+    /* Shared hero band. Each study's hero composition is bespoke, but all three
+       sit in one vertical band with one padding rhythm so the set reads as a
+       series, not three unrelated pages. The media cap keeps an image-led hero
+       (Excel's plate, Telus's AR scene) from out-growing the band; a text-only
+       hero (VR) grows up to the same floor and centres in it. */
+    --cs-hero-pt: clamp(3.75rem, 7.5vw, 6rem);
+    --cs-hero-pb: clamp(3.75rem, 6.5vw, 5.25rem);
+    /* Full-viewport hero: the band fills the screen below the sticky nav, so
+       every study opens on a full-height spread (nav + hero = one viewport).
+       Each study's composition centres in this band; svh keeps it stable
+       against mobile browser-chrome resize. */
+    --cs-hero-min: calc(100svh - var(--nav-h));
+    --cs-hero-media: clamp(16rem, 31vw, 26rem);
+    /* Hero frame: a hairline border inset from the hero edge, with the hero
+       content sitting a consistent --cs-frame-gap inside it on every side.
+       Heroes pad uniformly by --gutter and inset the frame by gutter - gap. */
+    --cs-frame-gap: clamp(0.8rem, 1.5vw, 1.25rem);
+    /* Colour ignites from the index baseline. Background only: content stays
+       visible throughout, so this reads as colour arriving, not a loader.
+       The global reduced-motion rule collapses the duration to a snap. */
+    animation: cs-ignite 620ms var(--ease-out-quart) both;
+  }
+
+  /* The content holds the page (a full-width hero, then the .cs-reading region
+     that carries the in-flow section nav) plus the next-project handoff. The
+     Contact bookend sits OUTSIDE it, so the sticky nav inside .cs-reading
+     starts under the hero and stops before Contact on its own. No inline gutter
+     here: the hero spans the viewport and the reading column owns its gutter. */
+  .cs__content {
+    outline: none;
+  }
+
+  /* cs-reading: the two-column grid that seats the SectionNav sidebar (left
+     rail) beside the long-form body (right). Only kicks in at wide screens;
+     narrow screens let SectionNav run as a full-width sticky bar above the
+     body, which flows normally beneath it. */
+  @media (min-width: 1080px) {
+    .cs :global(.cs-reading) {
+      display: grid;
+      grid-template-columns: var(--rail) 1fr;
+      align-items: start;
+    }
+  }
+
+  /* cs-ph: minimal placeholder for sections not yet written. Carries the
+     section's kicker label and a quiet "in progress" note so the page reads
+     as intentionally structured, not broken. */
+  .cs :global(.cs-ph) {
+    padding: clamp(4rem, 10vw, 7rem) var(--gutter);
+    border-top: 1px solid var(--color-hairline);
+  }
+  .cs :global(.cs-ph__kicker) {
+    margin: 0 0 clamp(0.75rem, 2vw, 1rem);
+    font-family: var(--font-body);
+    font-size: var(--text-label);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-label);
+    font-weight: var(--weight-label);
+    color: var(--color-muted);
+  }
+  .cs :global(.cs-ph__h) {
+    margin: 0 0 0.6em;
+    font-family: var(--font-display);
+    font-size: clamp(1.75rem, 3.5vw, 2.75rem);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    font-variation-settings: 'wght' 440;
+    color: var(--color-fg);
+  }
+  .cs :global(.cs-ph__note) {
+    margin: 0;
+    max-width: 42ch;
+    font-family: var(--font-body);
+    font-size: var(--text-md);
+    line-height: var(--leading-body);
+    color: var(--color-muted);
+  }
+
+  /* Section jump targets clear the sticky header, plus the sticky nav bar
+     stacked under it on narrow screens. */
+  .cs :global([data-cs-section]),
+  .cs :global(#say-hello) {
+    scroll-margin-top: calc(var(--nav-h) + 3.25rem);
+  }
+  @media (min-width: 1080px) {
+    .cs :global([data-cs-section]),
+    .cs :global(#say-hello) {
+      scroll-margin-top: calc(var(--nav-h) + 1.5rem);
+    }
+  }
+
+  @keyframes cs-ignite {
+    from {
+      background-color: var(--color-bg-sunken);
+    }
+    to {
+      background-color: var(--color-bg);
+    }
+  }
+
+  /* --- Previous / Next handoff ------------------------------------------
+     Two editorial links closing the study before the bookend: the project set
+     is a small loop, so a reader can step backward or forward without returning
+     to the index. Full-bleed (the content has no gutter); each link re-pads.
+     A single 1px hairline divides the pair, structural, not a coloured stripe.
+     Title scale sits under the display cut (reserved for the project title and
+     "Say hello."), so the close stays subordinate to those two moments. */
+  .cs-handoff {
+    border-top: 1px solid var(--color-hairline);
+    margin-top: clamp(4rem, 10vw, 8rem);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .cs-handoff__link {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(0.5rem, 1.5vw, 0.85rem);
+    padding: clamp(2.25rem, 6vw, 4rem) var(--gutter);
+    text-decoration: none;
+    color: var(--color-fg);
+    min-width: 0;
+  }
+  /* Hairline divider between the two halves. */
+  .cs-handoff__link--prev {
+    border-right: 1px solid var(--color-hairline);
+  }
+  .cs-handoff__link--next {
+    align-items: flex-end;
+    text-align: right;
+  }
+
+  .cs-handoff__kicker {
+    font-family: var(--font-body);
+    font-size: var(--text-label);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-label);
+    font-weight: var(--weight-label);
+    color: var(--color-muted);
+  }
+
+  .cs-handoff__title {
+    font-family: var(--font-display);
+    font-size: clamp(1.35rem, 2.6vw, 2.15rem);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    font-variation-settings: 'wght' 500;
+    color: var(--color-fg);
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.4em;
+    min-width: 0;
+    transition: transform 460ms var(--ease-out-quart);
+  }
+  .cs-handoff__num {
+    font-family: var(--font-body);
+    font-size: 0.55em;
+    color: var(--color-muted);
+    font-variant-numeric: tabular-nums;
+    font-weight: 500;
+    align-self: center;
+  }
+  .cs-handoff__name {
+    text-wrap: balance;
+  }
+
+  .cs-handoff__arrow {
+    font-family: var(--font-display);
+    font-size: 0.8em;
+    color: var(--color-muted);
+    align-self: center;
+    transition:
+      transform 460ms var(--ease-out-quart),
+      color 300ms var(--ease-out-quart);
+  }
+
+  .cs-handoff__link:hover .cs-handoff__arrow,
+  .cs-handoff__link:focus-visible .cs-handoff__arrow {
+    color: var(--color-fg);
+  }
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .cs-handoff__link--prev:hover .cs-handoff__title,
+    .cs-handoff__link--prev:focus-visible .cs-handoff__title {
+      transform: translateX(-0.4rem);
+    }
+    .cs-handoff__link--next:hover .cs-handoff__title,
+    .cs-handoff__link--next:focus-visible .cs-handoff__title {
+      transform: translateX(0.4rem);
+    }
+    .cs-handoff__link--prev:hover .cs-handoff__arrow,
+    .cs-handoff__link--prev:focus-visible .cs-handoff__arrow {
+      transform: translateX(-0.35em);
+    }
+    .cs-handoff__link--next:hover .cs-handoff__arrow,
+    .cs-handoff__link--next:focus-visible .cs-handoff__arrow {
+      transform: translateX(0.35em);
+    }
+  }
+  .cs-handoff__link:focus-visible {
+    outline: 2px solid var(--color-fg);
+    outline-offset: -6px;
+    border-radius: 3px;
+  }
+
+  /* Narrow: stack the pair, divider becomes the rule between them, both align
+     left for a clean reading edge. */
+  @media (max-width: 720px) {
+    .cs-handoff {
+      grid-template-columns: 1fr;
+    }
+    .cs-handoff__link--prev {
+      border-right: none;
+      border-bottom: 1px solid var(--color-hairline);
+    }
+    .cs-handoff__link--next {
+      align-items: flex-start;
+      text-align: left;
+    }
+  }
+</style>
