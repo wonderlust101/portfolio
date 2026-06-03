@@ -65,6 +65,11 @@ src/
 - **Analytics:** Vercel Analytics. Not yet wired; add `@vercel/analytics/astro` (or the Astro integration) when deploying.
 - **OG image strategy:** hand-designed per page for v1 (home + three project pages, four images total). Static WebP / PNG placed under `public/og/`, referenced via `<meta property="og:image">` in `BaseLayout.astro` per route. Move to programmatic OG (Satori / `@vercel/og`) only if project count grows past ~8.
 
+## Docs
+
+- [Product context](docs/PRODUCT.md) — goals, target audience, scope decisions
+- [Design system](docs/DESIGN.md) — visual language, typography, spacing, motion tokens
+
 ## References
 
 - Astro: https://docs.astro.build
