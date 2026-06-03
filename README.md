@@ -1,57 +1,53 @@
 # sergei-borja.dev
 
-Personal portfolio and case study site. Built with Astro 6, vanilla CSS, and GSAP.
+A personal portfolio and case study site for Sergei Borja — full-stack developer with a UX design minor.
 
-Live at [sergei-borja.dev](https://sergei-borja.dev).
+## Demo
 
-## Stack
+Live app: https://sergei-borja.dev  
+GitHub repo: https://github.com/seborja/portfolio  
 
-- **Astro 6** — static output, file-based routing
-- **TypeScript** (strict)
-- **GSAP 3 + ScrollTrigger** — all animation
-- **Vanilla CSS** — per-component `<style>` blocks + one global stylesheet
-- **Bun** — package manager and script runner
+![Home page](./screenshots/home.png)
 
-## Commands
+## Features
 
-| Command | Description |
-|---|---|
-| `bun install` | Install dependencies |
-| `bun run dev` | Start dev server at `localhost:4321` |
-| `bun run build` | Production build into `dist/` |
-| `bun run preview` | Serve the built `dist/` locally |
-| `bun run check` | Type-check `.astro` and `.ts` files |
+- Four in-depth case studies (Tomo, VR Data Visualization, Telus World of Science, Excel Society)
+- GSAP + ScrollTrigger animations with full reduced-motion support
+- Interactive demos embedded in each case study (no external dependencies)
+- Responsive layout across mobile, tablet, and desktop
+- OG cards, canonical URLs, sitemap, and robots.txt wired for SEO
 
-## Structure
+![Tomo case study](./screenshots/tomo.png)
+![VR Data Visualization case study](./screenshots/vr.png)
 
+## Tech Stack
+
+**Frontend:** Astro 6, TypeScript (strict), GSAP 3 + ScrollTrigger, Vanilla CSS  
+**Deployment:** Vercel (static), Cloudflare (DNS + CDN)  
+
+## Motivation
+
+Built to replace an older Next.js portfolio as I transitioned from a design-internship focus to an engineering-first role. The goal was a site that shows how I think about building — interactive case studies with real code artifacts, not just mockup galleries.
+
+## Getting Started
+
+### Prerequisites
+
+- [Bun](https://bun.sh) v1.x
+
+### Installation
+
+```bash
+git clone https://github.com/seborja/portfolio.git
+cd portfolio
+bun install
 ```
-src/
-├── components/     # Astro components with co-located <style> and <script>
-├── layouts/        # Page shells (BaseLayout, CaseStudyLayout)
-├── lib/            # Shared TS modules — gsap.ts is the GSAP entry point
-├── pages/          # File-based routes
-│   ├── index.astro
-│   └── work/       # Case study pages
-└── styles/         # global.css only; component styles live with their .astro file
 
-public/
-├── images/         # Case study images (webp), served verbatim
-├── og/             # OG cards (1200×630 PNG), one per route
-├── robots.txt
-├── sitemap.xml
-└── sergei-borja-resume.pdf
+### Running locally
+
+```bash
+bun run dev       # dev server at localhost:4321
+bun run build     # production build into dist/
+bun run preview   # serve the built dist/ locally
+bun run check     # type-check .astro and .ts files
 ```
-
-## Key conventions
-
-**GSAP** — imported from `src/lib/gsap.ts` only. All plugins are registered there. Never import GSAP directly in components.
-
-**Reduced motion** — every animation is wrapped in `gsap.matchMedia('(prefers-reduced-motion: no-preference)', ...)`. No unconditional tweens.
-
-**Selector hooks** — animated elements use `data-anim="<name>"` attributes as JS hooks, separate from CSS classes.
-
-**Images** — files in `src/assets/` go through Astro's build-time optimizer (sized WebP srcsets). Files in `public/images/` are served as-is and are already webp.
-
-## Deployment
-
-Vercel (static), with Cloudflare in front for DNS and CDN. Domain: `sergei-borja.dev`.
