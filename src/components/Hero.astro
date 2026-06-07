@@ -140,7 +140,7 @@ const proofLinks = [
                 src={portraitSrc}
                 alt={portraitAlt}
                 widths={[288, 576]}
-                sizes="(min-width: 64rem) 18rem, 40vw"
+                sizes="(min-width: 64rem) 18rem, 26vw"
                 format="webp"
                 quality={80}
                 loading="eager"
@@ -344,7 +344,6 @@ const proofLinks = [
   }
   .hero__line-inner {
     display: block;
-    will-change: transform, filter;
   }
 
   /* ── Frontispiece plate — the portrait, plated opposite the wordmark ──────── */
@@ -722,6 +721,9 @@ const proofLinks = [
     transform: translateY(125%);
     filter: blur(11px);
     opacity: 0;
+    /* Only promote compositor layers during the animation — cleared by JS on
+       completion. Scoped here so reduced-motion / no-JS visitors pay nothing. */
+    will-change: transform, filter;
   }
   .hero[data-hero-pre] .hero__plate {
     opacity: 0;
@@ -734,6 +736,7 @@ const proofLinks = [
       opacity: 1;
       transform: none;
       filter: none;
+      will-change: auto;
     }
     .hero__scroll-line::after {
       animation: none;

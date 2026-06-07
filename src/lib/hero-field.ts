@@ -235,8 +235,12 @@ export function createHeroField(hero: HTMLElement, canvas: HTMLCanvasElement): H
   const onLeave = (): void => {
     mouse.tstr = 0;
   };
-  window.addEventListener('pointermove', onMove, { passive: true });
-  window.addEventListener('pointerout', onLeave, { passive: true });
+  // Scope pointer tracking to the hero element: cursor influence should only
+  // activate while the pointer is actually over the hero, not while scrolling
+  // over the work index below. `pointerleave` (unlike `pointerout`) does not
+  // re-fire when moving between hero children, so tstr decays cleanly on exit.
+  hero.addEventListener('pointermove', onMove, { passive: true });
+  hero.addEventListener('pointerleave', onLeave, { passive: true });
   window.addEventListener('scroll', refreshRect, { passive: true });
 
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -330,8 +334,8 @@ export function createHeroField(hero: HTMLElement, canvas: HTMLCanvasElement): H
       io.disconnect();
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('resize', onResize);
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerout', onLeave);
+      hero.removeEventListener('pointermove', onMove);
+      hero.removeEventListener('pointerleave', onLeave);
       window.removeEventListener('scroll', refreshRect);
       reduce.removeEventListener?.('change', onReduceChange);
       const lose = gl.getExtension('WEBGL_lose_context');
